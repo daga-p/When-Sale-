@@ -1,0 +1,18 @@
+{
+  "name": "when-sale",
+  "private": true,
+  "workspaces": [
+    "app",
+    "packages/*"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "npm run lint --workspace @whensale/app",
+    "app": "npm run start --workspace @whensale/app",
+    "source": "npm run source --workspace @whensale/sourcing --"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

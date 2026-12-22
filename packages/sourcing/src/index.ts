@@ -1,0 +1,13 @@
+export * from './model';
+export * from './ports';
+export { runCountry, buildFeed, toPublic, type RunOptions, type RunResult } from './pipeline';
+export { applyReport } from './reports';
+export { checkCandidate } from './validate';
+export { candidateKey, candidateFromExtraction } from './candidates';
+export { agree } from './extract/agree';
+export { ClaudeExtractor, ExtractionFailed } from './extract/claude';
+export { HttpFetcher } from './http';
+export { MemoryStore } from './store/memory';
+export { FileStore } from './store/file';
+export { calendarEvents } from './sources/events';
+export { fetchAwinPromotions, awinToCandidate, type AwinConfig, type AwinPromotion } from './sources/awin';

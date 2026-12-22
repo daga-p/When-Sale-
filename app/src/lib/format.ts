@@ -1,0 +1,118 @@
+import {
+  countdown,
+  discountNumeral,
+  formatMoney,
+  msLeft,
+  type Discount,
+  type Promotion,
+} from '@whensale/core';
+import { localeTag, t, tn } from '@/i18n';
+
+const DAY = 86_400_000;
+
+function format(date: Date, options: Intl.DateTimeFormatOptions): string {
+  return new Intl.DateTimeFormat(localeTag, options).format(date).replace(/,/g, '');
+}
+
+/** "Tue 22 Dec" */
+export function headerDate(now: Date): string {
+  return format(now, { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
+/** "Fri 18 December", and "Sun 27 December, 23:59" when the time of day matters. */
+export function longDate(iso: string, withTime = false): string {
+  const date = new Date(iso);
+  const day = format(date, { weekday: 'short', day: 'numeric', month: 'long' });
+  if (!withTime) return day;
+  const time = new Intl.DateTimeFormat(localeTag, { hour: '2-digit', minute: '2-digit' }).format(date);
+  return `${day}, ${time}`;
+}
+
+/** "7 January" */
+export function dayAndMonth(isoOrDay: string): string {
+  // A bare calendar day is read as local, so it does not slip to the day before.
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(isoOrDay) ? new Date(`${isoOrDay}T12:00:00`) : new Date(isoOrDay);
+  return format(date, { day: 'numeric', month: 'long' });
+}
+
+/** "Thu 7 January" */
+export function weekdayDayMonth(day: string): string {
+  return format(new Date(`${day}T12:00:00`), { weekday: 'short', day: 'numeric', month: 'long' });
+}
+
+function startOfDay(date: Date): number {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+}
+
+/** Whole calendar days from now until a date: 0 is today, 1 is tomorrow. */
+export function daysUntil(target: Date, now: Date): number {
+  return Math.round((startOfDay(target) - startOfDay(now)) / DAY);
+}
+
+const two = (value: number) => String(value).padStart(2, '0');
+
+/** "Ends in 5 days", "Ends in 06:12:44" on the last day, or null when no end was announced. */
+export function endsLabel(promotion: Pick<Promotion, 'endsAt'>, now: Date): string | null {
+  const left = msLeft(promotion, now);
+  if (left === null) return null;
+  const parts = countdown(left);
+  if (parts.days >= 1) return t('endsIn', { time: tn('days', parts.days) });
+  return t('endsIn', { time: `${two(parts.hours)}:${two(parts.minutes)}:${two(parts.seconds)}` });
+}
+
+/** "starts Friday", "starts tomorrow", "starts 7 January" */
+export function startsLabel(startsAt: string, now: Date): string {
+  const start = new Date(startsAt);
+  const days = daysUntil(start, now);
+  if (days <= 0) return t('startsToday');
+  if (days === 1) return t('startsTomorrow');
+  if (days < 7) return t('starts', { day: format(start, { weekday: 'long' }) });
+  return t('starts', { day: dayAndMonth(startsAt) });
+}
+
+/** "Checked 2h ago" */
+export function checkedLabel(lastCheckedAt: string, now: Date): string {
+  const minutes = Math.floor((now.getTime() - Date.parse(lastCheckedAt)) / 60_000);
+  if (minutes < 2) return t('checkedJustNow');
+  if (minutes < 60) return t('checkedAgo', { time: t('minutesShort', { count: minutes }) });
+  const hours = Math.floor(minutes / 60);
+  if (hours < 48) return t('checkedAgo', { time: t('hoursShort', { count: hours }) });
+  return t('checkedAgo', { time: t('daysShort', { count: Math.floor(hours / 24) }) });
+}
+
+export interface Headline {
+  /** The big figure: "−40%", "3 for 2". null when the offer has no number. */
+  numeral: string | null;
+  /** The offer in words, for offers without a number: "Free delivery". */
+  words: string;
+}
+
+export function headline(discount: Discount | null): Headline {
+  if (discount?.kind === 'multi_buy') {
+    const words = t('offer_multi_buy', { buy: discount.buy, pay: discount.pay });
+    return { numeral: words, words };
+  }
+  const numeral = discountNumeral(discount);
+  if (numeral) return { numeral, words: numeral };
+  if (discount?.kind === 'free_delivery') return { numeral: null, words: t('offer_free_delivery') };
+  if (discount?.kind === 'gift') return { numeral: null, words: t('offer_gift') };
+  return { numeral: null, words: t('offer_sale') };
+}
+
+/** The small word that qualifies the number: "up to" or "extra". */
+export function qualifier(discount: Discount | null): string | null {
+  if (discount?.kind !== 'percent' && discount?.kind !== 'amount') return null;
+  if (discount.upTo) return t('upTo');
+  if (discount.extra) return t('extra');
+  return null;
+}
+
+/** One line for rows and share text: "up to −40% · Festive sale". */
+export function offerLine(promotion: Pick<Promotion, 'discount' | 'title'>): string {
+  const { words } = headline(promotion.discount);
+  const prefix = qualifier(promotion.discount);
+  const offer = prefix ? `${prefix} ${words}` : words;
+  return promotion.title ? `${offer} · ${promotion.title}` : offer;
+}
+
+export { formatMoney };

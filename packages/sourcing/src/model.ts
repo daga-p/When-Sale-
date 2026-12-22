@@ -1,0 +1,133 @@
+import type {
+  CalendarEvent,
+  Category,
+  Channel,
+  Conditions,
+  CountryCode,
+  Discount,
+  Promotion,
+  PromotionSource,
+  PromotionType,
+  SourceKind,
+} from '@whensale/core';
+
+/** A promotion as one source reported it, before any checks. */
+export interface Candidate {
+  shopId: string;
+  country: CountryCode;
+  type: PromotionType;
+  title: string;
+  discount: Discount | null;
+  code: string | null;
+  codeRequired: boolean | null;
+  startsAt: string | null;
+  endsAt: string | null;
+  conditions: Conditions;
+  channels: Channel[];
+  categories: Category[];
+  /** The shop's own page for the offer. This is the link that gets checked. */
+  url: string;
+  /** A partner tracking link for the same page. Never fetched, so no click is faked. */
+  trackingUrl?: string;
+  source: PromotionSource;
+  /**
+   * Set for promotions read by AI: the exact words on the page that state the
+   * offer, and the page text they must be found in.
+   */
+  grounding?: { evidence: string; pageText: string };
+}
+
+export interface StoredPromotion extends Promotion {
+  /** Identity across runs and sources: shop, discount and code. */
+  key: string;
+  /** Checks in a row in which no source showed this promotion any more. */
+  misses: number;
+  /** Ids of users who said it did not work. Distinct users only. */
+  failedReports: string[];
+  workedReports: number;
+  /** A push may go out only for promotions from a partner feed or seen by two sources. */
+  pushEligible: boolean;
+  /** Set when user reports asked for a fresh look on the next run. */
+  recheck?: boolean;
+  /** The dates each source gave, so a disagreement can clear up later. */
+  dates: Partial<Record<SourceKind, { startsAt: string | null; endsAt: string | null }>>;
+}
+
+/** A candidate that failed a check and waits for another try. Dropped after three. */
+export interface PendingCandidate {
+  key: string;
+  candidate: Candidate;
+  attempts: number;
+  lastReason: string;
+  nextTryAt: string;
+}
+
+export interface PageState {
+  /** Hash of the page text at the last successful read. */
+  hash: string | null;
+  checkedAt: string;
+  /** Keys of the promotions that were read from this page. */
+  promotionKeys: string[];
+  /** Reads in a row in which the two AI passes disagreed. */
+  disagreements: number;
+}
+
+export interface SourceHealth {
+  lastSuccessAt: string | null;
+  lastTriedAt: string | null;
+  consecutiveFailures: number;
+}
+
+export interface ShopConfig {
+  /** Sale and offers pages found on the shop's site. */
+  salePages?: string[];
+  /** The shop's advertiser id on Awin, once its programme is joined. */
+  awinAdvertiserId?: number;
+}
+
+/** Everything the engine remembers for one country between runs. */
+export interface CountryState {
+  version: 1;
+  country: CountryCode;
+  promotions: Record<string, StoredPromotion>;
+  pending: Record<string, PendingCandidate>;
+  pages: Record<string, PageState>;
+  health: Record<string, Partial<Record<SourceKind, SourceHealth>>>;
+  shopConfig: Record<string, ShopConfig>;
+  events: CalendarEvent[];
+  budget: { day: string; spentUsd: number };
+}
+
+export function emptyState(country: CountryCode): CountryState {
+  return {
+    version: 1,
+    country,
+    promotions: {},
+    pending: {},
+    pages: {},
+    health: {},
+    shopConfig: {},
+    events: [],
+    budget: { day: '', spentUsd: 0 },
+  };
+}
+
+export interface RunReport {
+  country: CountryCode;
+  startedAt: string;
+  shopsChecked: number;
+  pagesFetched: number;
+  pagesUnchanged: number;
+  pagesBlockedByRobots: number;
+  sourceFailures: number;
+  candidates: number;
+  published: number;
+  refreshed: number;
+  waitingForRetry: number;
+  dropped: { key: string; reason: string }[];
+  disagreements: number;
+  expired: number;
+  aiCalls: number;
+  aiCostUsd: number;
+  budgetExhausted: boolean;
+}

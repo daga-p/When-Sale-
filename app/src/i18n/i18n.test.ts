@@ -1,0 +1,34 @@
+import { describe, expect, it } from 'vitest';
+import { en, type StringKey } from './en';
+import { es } from './es';
+import { fr } from './fr';
+import { it as italian } from './it';
+
+const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
+const lines = (text: string) => text.split('\n').length;
+
+describe('translations', () => {
+  const languages = { es, fr, it: italian };
+  const keys = Object.keys(en) as StringKey[];
+
+  for (const [code, strings] of Object.entries(languages)) {
+    it(`${code} fills in every string`, () => {
+      for (const key of keys) expect(strings[key], key).toBeTruthy();
+    });
+
+    it(`${code} uses the same placeholders as English`, () => {
+      for (const key of keys) expect(placeholders(strings[key]), key).toEqual(placeholders(en[key]));
+    });
+
+    it(`${code} keeps headline line breaks`, () => {
+      for (const key of keys) expect(lines(strings[key]), key).toBe(lines(en[key]));
+    });
+  }
+
+  it('gives every counted string both a singular and a plural', () => {
+    for (const key of keys) {
+      if (key.endsWith('_one')) expect(keys).toContain(key.replace(/_one$/, '_other'));
+      if (key.endsWith('_other')) expect(keys).toContain(key.replace(/_other$/, '_one'));
+    }
+  });
+});

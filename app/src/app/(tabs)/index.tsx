@@ -1,0 +1,270 @@
+import { router } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { buildToday, CATEGORIES, type CalendarEvent, type Category, type Promotion, type Shop } from '@whensale/core';
+import { HalfCard, HeroCard, PromotionRow, SectionHeader } from '@/components/Cards';
+import { Orb } from '@/components/ComingSoon';
+import { Chips, IconButton, Logo, type ChipOption } from '@/components/Controls';
+import { Icon } from '@/components/Icon';
+import { BottomFade, Screen } from '@/components/Surface';
+import { TAB_BAR_SPACE } from '@/components/TabBar';
+import { Text } from '@/components/Text';
+import { useFeed } from '@/data/feed';
+import { t, tDynamic, tn } from '@/i18n';
+import { daysUntil, headerDate, weekdayDayMonth } from '@/lib/format';
+import { useNow } from '@/lib/now';
+import { useSettings } from '@/state/store';
+import { brand, useTheme } from '@/theme';
+
+type Filter = 'all' | Category;
+
+function openPromotion(promotion: Promotion) {
+  router.push({ pathname: '/promo/[id]', params: { id: promotion.id } });
+}
+
+function pairs<Item>(items: readonly Item[]): [Item, Item | undefined][] {
+  const rows: [Item, Item | undefined][] = [];
+  for (let index = 0; index < items.length; index += 2) rows.push([items[index]!, items[index + 1]]);
+  return rows;
+}
+
+function nextEvent(events: readonly CalendarEvent[], now: Date): CalendarEvent | null {
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  return [...events].filter((event) => event.startsOn > today).sort((a, b) => a.startsOn.localeCompare(b.startsOn))[0] ?? null;
+}
+
+interface QuietProps {
+  followedCount: number;
+  event: CalendarEvent | null;
+  now: Date;
+}
+
+/** Nothing live from followed shops: say so kindly, and show what comes next. */
+function Quiet({ followedCount, event, now }: QuietProps) {
+  const { colors } = useTheme();
+  const days = event ? daysUntil(new Date(`${event.startsOn}T12:00:00`), now) : 0;
+  return (
+    <View style={{ marginTop: 26 }}>
+      <Orb icon="moon" />
+      <View style={{ paddingHorizontal: 36, marginTop: 20 }}>
+        <Text accessibilityRole="header" weight="extrabold" size={30} tracking={-1.1} align="center">
+          {t('quietTitle')}
+        </Text>
+        <Text size={16} lineHeight={24} color={colors.secondary} align="center" style={{ marginTop: 12 }}>
+          {followedCount === 0 ? t('quietBodyNoShops') : tn('quietBody', followedCount)}
+        </Text>
+      </View>
+      {event && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.navigate('/calendar')}
+          style={{
+            marginTop: 28,
+            marginHorizontal: 16,
+            height: 84,
+            paddingLeft: 16,
+            paddingRight: 14,
+            borderRadius: 26,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 12,
+            backgroundColor: colors.card,
+            boxShadow: `0 10px 24px ${colors.shadow}`,
+          }}
+        >
+          <View
+            style={{
+              width: 48,
+              height: 48,
+              borderRadius: 16,
+              backgroundColor: colors.blush,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Icon name="calendar" size={22} color={colors.deepPink} strokeWidth={2} />
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text weight="extrabold" size={12} tracking={1} uppercase color={colors.deepPink}>
+              {t('nextUp')}
+            </Text>
+            <Text weight="bold" size={15.5} tracking={-0.2} numberOfLines={1} style={{ marginTop: 2 }}>
+              {tDynamic(`event_${event.key}`, 'event_generic')}
+            </Text>
+            <Text size={13} color={colors.secondary} numberOfLines={1} style={{ marginTop: 1 }}>
+              {`${weekdayDayMonth(event.startsOn)} · ${tn('inDays', days)}`}
+            </Text>
+          </View>
+          <Icon name="chevronRight" size={18} color={colors.deepPink} strokeWidth={2.4} />
+        </Pressable>
+      )}
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.navigate('/shops')}
+        style={{
+          marginTop: 16,
+          marginHorizontal: 16,
+          height: 54,
+          borderRadius: 27,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 8,
+          backgroundColor: colors.control,
+          boxShadow: `0 8px 20px ${colors.shadow}`,
+        }}
+      >
+        <Icon name="plus" size={18} color={brand.action} strokeWidth={2.4} />
+        <Text weight="bold" size={16}>
+          {t('followMoreShops')}
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
+export default function TodayScreen() {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const now = useNow(30_000);
+  const { feed, loading, failed, refresh } = useFeed();
+  const followed = useSettings((state) => state.followed);
+  const picked = useSettings((state) => state.categories);
+  const [filter, setFilter] = useState<Filter>('all');
+
+  const shops = useMemo(() => new Map<string, Shop>(feed.shops.map((shop) => [shop.id, shop])), [feed.shops]);
+  const today = useMemo(
+    () =>
+      buildToday(
+        feed,
+        new Set(followed),
+        new Set(picked),
+        { category: filter === 'all' ? null : filter },
+        now,
+      ),
+    [feed, followed, picked, filter, now],
+  );
+
+  // The chosen categories come first in the filter row, the others after.
+  const options: ChipOption<Filter>[] = [
+    { value: 'all', label: t('forYou') },
+    ...[...CATEGORIES]
+      .sort((a, b) => Number(picked.includes(b)) - Number(picked.includes(a)))
+      .map((category) => ({ value: category, label: t(`category_${category}`) })),
+  ];
+
+  const withShop = (promotions: readonly Promotion[]) =>
+    promotions.flatMap((promotion) => {
+      const shop = shops.get(promotion.shopId);
+      return shop ? [{ promotion, shop }] : [];
+    });
+
+  const hero = today.hero ? withShop([today.hero])[0] : undefined;
+  const live = withShop(today.live);
+  const startingSoon = withShop(today.startingSoon);
+  const popular = withShop(today.popular);
+
+  return (
+    <Screen>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: TAB_BAR_SPACE + insets.bottom }}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} tintColor={brand.action} />}
+      >
+        <View
+          style={{
+            paddingHorizontal: 20,
+            flexDirection: 'row',
+            alignItems: 'flex-start',
+            justifyContent: 'space-between',
+          }}
+        >
+          <View>
+            <Logo />
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 3 }}>
+              <Text accessibilityRole="header" weight="extrabold" size={42} tracking={-1.5} lineHeight={46}>
+                {t('tabToday')}
+              </Text>
+              <Text weight="bold" size={13} color={colors.deepPink}>
+                {headerDate(now)}
+              </Text>
+            </View>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <IconButton
+              icon="search"
+              label={t('search')}
+              onPress={() => router.push({ pathname: '/soon', params: { what: 'search' } })}
+            />
+            <IconButton
+              icon="bell"
+              label={t('alerts')}
+              onPress={() => router.push({ pathname: '/soon', params: { what: 'alerts' } })}
+            />
+          </View>
+        </View>
+
+        <View style={{ marginTop: 13 }}>
+          <Chips options={options} selected={filter} onSelect={setFilter} />
+        </View>
+
+        {failed && (
+          <Text size={13} color={colors.secondary} style={{ paddingHorizontal: 20, marginTop: 12 }}>
+            {t('feedProblem')}
+          </Text>
+        )}
+
+        {hero ? (
+          <View style={{ paddingHorizontal: 16, marginTop: 15, gap: 12 }}>
+            <HeroCard {...hero} now={now} onPress={() => openPromotion(hero.promotion)} />
+            {pairs(live).map(([first, second]) => (
+              <View key={first.promotion.id} style={{ flexDirection: 'row', gap: 12 }}>
+                <HalfCard {...first} now={now} onPress={() => openPromotion(first.promotion)} />
+                {second ? (
+                  <HalfCard {...second} now={now} onPress={() => openPromotion(second.promotion)} />
+                ) : (
+                  <View style={{ flex: 1 }} />
+                )}
+              </View>
+            ))}
+          </View>
+        ) : (
+          <Quiet followedCount={followed.length} event={nextEvent(feed.events, now)} now={now} />
+        )}
+
+        {startingSoon.length > 0 && (
+          <>
+            <SectionHeader
+              title={t('startingSoon')}
+              action={{ label: t('tabCalendar'), onPress: () => router.navigate('/calendar') }}
+            />
+            <View style={{ paddingHorizontal: 16, gap: 8 }}>
+              {startingSoon.map((item) => (
+                <PromotionRow
+                  key={item.promotion.id}
+                  {...item}
+                  now={now}
+                  bell
+                  onPress={() => openPromotion(item.promotion)}
+                />
+              ))}
+            </View>
+          </>
+        )}
+
+        {popular.length > 0 && (
+          <>
+            <SectionHeader title={t('popular')} hint={t('popularHint')} />
+            <View style={{ paddingHorizontal: 16, gap: 8 }}>
+              {popular.map((item) => (
+                <PromotionRow key={item.promotion.id} {...item} now={now} onPress={() => openPromotion(item.promotion)} />
+              ))}
+            </View>
+          </>
+        )}
+      </ScrollView>
+      <BottomFade />
+    </Screen>
+  );
+}
