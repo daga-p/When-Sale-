@@ -1,6 +1,9 @@
 import { COUNTRIES, shopsForCountry, type CountryCode } from '@whensale/core';
 import { ClaudeExtractor, READER_MODEL, REFEREE_MODEL } from './extract/claude';
 import { HttpFetcher } from './http';
+import { FolderMailbox } from './mail/folder';
+import { ImapMailbox } from './mail/imap';
+import type { Mailbox } from './ports';
 import { runCountry } from './pipeline';
 import { FileStore } from './store/file';
 
@@ -16,6 +19,21 @@ import { FileStore } from './store/file';
 function argument(name: string): string | undefined {
   const index = process.argv.indexOf(`--${name}`);
   return index >= 0 ? process.argv[index + 1] : undefined;
+}
+
+/** The newsletter inbox: an IMAP account, or a folder of saved .eml files. Neither is required. */
+function newsletterInbox(): Mailbox | undefined {
+  const { WHENSALE_IMAP_HOST: host, WHENSALE_IMAP_USER: user, WHENSALE_IMAP_PASSWORD: password } = process.env;
+  if (host && user && password) {
+    return new ImapMailbox({
+      host,
+      user,
+      password,
+      port: process.env.WHENSALE_IMAP_PORT ? Number(process.env.WHENSALE_IMAP_PORT) : undefined,
+      folder: process.env.WHENSALE_IMAP_FOLDER || undefined,
+    });
+  }
+  return process.env.WHENSALE_EMAIL_DIR ? new FolderMailbox(process.env.WHENSALE_EMAIL_DIR) : undefined;
 }
 
 async function main(): Promise<void> {
@@ -37,6 +55,7 @@ async function main(): Promise<void> {
       ? new ClaudeExtractor({ model: refereeModel })
       : undefined;
   const checkHours = Number(process.env.WHENSALE_CHECK_HOURS ?? 12);
+  const mailbox = useAi ? newsletterInbox() : undefined;
   let budget = await store.loadBudget();
   const awin =
     process.env.AWIN_PUBLISHER_ID && process.env.AWIN_ACCESS_TOKEN
@@ -54,6 +73,7 @@ async function main(): Promise<void> {
       extractor,
       referee,
       awin,
+      mailbox,
       dailyBudgetUsd: Number(process.env.WHENSALE_DAILY_BUDGET_USD ?? 10),
       budget,
       websiteEveryMinutes: checkHours * 60,

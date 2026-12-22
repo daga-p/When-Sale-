@@ -13,6 +13,9 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.24.0",
     "@whensale/core": "*",
+    "imapflow": "^2.15.1",
+    "mailauth": "^8.2.3",
+    "postal-mime": "^4.3.0",
     "zod": "^4.0.0"
   },
   "devDependencies": {

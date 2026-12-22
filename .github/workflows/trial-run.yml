@@ -49,6 +49,11 @@ jobs:
       - name: Run the engine once
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # The newsletter inbox. Left out when the secrets are not set.
+          WHENSALE_IMAP_HOST: ${{ secrets.WHENSALE_IMAP_USER && (vars.WHENSALE_IMAP_HOST || 'imap.mail.me.com') || '' }}
+          WHENSALE_IMAP_USER: ${{ secrets.WHENSALE_IMAP_USER }}
+          WHENSALE_IMAP_PASSWORD: ${{ secrets.WHENSALE_IMAP_PASSWORD }}
+          WHENSALE_IMAP_FOLDER: ${{ vars.WHENSALE_IMAP_FOLDER || 'Newsletters' }}
         run: |
           set -o pipefail
           mkdir -p "$RUNNER_TEMP/results"

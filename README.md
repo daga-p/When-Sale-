@@ -66,11 +66,12 @@ One run, for each shop that is due (shop websites twice a day, the partner feed 
 
 1. reads the Awin partner feed, when the Awin details are set;
 2. fetches the shop's sale pages, respecting `robots.txt`, and skips pages that have not changed;
-3. has a small Claude model read each changed page twice, independently, and keeps what both readings agree on. When they differ, or one fails, a stronger model reads the page once more and a promotion is kept when any two of the three readings agree;
-4. checks every candidate against fixed rules: the discount, the code and a quote must really be on the page, dates must make sense, and tracking links are never fetched;
-5. publishes what passes, retries what failed, and drops what fails three times;
-6. expires promotions that ended or are no longer seen;
-7. writes the country's feed and the state to `.sourcing-data/`.
+3. opens the newsletter inbox, when one is set, and takes the emails of the last three days that come from a shop in the directory (see below);
+4. has a small Claude model read each changed page and each new email twice, independently, and keeps what both readings agree on. When they differ, or one fails, a stronger model reads it once more and a promotion is kept when any two of the three readings agree;
+5. checks every candidate against fixed rules: the discount, the code and a quote must really be on the page, dates must make sense, and tracking links are never fetched;
+6. publishes what passes, retries what failed, and drops what fails three times;
+7. expires promotions that ended or are no longer seen;
+8. writes the country's feed and the state to `.sourcing-data/`.
 
 No step waits for a person. One daily budget, shared by all countries, caps the cost of the AI reading: at 80% only the most popular shops are still read, and at 100% none are until the next day.
 
@@ -84,6 +85,8 @@ Settings, as environment variables:
 | `WHENSALE_EXTRACT_MODEL` | The Claude model that reads every changed page, twice. `claude-haiku-5-5` by default. |
 | `WHENSALE_REFEREE_MODEL` | The Claude model that settles a page the two readings differ on. `claude-opus-5-6` by default. `none` turns it off. |
 | `WHENSALE_CHECK_HOURS` | How long to leave a shop's website between checks. 12 by default. |
+| `WHENSALE_IMAP_HOST`, `WHENSALE_IMAP_USER`, `WHENSALE_IMAP_PASSWORD` | The newsletter inbox, read over IMAP. Optional. `WHENSALE_IMAP_PORT` (993) and `WHENSALE_IMAP_FOLDER` (`INBOX`) can be set too. |
+| `WHENSALE_EMAIL_DIR` | A folder of saved `.eml` files to read in place of an IMAP inbox. |
 | `WHENSALE_DATA_DIR` | Where feeds and state are written. `.sourcing-data` by default. |
 | `WHENSALE_USER_AGENT` | How the engine introduces itself to shop websites. |
 
@@ -95,7 +98,17 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 
 The referee model needs an Anthropic account with 30-day data retention. Its requests ask Anthropic to fall back to another model by itself when it declines a page. The small reader model has no such fallback, so a page it declines goes to the referee.
 
-Not built yet: running the engine on a schedule on a server, a hosted database in place of the files, newsletters, Instagram and Facebook, and sending push notifications.
+### Newsletters
+
+Some of the biggest shops turn automated visitors away from their websites. The engine does not try to get around that. It reads what those shops send out themselves: their newsletters.
+
+- One inbox is signed up to each shop's newsletter, with an address that ends in the country: `news-es@...` for a shop's Spanish newsletter, `news-fr@...` for its French one (`news+es@...` works too). Many shops send every country's newsletter from one domain, and the ending is how the engine tells them apart.
+- An email is read only when its sender's domain belongs to a shop in the directory and its DKIM signature proves that it really comes from that domain. The engine checks the signature itself, against the key the sender publishes in DNS. Anything else in the mailbox is left unread, and nothing about it is logged or kept.
+- Point the reader at a folder that holds only the newsletters (`WHENSALE_IMAP_FOLDER`) when the mailbox is also used for other mail.
+- The inbox is only read. Nothing in it is changed, answered or deleted, and no link in an email is ever opened. A promotion from a newsletter links to the shop's own home page.
+- An offer with an end date is shown until that date. One without is shown for a week after the last email that carried it.
+
+Not built yet: running the engine on a schedule on a server, a hosted database in place of the files, Instagram and Facebook, and sending push notifications.
 
 ### The shop directory
 

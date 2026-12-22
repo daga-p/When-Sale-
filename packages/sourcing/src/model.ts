@@ -81,6 +81,8 @@ export interface SourceHealth {
 export interface ShopConfig {
   /** Sale and offers pages found on the shop's site. */
   salePages?: string[];
+  /** Extra domains the shop sends its newsletter from, when they differ from its website. */
+  newsletterSenders?: string[];
   /** The shop's advertiser id on Awin, once its programme is joined. */
   awinAdvertiserId?: number;
 }
@@ -95,6 +97,8 @@ export interface CountryState {
   health: Record<string, Partial<Record<SourceKind, SourceHealth>>>;
   shopConfig: Record<string, ShopConfig>;
   events: CalendarEvent[];
+  /** Newsletter emails already dealt with, by a hash of their id, with the time each arrived. */
+  emails?: Record<string, string>;
 }
 
 /** What the AI reading has cost so far on one UTC day, across every country. */
@@ -123,6 +127,10 @@ export interface RunReport {
   pagesFetched: number;
   pagesUnchanged: number;
   pagesBlockedByRobots: number;
+  /** Newsletter emails read by AI in this run. */
+  emailsRead: number;
+  /** Newsletter emails left unread: no shop matched, not confirmed as genuine, or meant for another country. */
+  emailsSkipped: number;
   sourceFailures: number;
   candidates: number;
   published: number;

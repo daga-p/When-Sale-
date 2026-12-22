@@ -63,6 +63,8 @@ export interface ExtractionRequest {
    * of them fails, a referee reading settles it.
    */
   pass: 'first' | 'second' | 'referee';
+  /** Set when the text is one of the shop's emails and not a web page. */
+  medium?: 'newsletter';
 }
 
 export interface ExtractionResult {
@@ -84,3 +86,28 @@ export interface Store {
 }
 
 export type Logger = (message: string) => void;
+
+/** One email from a shop's newsletter, as the mailbox holds it. */
+export interface NewsletterEmail {
+  /** Stays the same however often the email is fetched. */
+  id: string;
+  /** The sender's address, lower case. */
+  from: string;
+  /** Every address the email was delivered to, lower case. */
+  to: string[];
+  subject: string;
+  receivedAt: string;
+  html: string | null;
+  text: string | null;
+  /**
+   * True when the email's DKIM signature proves that it really comes from the
+   * sender's domain. Anything else is not read.
+   */
+  authenticated: boolean;
+}
+
+/** The inbox that is signed up to the shops' newsletters. */
+export interface Mailbox {
+  /** Emails received on or after the given moment, in any order. */
+  receivedSince(since: Date): Promise<NewsletterEmail[]>;
+}

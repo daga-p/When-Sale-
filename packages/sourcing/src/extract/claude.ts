@@ -4,7 +4,7 @@ import { COUNTRY_INFO } from '@whensale/core';
 import type { ExtractionRequest, ExtractionResult, Extractor } from '../ports';
 import { extractionSchema } from './schema';
 
-const RULES = `You read the text of a shop's web page and list the promotions it announces for shoppers.
+const RULES = `You read the text of a shop's web page, or of an email newsletter the shop sent, and list the promotions it announces for shoppers. Where these rules say "the page", they mean that text.
 
 A promotion is a sale, a percentage or money discount, a promo code, a multi-buy offer, a free gift, free delivery, or a member or student offer that a shopper can use now or on a stated future date.
 
@@ -87,7 +87,9 @@ export class ClaudeExtractor implements Extractor {
             `Country: ${info.name}`,
             `Currency: ${info.currency}`,
             `Today in ${info.name}: ${request.today}`,
-            `Page address: ${request.url}`,
+            request.medium === 'newsletter'
+              ? `Source: the shop's email newsletter, received on ${request.today}`
+              : `Page address: ${request.url}`,
             '',
             '<page>',
             request.text,
