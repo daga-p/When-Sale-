@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.expo/
+web-build/
+*.log
+.env
+.env.*
+!.env.example
+.DS_Store
+ios/
+android/
+coverage/
+.sourcing-data/
+*.tsbuildinfo
