@@ -4,6 +4,7 @@ import { en, type StringKey, type Strings } from './en';
 import { es } from './es';
 import { fr } from './fr';
 import { it } from './it';
+import { pluralForm } from './plural';
 
 const STRINGS: Record<Language, Strings> = { en, es, fr, it };
 
@@ -41,12 +42,9 @@ type PluralBase = {
   [Key in StringKey]: Key extends `${infer Base}_other` ? Base : never;
 }[StringKey];
 
-const pluralRules = new Intl.PluralRules(language);
-
 /** A counted string: "1 shop", "4 shops". All four languages need only one and other. */
 export function tn(base: PluralBase, count: number, values?: Values): string {
-  const form = pluralRules.select(count) === 'one' ? 'one' : 'other';
-  return t(`${base}_${form}` as StringKey, { count, ...values });
+  return t(`${base}_${pluralForm(language, count)}` as StringKey, { count, ...values });
 }
 
 /** Looks up a key built at run time, such as an event name from the feed. */
