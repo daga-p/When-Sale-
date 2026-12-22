@@ -28,24 +28,44 @@ const SECOND_PASS = `${RULES}
 
 You are the second, independent reader of this page. Another reader has listed its promotions and you have not seen their list. First find every discount figure, promo code and date on the page, then decide which of them belong to promotions and report those.`;
 
+const REFEREE = `${RULES}
+
+Two earlier readers of this page did not agree on its promotions, and your reading settles it. You have not seen their lists. Check each discount figure, promo code and date against the exact words on the page before you report it, and leave out anything the page does not plainly state.`;
+
+const INSTRUCTIONS = { first: FIRST_PASS, second: SECOND_PASS, referee: REFEREE };
+
+/** The small model that reads every page, and the stronger one that settles disagreements. */
+export const READER_MODEL = 'claude-haiku-5-5';
+export const REFEREE_MODEL = 'claude-opus-5-6';
+
+type Price = { input: number; output: number };
+
+/** US dollars per million tokens. A model missing here is costed at the dearest rate, so the cap errs on the safe side. */
+const PRICES: Record<string, Price> = {
+  'claude-haiku-5-5': { input: 0.1, output: 0.5 },
+  'claude-sonnet-5-6': { input: 2, output: 10 },
+  'claude-opus-5-6': { input: 4, output: 20 },
+};
+const DEAREST: Price = { input: 8, output: 40 };
+
 export interface ClaudeExtractorOptions {
   client?: Anthropic;
-  /** Defaults to Claude Opus 5.6. */
+  /** Defaults to the small reader model. */
   model?: string;
-  /** US dollars per million tokens, used to keep the daily spending cap. */
-  pricePerMTok?: { input: number; output: number };
+  /** US dollars per million tokens, used to keep the daily spending cap. Defaults to the model's list price. */
+  pricePerMTok?: Price;
 }
 
 /** Reads promotions with Claude, returning structured output that matches the extraction schema. */
 export class ClaudeExtractor implements Extractor {
   private readonly client: Anthropic;
   private readonly model: string;
-  private readonly price: { input: number; output: number };
+  private readonly price: Price;
 
   constructor(options: ClaudeExtractorOptions = {}) {
     this.client = options.client ?? new Anthropic();
-    this.model = options.model ?? process.env.WHENSALE_EXTRACT_MODEL ?? 'claude-opus-5-6';
-    this.price = options.pricePerMTok ?? { input: 4, output: 20 };
+    this.model = options.model ?? READER_MODEL;
+    this.price = options.pricePerMTok ?? PRICES[this.model] ?? DEAREST;
   }
 
   async extract(request: ExtractionRequest): Promise<ExtractionResult> {
@@ -53,9 +73,11 @@ export class ClaudeExtractor implements Extractor {
     const response = await this.client.beta.messages.parse({
       model: this.model,
       max_tokens: 16000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
-      system: request.pass === 'first' ? FIRST_PASS : SECOND_PASS,
+      // Lets Anthropic retry a declined page on another model. Claude Haiku 5.5 has no such fallback.
+      ...(this.model.startsWith('claude-haiku')
+        ? {}
+        : { betas: ['server-side-fallback-2026-07-01' as const], fallbacks: 'default' as const }),
+      system: INSTRUCTIONS[request.pass],
       output_config: { effort: 'medium', format: betaZodOutputFormat(extractionSchema) },
       messages: [
         {

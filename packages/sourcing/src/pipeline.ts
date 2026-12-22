@@ -9,12 +9,12 @@ import {
   type SourceKind,
 } from '@whensale/core';
 import { candidateFromExtraction, candidateKey } from './candidates';
-import { agree } from './extract/agree';
+import { agree, union } from './extract/agree';
 import { ExtractionFailed } from './extract/claude';
 import { findSalePages, htmlToText } from './html';
 import { DEFAULT_USER_AGENT } from './http';
-import type { Candidate, CountryState, RunReport, SourceHealth, StoredPromotion } from './model';
-import type { Extractor, Fetcher, Logger } from './ports';
+import type { Candidate, CountryState, DailyBudget, RunReport, SourceHealth, StoredPromotion } from './model';
+import type { ExtractedPromotion, Extractor, Fetcher, Logger } from './ports';
 import { RobotsCache } from './robots';
 import { awinToCandidate, fetchAwinPromotions, type AwinConfig } from './sources/awin';
 import { calendarEvents } from './sources/events';
@@ -29,9 +29,18 @@ export interface RunOptions {
   fetcher: Fetcher;
   /** Without an extractor only partner feeds and the calendar are processed. */
   extractor?: Extractor;
+  /**
+   * A stronger, dearer reader that settles a page when the two readings differ
+   * or one of them fails. Without it, such a page is simply read again later.
+   */
+  referee?: Extractor;
   awin?: AwinConfig;
-  /** The most the AI reading may cost per day, in US dollars. */
+  /** The most the AI reading may cost per day, in US dollars, for all countries together. 10 by default. */
   dailyBudgetUsd?: number;
+  /** What has been spent today so far, by every country. Pass the last run's `budget` back in. */
+  budget?: DailyBudget;
+  /** How long to leave a shop's website between checks. 12 hours by default. */
+  websiteEveryMinutes?: number;
   userAgent?: string;
   /** Check every shop now, whatever the schedule says. */
   force?: boolean;
@@ -40,14 +49,18 @@ export interface RunOptions {
 
 export interface RunResult {
   state: CountryState;
+  /** Today's spending after this run, to hand to the next run of any country. */
+  budget: DailyBudget;
   feed: CountryFeed;
   report: RunReport;
 }
 
-/** The 50 most popular shops are checked every 15 minutes, the rest hourly. */
-const FAST_SHOPS = 50;
-const FAST_MINUTES = 15;
-const SLOW_MINUTES = 60;
+/** Shop websites are read twice a day: each changed page costs an AI reading. */
+const WEBSITE_MINUTES = 12 * 60;
+/** The partner feed costs nothing to read, so it is read hourly. */
+const PARTNER_FEED_MINUTES = 60;
+/** A candidate that failed a passing check waits this long, times the number of tries. */
+const RETRY_MINUTES = 15;
 const MAX_TRIES = 3;
 /** A source that fails this many times in a row marks the shop's coverage as limited. */
 const UNHEALTHY_AFTER = 3;
@@ -218,7 +231,8 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
   const nowIso = now.toISOString();
   const info = COUNTRY_INFO[country];
   const today = localDate(now, info.timeZone);
-  const budgetCap = options.dailyBudgetUsd ?? 20;
+  const budgetCap = options.dailyBudgetUsd ?? 10;
+  const websiteMinutes = options.websiteEveryMinutes ?? WEBSITE_MINUTES;
   const robots = new RobotsCache(fetcher, options.userAgent ?? DEFAULT_USER_AGENT);
   const shopById = new Map(shops.map((shop) => [shop.id, shop]));
 
@@ -238,23 +252,25 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
     disagreements: 0,
     expired: 0,
     aiCalls: 0,
+    refereeCalls: 0,
     aiCostUsd: 0,
     budgetExhausted: false,
   };
 
   const utcDay = nowIso.slice(0, 10);
-  if (state.budget.day !== utcDay) state.budget = { day: utcDay, spentUsd: 0 };
+  const budget: DailyBudget =
+    options.budget?.day === utcDay ? { ...options.budget } : { day: utcDay, spentUsd: 0 };
   const spend = (usd: number) => {
-    state.budget.spentUsd += usd;
+    budget.spentUsd += usd;
     report.aiCostUsd += usd;
   };
   /** Close to the cap, only the most popular shops are still read. At the cap, none are. */
   const mayRead = (shop: Shop) => {
-    if (state.budget.spentUsd >= budgetCap) {
+    if (budget.spentUsd >= budgetCap) {
       report.budgetExhausted = true;
       return false;
     }
-    return state.budget.spentUsd < budgetCap * 0.8 || shop.rank <= 20;
+    return budget.spentUsd < budgetCap * 0.8 || shop.rank <= 20;
   };
 
   const candidates: Candidate[] = [];
@@ -265,7 +281,7 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
   let partnerChecked = false;
 
   // 1. Partner feed, hourly.
-  if (options.awin && (options.force || isDue(state, AWIN, 'partner_feed', SLOW_MINUTES, now))) {
+  if (options.awin && (options.force || isDue(state, AWIN, 'partner_feed', PARTNER_FEED_MINUTES, now))) {
     try {
       const promotions = await fetchAwinPromotions(fetcher, options.awin, country);
       for (const promotion of promotions) {
@@ -284,8 +300,7 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
 
   // 2. Shop websites.
   for (const shop of shops) {
-    const minutes = shop.rank <= FAST_SHOPS ? FAST_MINUTES : SLOW_MINUTES;
-    if (!options.force && !isDue(state, shop.id, 'website', minutes, now)) continue;
+    if (!options.force && !isDue(state, shop.id, 'website', websiteMinutes, now)) continue;
     report.shopsChecked += 1;
 
     // A user-report recheck forgets what the pages looked like, which forces a fresh read.
@@ -351,25 +366,54 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
       try {
         const request = { shop, url, text, today };
         report.aiCalls += 2;
-        const [first, second] = await Promise.allSettled([
+        const settled = await Promise.allSettled([
           extractor.extract({ ...request, pass: 'first' }),
           extractor.extract({ ...request, pass: 'second' }),
         ]);
-        for (const reading of [first, second]) {
-          if (reading.status === 'fulfilled') spend(reading.value.costUsd);
-          else if (reading.reason instanceof ExtractionFailed) spend(reading.reason.costUsd);
+        const readings: ExtractedPromotion[][] = [];
+        for (const reading of settled) {
+          if (reading.status === 'fulfilled') {
+            spend(reading.value.costUsd);
+            readings.push(reading.value.promotions);
+          } else if (reading.reason instanceof ExtractionFailed) {
+            spend(reading.reason.costUsd);
+          }
         }
-        if (first.status === 'rejected') throw first.reason;
-        if (second.status === 'rejected') throw second.reason;
+        const failure = settled.find((reading) => reading.status === 'rejected');
+        const [first, second] = readings;
 
-        const { agreed, disputed } = agree(first.value.promotions, second.value.promotions);
+        let agreed: ExtractedPromotion[] = [];
+        let disputed = 0;
+        if (first && second) ({ agreed, disputed } = agree(first, second));
         report.disagreements += disputed;
+        if (disputed > 0) log(`${shop.id}: the two readings of ${url} differ on ${disputed} promotion(s)`);
+
+        // A page the two readings do not settle goes to the referee, whose reading
+        // counts as a third: a promotion is kept when any two of the three agree.
+        let refereed = false;
+        if (first && (disputed > 0 || failure) && options.referee && mayRead(shop)) {
+          report.aiCalls += 1;
+          report.refereeCalls += 1;
+          try {
+            const third = await options.referee.extract({ ...request, pass: 'referee' });
+            spend(third.costUsd);
+            agreed = union(agreed, ...readings.map((reading) => agree(third.promotions, reading).agreed));
+            refereed = true;
+          } catch (error) {
+            if (error instanceof ExtractionFailed) spend(error.costUsd);
+            log(`${shop.id}: the referee reading of ${url} failed (${(error as Error).message})`);
+          }
+        }
+        if (!refereed && failure?.status === 'rejected') throw failure.reason;
+
         const found = agreed.map((promotion) => candidateFromExtraction(promotion, shop, url, text, nowIso));
         candidates.push(...found);
-        page.disagreements = unchanged && disputed > 0 ? page.disagreements + 1 : disputed > 0 ? 1 : 0;
+        // Once the referee has ruled, the page is settled until it changes. Without
+        // a ruling, a page the readings differ on is read again, up to three times.
+        const open = refereed ? 0 : disputed;
+        page.disagreements = unchanged && open > 0 ? page.disagreements + 1 : open > 0 ? 1 : 0;
         page.hash = hash;
         page.promotionKeys = found.map(candidateKey);
-        if (disputed > 0) log(`${shop.id}: the two readings of ${url} differ on ${disputed} promotion(s)`);
       } catch (error) {
         report.sourceFailures += 1;
         failed = true;
@@ -441,7 +485,7 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
         candidate: kept,
         attempts,
         lastReason: verdict.reason,
-        nextTryAt: addMinutes(now, FAST_MINUTES * attempts),
+        nextTryAt: addMinutes(now, RETRY_MINUTES * attempts),
       };
       report.waitingForRetry += 1;
     }
@@ -473,5 +517,5 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
   // 6. The calendar of big retail dates.
   state.events = calendarEvents(country, now);
 
-  return { state, feed: buildFeed(state, shops, now), report };
+  return { state, budget, feed: buildFeed(state, shops, now), report };
 }

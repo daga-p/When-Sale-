@@ -2,6 +2,7 @@ import { shopsForCountry } from '@whensale/core';
 import { describe, expect, it } from 'vitest';
 import { parseDiscountText } from './discount-text';
 import { agree } from './extract/agree';
+import { ExtractionFailed } from './extract/claude';
 import { findSalePages, htmlToText } from './html';
 import { emptyState } from './model';
 import { runCountry } from './pipeline';
@@ -28,6 +29,8 @@ function run(overrides: Partial<Parameters<typeof runCountry>[0]> = {}) {
     shops: [sephora],
     state: emptyState('ES'),
     fetcher: new FakeFetcher(),
+    // Most tests step through time in quarter hours. The twice-a-day default has its own test.
+    websiteEveryMinutes: 15,
     ...overrides,
   });
 }
@@ -279,8 +282,80 @@ describe('the unattended run', () => {
     expect(capped.feed.promotions).toHaveLength(1);
     expect(capped.feed.shops.some((shop) => shop.limitedCoverage)).toBe(false);
 
-    const nextDay = await run({ fetcher, extractor, shops: [sephora, zara], dailyBudgetUsd: 1, state: capped.state, now: later(24 * 60) });
+    const sameDay = await run({ fetcher, extractor, shops: [sephora, zara], dailyBudgetUsd: 1, state: capped.state, budget: capped.budget, now: later(15) });
+    expect(sameDay.report.aiCalls).toBe(0);
+
+    const nextDay = await run({ fetcher, extractor, shops: [sephora, zara], dailyBudgetUsd: 1, state: capped.state, budget: sameDay.budget, now: later(24 * 60) });
     expect(nextDay.feed.promotions).toHaveLength(2);
+  });
+
+  it('shares one daily cap between countries', async () => {
+    const fetcher = new FakeFetcher({ [HOME]: '<h1>20% off everything</h1>', 'https://sephora.fr': '<h1>20% off everything</h1>' });
+    const extractor = new FakeExtractor(() => [extracted()], 0.6);
+    const spain = await run({ fetcher, extractor, dailyBudgetUsd: 1 });
+    expect(spain.budget.spentUsd).toBeCloseTo(1.2);
+
+    const sephoraFrance = shopsForCountry('FR').find((shop) => shop.id === 'sephora-fr')!;
+    const france = await run({ country: 'FR', shops: [sephoraFrance], state: emptyState('FR'), fetcher, extractor, dailyBudgetUsd: 1, budget: spain.budget });
+    expect(france.report).toMatchObject({ aiCalls: 0, budgetExhausted: true });
+  });
+
+  it('reads a shop website twice a day unless told otherwise', async () => {
+    const fetcher = new FakeFetcher({ [HOME]: '<h1>20% off everything</h1>' });
+    const extractor = new FakeExtractor(() => [extracted()]);
+    const first = await run({ fetcher, extractor, websiteEveryMinutes: undefined });
+    const afterSixHours = await run({ fetcher, extractor, websiteEveryMinutes: undefined, state: first.state, now: later(6 * 60) });
+    expect(afterSixHours.report.shopsChecked).toBe(0);
+    const afterTwelveHours = await run({ fetcher, extractor, websiteEveryMinutes: undefined, state: afterSixHours.state, now: later(12 * 60) });
+    expect(afterTwelveHours.report.shopsChecked).toBe(1);
+  });
+
+  describe('with a referee', () => {
+    const fetcher = new FakeFetcher({ [HOME]: '<h1>Up to 50% off, and 20% off with code GLOW20</h1>' });
+    const upTo50 = extracted({ discountValue: 50, upTo: true, evidence: 'Up to 50% off' });
+    const glow20 = extracted({ code: 'GLOW20', evidence: '20% off with code GLOW20' });
+    const invented = extracted({ discountValue: 30, evidence: '50% off' });
+
+    it('does not call the referee when the two readings agree', async () => {
+      const referee = new FakeExtractor(() => [upTo50]);
+      const { report, feed } = await run({ fetcher, extractor: new FakeExtractor(() => [upTo50]), referee });
+      expect(referee.calls).toHaveLength(0);
+      expect(report).toMatchObject({ aiCalls: 2, refereeCalls: 0 });
+      expect(feed.promotions).toHaveLength(1);
+    });
+
+    it('keeps what any two of the three readings agree on, then leaves the page alone', async () => {
+      // Both find the 50%. Only the first finds the code, and only the second invents a 30%.
+      const extractor = new FakeExtractor((request) => (request.pass === 'first' ? [upTo50, glow20] : [upTo50, invented]));
+      const referee = new FakeExtractor(() => [upTo50, glow20], 0.07);
+      const first = await run({ fetcher, extractor, referee });
+      expect(referee.calls.map((call) => call.pass)).toEqual(['referee']);
+      expect(first.report).toMatchObject({ aiCalls: 3, refereeCalls: 1, disagreements: 2 });
+      expect(first.feed.promotions.map((promotion) => promotion.code).sort()).toEqual(['GLOW20', null]);
+      expect(first.budget.spentUsd).toBeCloseTo(0.09);
+
+      const again = await run({ fetcher, extractor, referee, state: first.state, budget: first.budget, now: later(15) });
+      expect(again.report.aiCalls).toBe(0);
+    });
+
+    it('settles a page when one of the two readings failed', async () => {
+      const extractor = new FakeExtractor((request) => {
+        if (request.pass === 'second') throw new ExtractionFailed('No usable reading (refusal)', 0.01);
+        return [upTo50];
+      });
+      const { report, feed } = await run({ fetcher, extractor, referee: new FakeExtractor(() => [upTo50]) });
+      expect(report).toMatchObject({ refereeCalls: 1, sourceFailures: 0 });
+      expect(feed.promotions).toHaveLength(1);
+    });
+
+    it('does not pay for a referee once the cap is reached', async () => {
+      const extractor = new FakeExtractor((request) => (request.pass === 'first' ? [upTo50] : [invented]), 0.6);
+      const referee = new FakeExtractor(() => [upTo50]);
+      const { report, feed } = await run({ fetcher, extractor, referee, dailyBudgetUsd: 1 });
+      expect(referee.calls).toHaveLength(0);
+      expect(report.budgetExhausted).toBe(true);
+      expect(feed.promotions).toEqual([]);
+    });
   });
 
   it('builds the calendar even with no AI and no partner feed', async () => {

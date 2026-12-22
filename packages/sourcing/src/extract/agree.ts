@@ -58,3 +58,13 @@ function settle(a: string | null, b: string | null, prefer: 'earlier' | 'later')
   const [low, high] = a <= b ? [a, b] : [b, a];
   return prefer === 'earlier' ? low : high;
 }
+
+/** Joins lists of agreed promotions, keeping one of each discount, code and pair of dates. */
+export function union(...lists: ExtractedPromotion[][]): ExtractedPromotion[] {
+  const kept = new Map<string, ExtractedPromotion>();
+  for (const promotion of lists.flat()) {
+    const key = `${signature(promotion)}|${promotion.startsOn?.slice(0, 10) ?? ''}|${promotion.endsOn?.slice(0, 10) ?? ''}`;
+    if (!kept.has(key)) kept.set(key, promotion);
+  }
+  return [...kept.values()];
+}
