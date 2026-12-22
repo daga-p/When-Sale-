@@ -1,0 +1,54 @@
+name: iPhone build
+
+# Builds the iPhone app in Expo's cloud, so no Mac is needed. Start it from the
+# Actions tab with "Run workflow". It needs the EXPO_TOKEN repository secret.
+#
+# - simulator: runs in an iPhone simulator, with sample promotions. Needs no
+#   Apple signing, so it is the quick check that the app compiles.
+# - preview and production: run on real iPhones, and need the Apple signing
+#   to be set up on the Expo account first.
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Which build to make
+        type: choice
+        default: simulator
+        options: [simulator, preview, production]
+  push:
+    branches: ['build/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build in Expo's cloud
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      PROFILE: ${{ inputs.profile || 'simulator' }}
+      EXPO_NO_TELEMETRY: '1'
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        working-directory: .
+
+      - name: Check the link to the Expo project
+        run: npx --yes eas-cli@latest project:info
+
+      - name: Build
+        run: npx --yes eas-cli@latest build --platform ios --profile "$PROFILE" --non-interactive --wait
