@@ -125,6 +125,16 @@ describe('today', () => {
     expect(today.live).toEqual([]);
   });
 
+  it('always shows a followed shop, and suggests others only in the chosen categories', () => {
+    const fashionOnly = new Set(['fashion'] as const);
+    const today = buildToday({ shops, promotions }, followed, fashionOnly, { category: null }, now);
+    // Sephora and Pandora are followed, so they show although only fashion was chosen.
+    expect(today.live.map((p) => p.id)).toEqual(['mango', 'sephora']);
+    expect(today.startingSoon.map((p) => p.id)).toEqual(['pandora']);
+    // Druni is beauty and not followed, so it is not suggested.
+    expect(today.popular).toEqual([]);
+  });
+
   it('summarises a shop in one line', () => {
     expect(shopStatus('zara-es', promotions, now)).toEqual({ kind: 'live' });
     expect(shopStatus('sephora-es', promotions, now)).toEqual({ kind: 'new_codes', count: 1 });

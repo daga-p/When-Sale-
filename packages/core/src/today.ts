@@ -2,21 +2,21 @@ import { discountWeight, isEndingSoon, isNewCode, phaseAt } from './promotion';
 import type { Category, CountryFeed, Promotion } from './types';
 
 export interface TodayFilter {
-  /** null means "For you": every category she picked. */
+  /** null means "For you": every followed shop, plus suggestions in the chosen categories. */
   category: Category | null;
   minPercent?: number;
 }
 
 export interface TodaySections {
-  /** The biggest live sale from her shops. Takes the large card. */
+  /** The biggest live sale from followed shops. Takes the large card. */
   hero: Promotion | null;
-  /** Other live promotions from her shops, ending soonest first. */
+  /** Other live promotions from followed shops, ending soonest first. */
   live: Promotion[];
   startingSoon: Promotion[];
   newCodes: Promotion[];
-  /** Live promotions from shops she does not follow. Shown apart and labelled. */
+  /** Live promotions from shops that are not followed. Shown apart and labelled. */
   popular: Promotion[];
-  /** How many of her shops have something live. */
+  /** How many followed shops have something live. */
   liveShopCount: number;
 }
 
@@ -24,9 +24,22 @@ function visible(promotion: Promotion): boolean {
   return promotion.status === 'live' || promotion.status === 'upcoming';
 }
 
-function matches(promotion: Promotion, filter: TodayFilter, categories: ReadonlySet<Category>): boolean {
-  const wanted = filter.category ? [filter.category] : [...categories];
-  if (wanted.length > 0 && !promotion.categories.some((category) => wanted.includes(category))) return false;
+/**
+ * A category chip filters everything. Without one ("For you"), a followed
+ * shop always shows, whatever it sells, and the chosen categories only decide
+ * which other shops are suggested.
+ */
+function matches(
+  promotion: Promotion,
+  filter: TodayFilter,
+  categories: ReadonlySet<Category>,
+  followed: boolean,
+): boolean {
+  if (filter.category) {
+    if (!promotion.categories.includes(filter.category)) return false;
+  } else if (!followed && categories.size > 0) {
+    if (!promotion.categories.some((category) => categories.has(category))) return false;
+  }
   if (filter.minPercent && promotion.discount?.kind === 'percent' && promotion.discount.value < filter.minPercent) {
     return false;
   }
@@ -54,8 +67,9 @@ export function buildToday(
   const mine: Promotion[] = [];
   const others: Promotion[] = [];
   for (const promotion of feed.promotions) {
-    if (!visible(promotion) || !matches(promotion, filter, categories)) continue;
-    (followedShopIds.has(promotion.shopId) ? mine : others).push(promotion);
+    const followed = followedShopIds.has(promotion.shopId);
+    if (!visible(promotion) || !matches(promotion, filter, categories, followed)) continue;
+    (followed ? mine : others).push(promotion);
   }
 
   const liveMine = mine.filter((promotion) => phaseAt(promotion, now) === 'live');
