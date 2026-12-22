@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Linking, Platform, Pressable, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { countdown, formatMoney, msLeft, type Promotion, type Shop } from '@whensale/core';
+import { countdown, formatMoney, msLeft, snapshotOf, type Promotion, type Shop } from '@whensale/core';
 import { Orb } from '@/components/ComingSoon';
 import { IconButton, PrimaryButton, ShopAvatar, tap } from '@/components/Controls';
 import { Icon } from '@/components/Icon';
@@ -248,7 +248,7 @@ function Found({ promotion, shop }: { promotion: Promotion; shop: Shop }) {
                 iconColor={brand.action}
                 iconFill={saved ? brand.hotPink : 'none'}
                 accessibilityState={{ selected: saved }}
-                onPress={() => toggleSaved(promotion.id)}
+                onPress={() => toggleSaved(snapshotOf(promotion, shop.name, now))}
               />
               <IconButton icon="share" label={t('share')} tone="glass" onPress={share} />
             </View>

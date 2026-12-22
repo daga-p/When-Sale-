@@ -84,6 +84,24 @@ export function endsLabel(promotion: Pick<Promotion, 'endsAt'>, now: Date): stri
   return t('endsIn', { time: `${two(parts.hours)}:${two(parts.minutes)}:${two(parts.seconds)}` });
 }
 
+/** The short form for rows: "ends today", "ends Sun", "ends 31 Dec". null when no end was announced. */
+export function endsShortLabel(promotion: Pick<Promotion, 'endsAt'>, now: Date): string | null {
+  if (promotion.endsAt === null) return null;
+  const end = new Date(promotion.endsAt);
+  const days = daysUntil(end, now);
+  if (days <= 0) return t('endsTodayShort');
+  if (days < 7) return t('endsWeekday', { day: format(end, { weekday: 'short' }) });
+  return t('endsDate', { day: format(end, { day: 'numeric', month: 'short' }) });
+}
+
+/** "Ended today", "Ended yesterday", "Ended 3 days ago" */
+export function endedLabel(endedAt: string, now: Date): string {
+  const days = daysUntil(now, new Date(endedAt));
+  if (days <= 0) return t('endedToday');
+  if (days === 1) return t('endedYesterday');
+  return tn('endedDaysAgo', days);
+}
+
 /** "starts Friday", "starts tomorrow", "starts 7 January" */
 export function startsLabel(startsAt: string, now: Date): string {
   const start = new Date(startsAt);

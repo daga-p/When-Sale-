@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import type { Category, CountryCode } from '@whensale/core';
+import type { Category, CountryCode, SavedSnapshot } from '@whensale/core';
 
 export type Appearance = 'system' | 'light' | 'dark';
 
@@ -18,6 +18,10 @@ interface Settings {
   categories: Category[];
   followed: string[];
   saved: string[];
+  /** What is kept about each saved promotion, so it can still be shown after it ends. */
+  savedInfo: Record<string, SavedSnapshot>;
+  /** The latest searches, newest first. */
+  recentSearches: string[];
   /** Promotions with a reminder, and the id of the scheduled notification when there is one. */
   reminders: Record<string, string | null>;
   /** The answer to "Did it work?" per promotion. */
@@ -30,7 +34,13 @@ interface Actions {
   setCountry(country: CountryCode): void;
   toggleCategory(category: Category): void;
   toggleFollow(shopId: string): void;
-  toggleSaved(promotionId: string): void;
+  /** Saves a promotion, or removes it when it is saved already. */
+  toggleSaved(snapshot: SavedSnapshot): void;
+  removeSaved(promotionIds: readonly string[]): void;
+  /** Records when saved promotions were found to be over. */
+  noteEnded(endedAt: Readonly<Record<string, string>>): void;
+  addRecentSearch(query: string): void;
+  clearRecentSearches(): void;
   setReminder(promotionId: string, notificationId: string | null): void;
   clearReminder(promotionId: string): void;
   vote(promotionId: string, answer: 'worked' | 'failed'): void;
@@ -38,6 +48,9 @@ interface Actions {
   setAppearance(appearance: Appearance): void;
   finishOnboarding(): void;
 }
+
+/** How many recent searches are kept. */
+const RECENT_SEARCHES = 6;
 
 function toggled<T>(list: readonly T[], item: T): T[] {
   return list.includes(item) ? list.filter((entry) => entry !== item) : [...list, item];
@@ -51,6 +64,8 @@ export const useSettings = create<Settings & Actions>()(
       categories: [],
       followed: [],
       saved: [],
+      savedInfo: {},
+      recentSearches: [],
       reminders: {},
       votes: {},
       // As in the approved design: the two alerts everyone wants are on, the busier one is offered.
@@ -62,7 +77,35 @@ export const useSettings = create<Settings & Actions>()(
         set((state) => (state.country === country ? state : { country, followed: [] })),
       toggleCategory: (category) => set((state) => ({ categories: toggled(state.categories, category) })),
       toggleFollow: (shopId) => set((state) => ({ followed: toggled(state.followed, shopId) })),
-      toggleSaved: (promotionId) => set((state) => ({ saved: toggled(state.saved, promotionId) })),
+      toggleSaved: (snapshot) =>
+        set((state) => {
+          const { [snapshot.id]: _known, ...others } = state.savedInfo;
+          return state.saved.includes(snapshot.id)
+            ? { saved: state.saved.filter((id) => id !== snapshot.id), savedInfo: others }
+            : { saved: [...state.saved, snapshot.id], savedInfo: { ...others, [snapshot.id]: snapshot } };
+        }),
+      removeSaved: (promotionIds) =>
+        set((state) => ({
+          saved: state.saved.filter((id) => !promotionIds.includes(id)),
+          savedInfo: Object.fromEntries(Object.entries(state.savedInfo).filter(([id]) => !promotionIds.includes(id))),
+        })),
+      noteEnded: (endedAt) =>
+        set((state) => {
+          const savedInfo = { ...state.savedInfo };
+          for (const [id, at] of Object.entries(endedAt)) {
+            const snapshot = savedInfo[id];
+            if (snapshot && !snapshot.endedAt) savedInfo[id] = { ...snapshot, endedAt: at };
+          }
+          return { savedInfo };
+        }),
+      addRecentSearch: (query) =>
+        set((state) => {
+          const text = query.trim();
+          if (text.length < 2) return state;
+          const others = state.recentSearches.filter((entry) => entry.toLowerCase() !== text.toLowerCase());
+          return { recentSearches: [text, ...others].slice(0, RECENT_SEARCHES) };
+        }),
+      clearRecentSearches: () => set({ recentSearches: [] }),
       setReminder: (promotionId, notificationId) =>
         set((state) => ({ reminders: { ...state.reminders, [promotionId]: notificationId } })),
       clearReminder: (promotionId) =>

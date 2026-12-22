@@ -30,7 +30,7 @@ interface ShopRowProps {
   last: boolean;
 }
 
-function ShopRow({ shop, promotions, now, following, onToggle, last }: ShopRowProps) {
+export function ShopRow({ shop, promotions, now, following, onToggle, last }: ShopRowProps) {
   const { colors } = useTheme();
   const status = shopStatus(shop.id, promotions, now);
   const hot = status.kind === 'live' || status.kind === 'new_codes';

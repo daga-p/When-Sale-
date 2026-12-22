@@ -34,6 +34,7 @@ function Screens() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
         <Stack.Screen name="promo/[id]" />
+        <Stack.Screen name="search" options={{ animation: 'fade' }} />
         <Stack.Screen name="soon" options={{ presentation: 'modal' }} />
       </Stack>
     </>

@@ -18,20 +18,21 @@ import {
   type Promotion,
   type Shop,
 } from '@whensale/core';
+import { EventCard } from '@/components/Cards';
 import { Orb } from '@/components/ComingSoon';
 import { Logo, ShopAvatar, tap } from '@/components/Controls';
 import { Icon } from '@/components/Icon';
 import { MonthCard } from '@/components/MonthCard';
 import { CountrySheet } from '@/components/ShopPicker';
-import { BottomFade, PinkSurface, Screen } from '@/components/Surface';
+import { BottomFade, Screen } from '@/components/Surface';
 import { TAB_BAR_SPACE } from '@/components/TabBar';
 import { Text } from '@/components/Text';
 import { useFeed } from '@/data/feed';
-import { t, tDynamic, tn } from '@/i18n';
-import { dayAndMonth, daysUntil, fullDate, headline, qualifier } from '@/lib/format';
+import { t, tn } from '@/i18n';
+import { daysUntil, fullDate, headline, qualifier } from '@/lib/format';
 import { useNow } from '@/lib/now';
 import { useSettings } from '@/state/store';
-import { useEventReminder, useReminder } from '@/state/useReminder';
+import { useReminder } from '@/state/useReminder';
 import { brand, useTheme } from '@/theme';
 
 type View_ = 'month' | 'list';
@@ -78,54 +79,6 @@ function Segmented({ value, onChange }: { value: View_; onChange: (value: View_)
         );
       })}
     </View>
-  );
-}
-
-/** A seasonal date, such as the start of the winter sales, on the hot pink glitter card. */
-function EventCard({ event, now }: { event: CalendarEvent; now: Date }) {
-  const reminder = useEventReminder(event, now);
-  const title = tDynamic(`event_${event.key}`, 'event_generic');
-  const detail =
-    event.endsOn && event.endsOn > event.startsOn
-      ? t('eventFromTo', { from: dayAndMonth(event.startsOn), to: dayAndMonth(event.endsOn) })
-      : t(`kind_${event.kind}`);
-  return (
-    <PinkSurface
-      radius={28}
-      sweep
-      style={{ minHeight: 92, paddingVertical: 14, paddingLeft: 18, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}
-    >
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text weight="extrabold" size={18} tracking={-0.4} color={brand.white} numberOfLines={2}>
-          {title}
-        </Text>
-        <Text weight="bold" size={13} color={brand.white} numberOfLines={1} style={{ marginTop: 3 }}>
-          {detail}
-        </Text>
-      </View>
-      {(reminder.possible || reminder.on) && (
-        <Pressable
-          accessibilityRole="switch"
-          accessibilityLabel={`${t('remindMe')}, ${title}`}
-          accessibilityState={{ checked: reminder.on }}
-          hitSlop={6}
-          onPress={() => {
-            tap();
-            reminder.toggle();
-          }}
-          style={{
-            width: 42,
-            height: 42,
-            borderRadius: 21,
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: brand.white,
-          }}
-        >
-          <Icon name="bell" size={19} color={brand.action} fill={reminder.on ? brand.hotPink : 'none'} />
-        </Pressable>
-      )}
-    </PinkSurface>
   );
 }
 

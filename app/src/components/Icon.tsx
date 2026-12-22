@@ -29,6 +29,13 @@ const ICONS = {
       <Path d="M9 8.5V7.5a3 3 0 016 0v1" />
     </>
   ),
+  sliders: (
+    <>
+      <Path d="M4 7h9M19 7h1M4 17h3M13 17h7" />
+      <Circle cx="16" cy="7" r="2.6" />
+      <Circle cx="10" cy="17" r="2.6" />
+    </>
+  ),
   heart: <Path d="M12 19.5s-7-4.3-7-9.6a3.9 3.9 0 017-2.4 3.9 3.9 0 017 2.4c0 5.3-7 9.6-7 9.6z" />,
   back: <Path d="M15 5l-7 7 7 7" />,
   chevronRight: <Path d="M9 5l7 7-7 7" />,
