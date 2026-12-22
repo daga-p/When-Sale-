@@ -1,0 +1,529 @@
+{
+  "version": 1,
+  "country": "ES",
+  "generatedAt": "2026-12-22T21:38:15.312Z",
+  "shops": [
+    {
+      "id": "zara-es",
+      "brandId": "zara",
+      "name": "Zara",
+      "country": "ES",
+      "categories": [
+        "fashion"
+      ],
+      "website": "zara.com/es",
+      "rank": 1
+    },
+    {
+      "id": "sephora-es",
+      "brandId": "sephora",
+      "name": "Sephora",
+      "country": "ES",
+      "categories": [
+        "beauty"
+      ],
+      "website": "sephora.es",
+      "rank": 2
+    },
+    {
+      "id": "tous-es",
+      "brandId": "tous",
+      "name": "Tous",
+      "country": "ES",
+      "categories": [
+        "jewellery"
+      ],
+      "website": "tous.com/es-es",
+      "rank": 3
+    },
+    {
+      "id": "parfois-es",
+      "brandId": "parfois",
+      "name": "Parfois",
+      "country": "ES",
+      "categories": [
+        "accessories"
+      ],
+      "website": "parfois.com/es",
+      "rank": 4
+    },
+    {
+      "id": "mango-es",
+      "brandId": "mango",
+      "name": "Mango",
+      "country": "ES",
+      "categories": [
+        "fashion"
+      ],
+      "website": "shop.mango.com/es",
+      "rank": 5
+    },
+    {
+      "id": "druni-es",
+      "brandId": "druni",
+      "name": "Druni",
+      "country": "ES",
+      "categories": [
+        "beauty"
+      ],
+      "website": "druni.es",
+      "rank": 6
+    },
+    {
+      "id": "pandora-es",
+      "brandId": "pandora",
+      "name": "Pandora",
+      "country": "ES",
+      "categories": [
+        "jewellery"
+      ],
+      "website": "es.pandora.net",
+      "rank": 7
+    },
+    {
+      "id": "bimba-y-lola-es",
+      "brandId": "bimba-y-lola",
+      "name": "Bimba y Lola",
+      "country": "ES",
+      "categories": [
+        "accessories"
+      ],
+      "website": "bimbaylola.com/es_es",
+      "rank": 8
+    },
+    {
+      "id": "massimo-dutti-es",
+      "brandId": "massimo-dutti",
+      "name": "Massimo Dutti",
+      "country": "ES",
+      "categories": [
+        "fashion"
+      ],
+      "website": "massimodutti.com/es",
+      "rank": 9
+    },
+    {
+      "id": "primor-es",
+      "brandId": "primor",
+      "name": "Primor",
+      "country": "ES",
+      "categories": [
+        "beauty"
+      ],
+      "website": "primor.eu",
+      "rank": 10
+    }
+  ],
+  "promotions": [
+    {
+      "id": "276fa7255d6b0cd0",
+      "shopId": "tous-es",
+      "country": "ES",
+      "type": "sale",
+      "title": "Selección al 30%",
+      "discount": {
+        "kind": "percent",
+        "value": 30,
+        "upTo": false,
+        "extra": false
+      },
+      "code": null,
+      "codeRequired": null,
+      "startsAt": null,
+      "endsAt": null,
+      "conditions": {},
+      "channels": [
+        "online"
+      ],
+      "categories": [
+        "jewellery"
+      ],
+      "url": "https://tous.com/es-es",
+      "sources": [
+        {
+          "kind": "website",
+          "url": "https://tous.com/es-es",
+          "seenAt": "2026-12-22T21:38:15.312Z"
+        }
+      ],
+      "verified": false,
+      "firstSeenAt": "2026-12-22T21:38:15.312Z",
+      "lastCheckedAt": "2026-12-22T21:38:15.312Z",
+      "status": "live",
+      "mayNotWork": false
+    },
+    {
+      "id": "28bb680c0ab4e22d",
+      "shopId": "druni-es",
+      "country": "ES",
+      "type": "free_delivery",
+      "title": "Envío gratis a toda España desde 25 €",
+      "discount": {
+        "kind": "free_delivery"
+      },
+      "code": null,
+      "codeRequired": null,
+      "startsAt": null,
+      "endsAt": null,
+      "conditions": {
+        "minSpend": {
+          "value": 25,
+          "currency": "EUR"
+        }
+      },
+      "channels": [
+        "online"
+      ],
+      "categories": [
+        "beauty"
+      ],
+      "url": "https://druni.es",
+      "sources": [
+        {
+          "kind": "website",
+          "url": "https://druni.es",
+          "seenAt": "2026-12-22T21:38:15.312Z"
+        }
+      ],
+      "verified": false,
+      "firstSeenAt": "2026-12-22T21:38:15.312Z",
+      "lastCheckedAt": "2026-12-22T21:38:15.312Z",
+      "status": "live",
+      "mayNotWork": false
+    },
+    {
+      "id": "405da7485b603c25",
+      "shopId": "tous-es",
+      "country": "ES",
+      "type": "sale",
+      "title": "Selección al 20%",
+      "discount": {
+        "kind": "percent",
+        "value": 20,
+        "upTo": false,
+        "extra": false
+      },
+      "code": null,
+      "codeRequired": null,
+      "startsAt": null,
+      "endsAt": null,
+      "conditions": {},
+      "channels": [
+        "online"
+      ],
+      "categories": [
+        "jewellery"
+      ],
+      "url": "https://tous.com/es-es",
+      "sources": [
+        {
+          "kind": "website",
+          "url": "https://tous.com/es-es",
+          "seenAt": "2026-12-22T21:38:15.312Z"
+        }
+      ],
+      "verified": false,
+      "firstSeenAt": "2026-12-22T21:38:15.312Z",
+      "lastCheckedAt": "2026-12-22T21:38:15.312Z",
+      "status": "live",
+      "mayNotWork": false
+    },
+    {
+      "id": "40cf329509673c22",
+      "shopId": "primor-es",
+      "country": "ES",
+      "type": "sale",
+      "title": "3 € de descuento en tu primera compra",
+      "discount": {
+        "kind": "amount",
+        "value": 3,
+        "currency": "EUR",
+        "upTo": false,
+        "extra": false
+      },
+      "code": null,
+      "codeRequired": null,
+      "startsAt": null,
+      "endsAt": null,
+      "conditions": {
+        "newCustomersOnly": true
+      },
+      "channels": [
+        "online"
+      ],
+      "categories": [
+        "beauty"
+      ],
+      "url": "https://primor.eu",
+      "sources": [
+        {
+          "kind": "website",
+          "url": "https://primor.eu",
+          "seenAt": "2026-12-22T21:38:15.312Z"
+        }
+      ],
+      "verified": false,
+      "firstSeenAt": "2026-12-22T21:38:15.312Z",
+      "lastCheckedAt": "2026-12-22T21:38:15.312Z",
+      "status": "live",
+      "mayNotWork": false
+    },
+    {
+      "id": "8a754216a5b123c9",
+      "shopId": "tous-es",
+      "country": "ES",
+      "type": "sale",
+      "title": "Selección al 40%",
+      "discount": {
+        "kind": "percent",
+        "value": 40,
+        "upTo": false,
+        "extra": false
+      },
+      "code": null,
+      "codeRequired": null,
+      "startsAt": null,
+      "endsAt": null,
+      "conditions": {},
+      "channels": [
+        "online"
+      ],
+      "categories": [
+        "jewellery"
+      ],
+      "url": "https://tous.com/es-es",
+      "sources": [
+        {
+          "kind": "website",
+          "url": "https://tous.com/es-es",
+          "seenAt": "2026-12-22T21:38:15.312Z"
+        }
+      ],
+      "verified": false,
+      "firstSeenAt": "2026-12-22T21:38:15.312Z",
+      "lastCheckedAt": "2026-12-22T21:38:15.312Z",
+      "status": "live",
+      "mayNotWork": false
+    },
+    {
+      "id": "9ba49b2bf54cbff8",
+      "shopId": "primor-es",
+      "country": "ES",
+      "type": "free_delivery",
+      "title": "Envío gratuito en pedidos online",
+      "discount": {
+        "kind": "free_delivery"
+      },
+      "code": null,
+      "codeRequired": null,
+      "startsAt": null,
+      "endsAt": null,
+      "conditions": {
+        "minSpend": {
+          "value": 25,
+          "currency": "EUR"
+        }
+      },
+      "channels": [
+        "online"
+      ],
+      "categories": [
+        "beauty"
+      ],
+      "url": "https://primor.eu",
+      "sources": [
+        {
+          "kind": "website",
+          "url": "https://primor.eu",
+          "seenAt": "2026-12-22T21:38:15.312Z"
+        }
+      ],
+      "verified": false,
+      "firstSeenAt": "2026-12-22T21:38:15.312Z",
+      "lastCheckedAt": "2026-12-22T21:38:15.312Z",
+      "status": "live",
+      "mayNotWork": false
+    },
+    {
+      "id": "9feecfe1871b56e7",
+      "shopId": "tous-es",
+      "country": "ES",
+      "type": "gift",
+      "title": "Un regalo para ti, por compras superiores a 159€",
+      "discount": {
+        "kind": "gift"
+      },
+      "code": null,
+      "codeRequired": null,
+      "startsAt": null,
+      "endsAt": null,
+      "conditions": {
+        "minSpend": {
+          "value": 159,
+          "currency": "EUR"
+        }
+      },
+      "channels": [
+        "online"
+      ],
+      "categories": [
+        "jewellery"
+      ],
+      "url": "https://tous.com/es-es",
+      "sources": [
+        {
+          "kind": "website",
+          "url": "https://tous.com/es-es",
+          "seenAt": "2026-12-22T21:38:15.312Z"
+        }
+      ],
+      "verified": false,
+      "firstSeenAt": "2026-12-22T21:38:15.312Z",
+      "lastCheckedAt": "2026-12-22T21:38:15.312Z",
+      "status": "live",
+      "mayNotWork": false
+    },
+    {
+      "id": "a659fd2bdfa1b113",
+      "shopId": "tous-es",
+      "country": "ES",
+      "type": "sale",
+      "title": "TOUS UNIVERSE: 1 pulsera y 2 charms",
+      "discount": {
+        "kind": "percent",
+        "value": 15,
+        "upTo": false,
+        "extra": false
+      },
+      "code": null,
+      "codeRequired": null,
+      "startsAt": null,
+      "endsAt": null,
+      "conditions": {},
+      "channels": [
+        "online"
+      ],
+      "categories": [
+        "jewellery"
+      ],
+      "url": "https://tous.com/es-es",
+      "sources": [
+        {
+          "kind": "website",
+          "url": "https://tous.com/es-es",
+          "seenAt": "2026-12-22T21:38:15.312Z"
+        }
+      ],
+      "verified": false,
+      "firstSeenAt": "2026-12-22T21:38:15.312Z",
+      "lastCheckedAt": "2026-12-22T21:38:15.312Z",
+      "status": "live",
+      "mayNotWork": false
+    },
+    {
+      "id": "deffa15fff4de685",
+      "shopId": "bimba-y-lola-es",
+      "country": "ES",
+      "type": "sale",
+      "title": "-10% en tu primer pedido",
+      "discount": {
+        "kind": "percent",
+        "value": 10,
+        "upTo": false,
+        "extra": false
+      },
+      "code": null,
+      "codeRequired": null,
+      "startsAt": null,
+      "endsAt": null,
+      "conditions": {
+        "newCustomersOnly": true
+      },
+      "channels": [
+        "online"
+      ],
+      "categories": [
+        "accessories"
+      ],
+      "url": "https://bimbaylola.com/es_es",
+      "sources": [
+        {
+          "kind": "website",
+          "url": "https://bimbaylola.com/es_es",
+          "seenAt": "2026-12-22T21:38:15.312Z"
+        }
+      ],
+      "verified": false,
+      "firstSeenAt": "2026-12-22T21:38:15.312Z",
+      "lastCheckedAt": "2026-12-22T21:38:15.312Z",
+      "status": "live",
+      "mayNotWork": false
+    }
+  ],
+  "events": [
+    {
+      "id": "black_friday-es-2026-11-27",
+      "country": "ES",
+      "key": "black_friday",
+      "kind": "fixed",
+      "startsOn": "2026-11-27",
+      "endsOn": null
+    },
+    {
+      "id": "cyber_monday-es-2026-11-30",
+      "country": "ES",
+      "key": "cyber_monday",
+      "kind": "fixed",
+      "startsOn": "2026-11-30",
+      "endsOn": null
+    },
+    {
+      "id": "winter_sales-es-2027-01-07",
+      "country": "ES",
+      "key": "winter_sales",
+      "kind": "expected",
+      "startsOn": "2027-01-07",
+      "endsOn": null
+    },
+    {
+      "id": "summer_sales-es-2027-07-01",
+      "country": "ES",
+      "key": "summer_sales",
+      "kind": "expected",
+      "startsOn": "2027-07-01",
+      "endsOn": null
+    },
+    {
+      "id": "singles_day-es-2027-11-11",
+      "country": "ES",
+      "key": "singles_day",
+      "kind": "fixed",
+      "startsOn": "2027-11-11",
+      "endsOn": null
+    },
+    {
+      "id": "black_friday-es-2027-11-26",
+      "country": "ES",
+      "key": "black_friday",
+      "kind": "fixed",
+      "startsOn": "2027-11-26",
+      "endsOn": null
+    },
+    {
+      "id": "cyber_monday-es-2027-11-29",
+      "country": "ES",
+      "key": "cyber_monday",
+      "kind": "fixed",
+      "startsOn": "2027-11-29",
+      "endsOn": null
+    },
+    {
+      "id": "winter_sales-es-2028-01-07",
+      "country": "ES",
+      "key": "winter_sales",
+      "kind": "expected",
+      "startsOn": "2028-01-07",
+      "endsOn": null
+    }
+  ]
+}

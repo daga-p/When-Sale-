@@ -1,0 +1,55 @@
+
+> source
+> npm run source --workspace @whensale/sourcing -- --country ES --shops 10 --data /home/runner/work/_temp/results/data
+
+
+> @whensale/sourcing@0.1.0 source
+> tsx src/cli.ts --country ES --shops 10 --data /home/runner/work/_temp/results/data
+
+[ES] zara-es: could not fetch https://zara.com/es (status 403)
+[ES] sephora-es: could not fetch https://sephora.es (status 403)
+[ES] tous-es: read https://tous.com/es-es, 6 promotion(s)
+[ES] parfois-es: read https://parfois.com/es, 0 promotion(s)
+[ES] mango-es: could not fetch https://shop.mango.com/es (status 429)
+[ES] druni-es: read https://druni.es, 1 promotion(s)
+[ES] pandora-es: could not fetch https://es.pandora.net (status 403)
+[ES] bimba-y-lola-es: read https://bimbaylola.com/es_es, 1 promotion(s)
+[ES] bimba-y-lola-es: the two readings of https://bimbaylola.com/es_es/bolsos-rebajas differ on 1 promotion(s)
+[ES] bimba-y-lola-es: read https://bimbaylola.com/es_es/bolsos-rebajas, 2 promotion(s), settled by the referee
+[ES] bimba-y-lola-es: read https://bimbaylola.com/es_es/ropa-mujer-rebajas, 2 promotion(s)
+[ES] massimo-dutti-es: could not fetch https://massimodutti.com/es (status 403)
+[ES] primor-es: read https://primor.eu, 3 promotion(s)
+[ES] zara-es: read a newsletter of 2026-12-22, 0 promotion(s)
+[ES] mango-es: read a newsletter of 2026-12-22, 0 promotion(s)
+[ES] massimo-dutti-es: read a newsletter of 2026-12-22, 0 promotion(s)
+[ES] dropped tous-es|percent:10:flat|: quoted evidence is not on the page
+[ES] dropped bimba-y-lola-es|none:bolsos|: no discount and no code
+[ES] dropped bimba-y-lola-es|none:rebajas-de-ropa-de-mujer|: no discount and no code
+[ES] dropped primor-es|none:descuentos-extra-en-tus-productos-favoritos|: no discount and no code
+[ES] dropped tous-es|percent:10:flat|: quoted evidence is not on the page
+[ES] dropped bimba-y-lola-es|none:bolsos|: no discount and no code
+[ES] dropped bimba-y-lola-es|none:rebajas-de-ropa-de-mujer|: no discount and no code
+[ES] dropped primor-es|none:descuentos-extra-en-tus-productos-favoritos|: no discount and no code
+{
+  "country": "ES",
+  "startedAt": "2026-12-22T21:38:15.312Z",
+  "shopsChecked": 10,
+  "pagesFetched": 7,
+  "pagesUnchanged": 0,
+  "pagesBlockedByRobots": 0,
+  "emailsRead": 3,
+  "emailsSkipped": 0,
+  "sourceFailures": 5,
+  "candidates": 13,
+  "published": 9,
+  "refreshed": 0,
+  "waitingForRetry": 0,
+  "disagreements": 1,
+  "expired": 0,
+  "aiCalls": 21,
+  "refereeCalls": 1,
+  "aiCostUsd": 0.06766850000000002,
+  "budgetExhausted": false,
+  "dropped": 4,
+  "feed": "/home/runner/work/_temp/results/data/feed/es.json"
+}
