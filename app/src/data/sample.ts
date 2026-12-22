@@ -123,7 +123,7 @@ export function sampleFeed(country: CountryCode, now = new Date()): CountryFeed 
 
   const year = now.getUTCMonth() === 0 && now.getUTCDate() < 7 ? now.getUTCFullYear() : now.getUTCFullYear() + 1;
   const events: CalendarEvent[] = [
-    { id: `sample-winter-${year}`, country, key: 'winter_sales', kind: 'expected', startsOn: `${year}-01-07`, endsOn: null },
+    { id: `sample-winter-${year}`, country, key: 'winter_sales', kind: 'expected', startsOn: `${year}-01-07`, endsOn: `${year}-02-28` },
   ];
 
   return { version: 1, country, generatedAt: now.toISOString(), shops, promotions, events };
