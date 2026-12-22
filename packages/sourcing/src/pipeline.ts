@@ -340,12 +340,21 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
       }
 
       // First visit: find the shop's sale pages from its home page and read them in this run too.
-      if (index === 0 && config.salePages === undefined) {
-        config.salePages = findSalePages(html, url);
-        queue.push(...config.salePages);
+      let text: string;
+      try {
+        if (index === 0 && config.salePages === undefined) {
+          config.salePages = findSalePages(html, url);
+          queue.push(...config.salePages);
+        }
+        text = htmlToText(html);
+      } catch (error) {
+        // One odd page must never end the run for every other shop.
+        report.sourceFailures += 1;
+        failed = true;
+        log(`${shop.id}: could not make sense of ${url} (${(error as Error).message})`);
+        continue;
       }
 
-      const text = htmlToText(html);
       const hash = sha256(text);
       const page = (state.pages[url] ??= { hash: null, checkedAt: nowIso, promotionKeys: [], disagreements: 0 });
       page.checkedAt = nowIso;
@@ -408,6 +417,7 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
 
         const found = agreed.map((promotion) => candidateFromExtraction(promotion, shop, url, text, nowIso));
         candidates.push(...found);
+        log(`${shop.id}: read ${url}, ${found.length} promotion(s)${refereed ? ', settled by the referee' : ''}`);
         // Once the referee has ruled, the page is settled until it changes. Without
         // a ruling, a page the readings differ on is read again, up to three times.
         const open = refereed ? 0 : disputed;

@@ -1,0 +1,78 @@
+name: Trial sourcing run
+
+# Runs the sourcing engine once against real shop websites and the real Claude
+# API, starting from an empty state, and keeps what it found on the
+# `trial-results` branch. Start it from the Actions tab with "Run workflow".
+# It needs the ANTHROPIC_API_KEY repository secret.
+
+on:
+  workflow_dispatch:
+    inputs:
+      country:
+        description: Country to read
+        type: choice
+        default: ES
+        options: [ES, FR, IT, GB, US]
+      shops:
+        description: How many shops, most popular first
+        default: '10'
+      budget:
+        description: The most the AI reading may cost, in US dollars
+        default: '2'
+  push:
+    branches: ['trial/**']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: trial-run
+  cancel-in-progress: false
+
+jobs:
+  trial:
+    name: Read real shops once
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COUNTRY: ${{ inputs.country || 'ES' }}
+      SHOPS: ${{ inputs.shops || '10' }}
+      WHENSALE_DAILY_BUDGET_USD: ${{ inputs.budget || '2' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Run the engine once
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/results"
+          npm run source -- --country "$COUNTRY" --shops "$SHOPS" --data "$RUNNER_TEMP/results/data" 2>&1 \
+            | tee "$RUNNER_TEMP/results/log.txt"
+
+      - name: Show the outcome
+        if: always()
+        run: |
+          {
+            echo "### Trial run: $COUNTRY, $SHOPS shops"
+            echo '```'
+            tail -n 60 "$RUNNER_TEMP/results/log.txt" || echo "The engine wrote no log."
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the results on the trial-results branch
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/results"
+          git init -q -b trial-results
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Trial run $GITHUB_RUN_ID: $COUNTRY, $SHOPS shops"
+          git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" trial-results
