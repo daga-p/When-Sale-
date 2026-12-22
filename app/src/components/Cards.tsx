@@ -1,0 +1,334 @@
+import { LinearGradient } from 'expo-linear-gradient';
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { msLeft, type Promotion, type Shop } from '@whensale/core';
+import { t } from '@/i18n';
+import { endsLabel, headline, offerLine, qualifier, startsLabel } from '@/lib/format';
+import { useNow } from '@/lib/now';
+import { useReminder } from '@/state/useReminder';
+import { brand, useTheme } from '@/theme';
+import { ShopAvatar, Pill, tap } from './Controls';
+import { Icon } from './Icon';
+import { Glitter, Holo, LiveDot, Twinkle } from './Sparkle';
+import { PinkSurface } from './Surface';
+import { Text } from './Text';
+
+const DAY = 86_400_000;
+
+interface CardProps {
+  promotion: Promotion;
+  shop: Shop;
+  now: Date;
+  onPress: () => void;
+}
+
+/** The last day's countdown runs on its own clock, so only this text redraws each second. */
+function TickingEnds({ promotion }: { promotion: Promotion }) {
+  const now = useNow(1000);
+  return endsLabel(promotion, now);
+}
+
+function label(shop: Shop, promotion: Promotion): string {
+  return `${shop.name}, ${offerLine(promotion)}`;
+}
+
+/** The biggest live sale from followed shops: a full-width hot pink glitter card. */
+export function HeroCard({ promotion, shop, now, onPress }: CardProps) {
+  const { numeral, words } = headline(promotion.discount);
+  const prefix = qualifier(promotion.discount);
+  const ends = endsLabel(promotion, now);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label(shop, promotion)}
+      onPress={onPress}
+      style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}
+    >
+      <PinkSurface sweep style={{ height: 196 }}>
+        <Twinkle right={52} top={42} size={22} phase={0.3} />
+        <Twinkle right={102} top={34} size={12} phase={1.3} />
+        <Twinkle right={130} top={60} size={11} phase={0.8} />
+
+        <View style={{ position: 'absolute', left: 18, top: 16, flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+          <ShopAvatar id={shop.id} name={shop.name} size={34} tone="white" />
+          <Text weight="extrabold" size={15} color={brand.white}>
+            {shop.name}
+          </Text>
+        </View>
+
+        <View
+          style={{
+            position: 'absolute',
+            right: 16,
+            top: 18,
+            height: 28,
+            paddingLeft: 10,
+            paddingRight: 11,
+            borderRadius: 14,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 7,
+            backgroundColor: 'rgba(255,255,255,0.88)',
+          }}
+        >
+          <LiveDot />
+          <Text weight="bold" size={12.5} color={brand.ink}>
+            {t('liveNow')}
+          </Text>
+        </View>
+
+        <View style={{ position: 'absolute', left: 20, right: 18, bottom: 16 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginBottom: 4 }}>
+            <Text weight="bold" size={14} color={brand.white} numberOfLines={1} style={{ flexShrink: 1 }}>
+              {prefix ? `${promotion.title}, ${prefix}` : promotion.title}
+            </Text>
+            {ends && (
+              <Text weight="bold" size={13} color={brand.white} tabular numberOfLines={1}>
+                {ends}
+              </Text>
+            )}
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10 }}>
+            <Text
+              weight="extrabold"
+              size={numeral ? 84 : 40}
+              tracking={numeral ? -4.2 : -1.4}
+              lineHeight={numeral ? 82 : 44}
+              color={brand.white}
+              tabular
+              numberOfLines={numeral ? 1 : 2}
+              adjustsFontSizeToFit
+              maxFontSizeMultiplier={1}
+              style={{
+                flex: 1,
+                textShadowColor: 'rgba(120,0,60,0.35)',
+                textShadowOffset: { width: 0, height: 6 },
+                textShadowRadius: 20,
+              }}
+            >
+              {numeral ?? words}
+            </Text>
+            <View
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 22,
+                marginBottom: 2,
+                backgroundColor: brand.white,
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 8px 18px rgba(120,0,60,0.3)',
+              }}
+            >
+              <Icon name="arrow" color={brand.action} strokeWidth={2.4} />
+            </View>
+          </View>
+        </View>
+      </PinkSurface>
+    </Pressable>
+  );
+}
+
+/**
+ * A half-width card for the other live promotions. One that ends within a day
+ * turns into a candy pink glitter card with a ticking countdown.
+ */
+export function HalfCard({ promotion, shop, now, onPress }: CardProps) {
+  const { colors } = useTheme();
+  const { numeral, words } = headline(promotion.discount);
+  const left = msLeft(promotion, now);
+  const urgent = left !== null && left < DAY;
+  const ends = endsLabel(promotion, now);
+  const text = urgent ? brand.ink : colors.ink;
+
+  let pill: ReactNode = null;
+  if (urgent && ends) {
+    pill = (
+      <Pill tone="ink" icon="clock">
+        <TickingEnds promotion={promotion} />
+      </Pill>
+    );
+  } else if (promotion.code) {
+    pill = (
+      <Pill tone="holo" icon="copy" holo={<Holo />}>
+        {promotion.code}
+      </Pill>
+    );
+  } else if (ends) {
+    pill = (
+      <Pill tone="blush" icon="clock">
+        {ends}
+      </Pill>
+    );
+  }
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label(shop, promotion)}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flex: 1,
+        height: 172,
+        borderRadius: 30,
+        backgroundColor: urgent ? brand.candy[1] : colors.card,
+        boxShadow: `0 10px 24px ${urgent ? 'rgba(184,0,95,0.16)' : colors.shadow}`,
+        transform: [{ scale: pressed ? 0.98 : 1 }],
+      })}
+    >
+      {urgent && (
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 30, overflow: 'hidden' }]}>
+          <LinearGradient
+            colors={[...brand.candy]}
+            start={{ x: 0.32, y: 0 }}
+            end={{ x: 0.68, y: 1 }}
+            style={StyleSheet.absoluteFill}
+          />
+          <Glitter opacity={0.9} />
+          <Twinkle right={20} top={18} size={14} phase={0.6} />
+        </View>
+      )}
+      <View style={{ flex: 1, padding: 16, justifyContent: 'space-between' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <ShopAvatar id={shop.id} name={shop.name} size={30} tone={urgent ? 'ink' : 'auto'} />
+          <Text weight="extrabold" size={14} color={text} numberOfLines={1} style={{ flex: 1 }}>
+            {shop.name}
+          </Text>
+        </View>
+        <View>
+          <Text
+            weight="extrabold"
+            size={numeral ? 50 : 24}
+            tracking={numeral ? -2.5 : -0.7}
+            lineHeight={numeral ? 50 : 27}
+            color={urgent ? brand.ink : colors.numeral}
+            tabular
+            numberOfLines={numeral ? 1 : 2}
+            adjustsFontSizeToFit
+            maxFontSizeMultiplier={1}
+          >
+            {numeral ?? words}
+          </Text>
+          <Text
+            weight={urgent ? 'bold' : 'semibold'}
+            size={13}
+            color={urgent ? brand.ink : colors.secondary}
+            numberOfLines={1}
+            style={{ marginTop: 4 }}
+          >
+            {promotion.title}
+          </Text>
+        </View>
+        <View style={{ flexDirection: 'row' }}>{pill}</View>
+      </View>
+    </Pressable>
+  );
+}
+
+interface RowProps extends CardProps {
+  /** A bell to set a reminder, for sales that have not started. Otherwise an arrow. */
+  bell?: boolean;
+}
+
+/** One promotion as a row: a sale that starts soon, or one from a shop that is not followed. */
+export function PromotionRow({ promotion, shop, now, onPress, bell }: RowProps) {
+  const { colors } = useTheme();
+  const reminder = useReminder(promotion, shop);
+  const upcoming = promotion.startsAt !== null && Date.parse(promotion.startsAt) > now.getTime();
+  const when = upcoming ? startsLabel(promotion.startsAt!, now) : endsLabel(promotion, now);
+  const line = when ? `${offerLine(promotion)} · ${when}` : offerLine(promotion);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${shop.name}, ${line}`}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        height: 72,
+        paddingHorizontal: 14,
+        borderRadius: 24,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        backgroundColor: colors.card,
+        boxShadow: `0 10px 24px ${colors.shadow}`,
+        transform: [{ scale: pressed ? 0.985 : 1 }],
+      })}
+    >
+      <ShopAvatar id={shop.id} name={shop.name} size={44} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text weight="bold" size={15.5} tracking={-0.2} numberOfLines={1}>
+          {shop.name}
+        </Text>
+        <Text size={13} color={colors.secondary} numberOfLines={1} style={{ marginTop: 1 }}>
+          {line}
+        </Text>
+      </View>
+      {bell ? (
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityLabel={t('remindMe')}
+          accessibilityState={{ checked: reminder.on }}
+          hitSlop={6}
+          onPress={() => {
+            tap();
+            reminder.toggle();
+          }}
+          style={{
+            width: 42,
+            height: 42,
+            borderRadius: 21,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: reminder.on ? brand.action : colors.blush,
+          }}
+        >
+          <Icon
+            name="bell"
+            size={19}
+            color={reminder.on ? brand.white : colors.deepPink}
+            fill={reminder.on ? brand.white : 'none'}
+          />
+        </Pressable>
+      ) : (
+        <Icon name="chevronRight" size={18} color={colors.deepPink} strokeWidth={2.4} />
+      )}
+    </Pressable>
+  );
+}
+
+interface SectionHeaderProps {
+  title: string;
+  hint?: string;
+  action?: { label: string; onPress: () => void };
+}
+
+export function SectionHeader({ title, hint, action }: SectionHeaderProps) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ paddingHorizontal: 20, marginTop: 22, marginBottom: 10 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Text accessibilityRole="header" weight="extrabold" size={20} tracking={-0.6}>
+          {title}
+        </Text>
+        {action && (
+          <Pressable
+            accessibilityRole="link"
+            hitSlop={10}
+            onPress={action.onPress}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}
+          >
+            <Text weight="bold" size={14} color={colors.deepPink}>
+              {action.label}
+            </Text>
+            <Icon name="chevronRight" size={14} color={colors.deepPink} strokeWidth={2.4} />
+          </Pressable>
+        )}
+      </View>
+      {hint && (
+        <Text size={13} color={colors.secondary} style={{ marginTop: 2 }}>
+          {hint}
+        </Text>
+      )}
+    </View>
+  );
+}
