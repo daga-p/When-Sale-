@@ -1,6 +1,6 @@
 import type { FetchResult, Fetcher } from './ports';
 
-export const DEFAULT_USER_AGENT = 'WhenSaleBot/0.1 (+https://whensale.net/bot)';
+export const DEFAULT_USER_AGENT = 'WhenSaleBot/0.1 (+https://whensale.net/support)';
 
 const MAX_BYTES = 3_000_000;
 
