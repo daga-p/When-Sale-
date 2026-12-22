@@ -8,7 +8,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useSyncExternalStore } from 'react';
 import { countryForRegion, type CountryCode, type Language } from '@whensale/core';
-import { deviceRegion, language } from '@/i18n';
+import { deviceLanguage, deviceRegion } from '@/i18n';
 import { useSettings } from '@/state/store';
 import { AppThemeProvider, useTheme } from '@/theme';
 
@@ -35,6 +35,7 @@ function Screens() {
         <Stack.Screen name="onboarding" options={{ animation: 'fade' }} />
         <Stack.Screen name="promo/[id]" />
         <Stack.Screen name="search" options={{ animation: 'fade' }} />
+        <Stack.Screen name="settings" />
         <Stack.Screen name="soon" options={{ presentation: 'modal' }} />
       </Stack>
     </>
@@ -49,6 +50,7 @@ export default function RootLayout() {
     PlusJakartaSans_800ExtraBold,
   });
   const settingsReady = useSettingsReady();
+  const chosenLanguage = useSettings((state) => state.language);
   // A font that fails to load must not leave the app on its splash screen.
   const ready = settingsReady && (fontsLoaded || fontError !== null);
 
@@ -56,7 +58,7 @@ export default function RootLayout() {
     if (!settingsReady) return;
     // First launch: start in the phone's own country when it is one of the five.
     if (useSettings.getState().country === null) {
-      useSettings.getState().setCountry(countryForRegion(deviceRegion) ?? COUNTRY_BY_LANGUAGE[language]);
+      useSettings.getState().setCountry(countryForRegion(deviceRegion) ?? COUNTRY_BY_LANGUAGE[deviceLanguage]);
     }
   }, [settingsReady]);
 
@@ -66,8 +68,9 @@ export default function RootLayout() {
 
   if (!ready) return null;
 
+  // A new language draws every screen again, so no word of the old one is left behind.
   return (
-    <AppThemeProvider>
+    <AppThemeProvider key={chosenLanguage ?? 'phone'}>
       <Screens />
     </AppThemeProvider>
   );

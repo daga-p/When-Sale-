@@ -351,7 +351,7 @@ export default function SavedScreen() {
           <IconButton
             icon="sliders"
             label={t('settings')}
-            onPress={() => router.push({ pathname: '/soon', params: { what: 'settings' } })}
+            onPress={() => router.push('/settings')}
           />
         </View>
 

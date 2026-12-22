@@ -11,7 +11,7 @@ import { localeTag, t, tn } from '@/i18n';
 const DAY = 86_400_000;
 
 function format(date: Date, options: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat(localeTag, options).format(date).replace(/,/g, '');
+  return new Intl.DateTimeFormat(localeTag(), options).format(date).replace(/,/g, '');
 }
 
 /** "Tue 22 Dec" */
@@ -24,7 +24,7 @@ export function longDate(iso: string, withTime = false): string {
   const date = new Date(iso);
   const day = format(date, { weekday: 'short', day: 'numeric', month: 'long' });
   if (!withTime) return day;
-  const time = new Intl.DateTimeFormat(localeTag, { hour: '2-digit', minute: '2-digit' }).format(date);
+  const time = new Intl.DateTimeFormat(localeTag(), { hour: '2-digit', minute: '2-digit' }).format(date);
   return `${day}, ${time}`;
 }
 
@@ -52,7 +52,7 @@ export function monthTitle(year: number, month: number): string {
 
 /** One letter per weekday, starting from Sunday (0) or Monday (1): "M T W T F S S". */
 export function weekdayInitials(firstWeekday: 0 | 1): string[] {
-  const narrow = new Intl.DateTimeFormat(localeTag, { weekday: 'narrow' });
+  const narrow = new Intl.DateTimeFormat(localeTag(), { weekday: 'narrow' });
   // 4 January 2026 is a Sunday.
   return Array.from({ length: 7 }, (_, index) =>
     narrow.format(new Date(2026, 0, 4 + firstWeekday + index, 12)).toUpperCase(),

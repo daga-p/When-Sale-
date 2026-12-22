@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import type { Category, CountryCode, SavedSnapshot } from '@whensale/core';
+import type { Category, CountryCode, Language, SavedSnapshot } from '@whensale/core';
+import { setLanguage as speak } from '@/i18n';
 
 export type Appearance = 'system' | 'light' | 'dark';
 
@@ -28,6 +29,8 @@ interface Settings {
   votes: Record<string, 'worked' | 'failed'>;
   alerts: AlertPreferences;
   appearance: Appearance;
+  /** The language chosen in Settings. null follows the phone. */
+  language: Language | null;
 }
 
 interface Actions {
@@ -46,6 +49,7 @@ interface Actions {
   vote(promotionId: string, answer: 'worked' | 'failed'): void;
   setAlert(key: keyof AlertPreferences, value: boolean): void;
   setAppearance(appearance: Appearance): void;
+  setLanguage(language: Language | null): void;
   finishOnboarding(): void;
 }
 
@@ -71,6 +75,7 @@ export const useSettings = create<Settings & Actions>()(
       // As in the approved design: the two alerts everyone wants are on, the busier one is offered.
       alerts: { saleStarts: true, endingSoon: true, newCode: false },
       appearance: 'system',
+      language: null,
 
       // Shops belong to one country, so follows start again when the country changes.
       setCountry: (country) =>
@@ -116,12 +121,19 @@ export const useSettings = create<Settings & Actions>()(
       vote: (promotionId, answer) => set((state) => ({ votes: { ...state.votes, [promotionId]: answer } })),
       setAlert: (key, value) => set((state) => ({ alerts: { ...state.alerts, [key]: value } })),
       setAppearance: (appearance) => set({ appearance }),
+      setLanguage: (language) => {
+        // The words change first, so the screens drawn for the new choice already use them.
+        speak(language);
+        set({ language });
+      },
       finishOnboarding: () => set({ onboarded: true }),
     }),
     {
       name: 'whensale.settings',
       version: 1,
       storage: createJSONStorage(() => AsyncStorage),
+      // Runs once the saved choices are read, and before the first screen is drawn.
+      onRehydrateStorage: () => (state) => speak(state?.language ?? null),
     },
   ),
 );

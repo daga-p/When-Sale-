@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { FlatList, Modal, Pressable, TextInput, View } from 'react-native';
+import { FlatList, Pressable, TextInput, View } from 'react-native';
 import {
   CATEGORIES,
   COUNTRIES,
@@ -15,6 +15,7 @@ import { useSettings } from '@/state/store';
 import { brand, fonts, useTheme } from '@/theme';
 import { Chips, ShopAvatar, tap } from './Controls';
 import { Icon } from './Icon';
+import { OptionSheet } from './Sheets';
 import { Text } from './Text';
 
 function plain(text: string): string {
@@ -101,59 +102,20 @@ interface CountrySheetProps {
   selected: CountryCode;
   onSelect: (country: CountryCode) => void;
   onClose: () => void;
+  note?: string;
 }
 
-export function CountrySheet({ visible, selected, onSelect, onClose }: CountrySheetProps) {
-  const { colors } = useTheme();
+export function CountrySheet({ visible, selected, onSelect, onClose, note }: CountrySheetProps) {
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable
-        accessibilityLabel={t('back')}
-        onPress={onClose}
-        style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(29,9,20,0.45)' }}
-      >
-        <Pressable
-          onPress={() => undefined}
-          style={{
-            backgroundColor: colors.card,
-            borderTopLeftRadius: 36,
-            borderTopRightRadius: 36,
-            paddingHorizontal: 24,
-            paddingTop: 26,
-            paddingBottom: 34,
-          }}
-        >
-          <Text accessibilityRole="header" weight="extrabold" size={24} tracking={-0.8} style={{ marginBottom: 10 }}>
-            {t('chooseCountry')}
-          </Text>
-          {COUNTRIES.map((country, index) => (
-            <Pressable
-              key={country}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: country === selected }}
-              onPress={() => {
-                tap();
-                onSelect(country);
-                onClose();
-              }}
-              style={{
-                height: 56,
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                borderBottomWidth: index === COUNTRIES.length - 1 ? 0 : 1,
-                borderBottomColor: colors.hairline,
-              }}
-            >
-              <Text weight="bold" size={16}>
-                {t(`country_${country}`)}
-              </Text>
-              {country === selected && <Icon name="check" color={brand.action} strokeWidth={2.6} />}
-            </Pressable>
-          ))}
-        </Pressable>
-      </Pressable>
-    </Modal>
+    <OptionSheet
+      visible={visible}
+      title={t('chooseCountry')}
+      note={note}
+      options={COUNTRIES.map((country) => ({ value: country, label: t(`country_${country}`) }))}
+      selected={selected}
+      onSelect={onSelect}
+      onClose={onClose}
+    />
   );
 }
 
