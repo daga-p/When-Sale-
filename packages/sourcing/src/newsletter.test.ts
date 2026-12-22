@@ -108,6 +108,12 @@ describe('reading an email', () => {
     expect(shopOfSender('zara@mail.inditex.example', spain, { 'zara-es': { newsletterSenders: ['inditex.example'] } })?.id).toBe('zara-es');
   });
 
+  it('knows a brand that sends from its own top-level domain, and does not guess one', () => {
+    expect(shopOfSender('news@email.mango', spain)?.id).toBe('mango-es');
+    expect(shopOfSender('news@other.mango', spain)).toBeUndefined();
+    expect(shopOfSender('news@email.zara', spain)).toBeUndefined();
+  });
+
   it('reads saved .eml files from a folder', async () => {
     const folder = await mkdtemp(path.join(tmpdir(), 'whensale-mail-'));
     await writeFile(path.join(folder, 'one.eml'), await signed(UNSIGNED));

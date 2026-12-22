@@ -34,6 +34,15 @@ export function countryOfRecipients(recipients: string[]): CountryCode | null {
   return null;
 }
 
+/**
+ * Sending domains that differ from the shop's website, by brand. Each entry was
+ * seen on a real newsletter. A brand's own top-level domain (".mango") is listed
+ * here and never guessed, because some such endings (".coach") are open to anyone.
+ */
+export const KNOWN_SENDERS: Record<string, string[]> = {
+  mango: ['email.mango'],
+};
+
 /** The shop an email comes from, going by the sender's domain. */
 export function shopOfSender(
   from: string,
@@ -44,7 +53,7 @@ export function shopOfSender(
   if (!sender) return undefined;
   return shops.find((shop) => {
     const site = shop.website.split('/')[0]!.toLowerCase();
-    const extra = shopConfig[shop.id]?.newsletterSenders ?? [];
+    const extra = [...(KNOWN_SENDERS[shop.brandId] ?? []), ...(shopConfig[shop.id]?.newsletterSenders ?? [])];
     return (
       registrableDomain(sender) === registrableDomain(site) ||
       extra.some((domain) => sender === domain.toLowerCase() || sender.endsWith(`.${domain.toLowerCase()}`))
