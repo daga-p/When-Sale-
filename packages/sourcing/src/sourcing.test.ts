@@ -36,6 +36,12 @@ function run(overrides: Partial<Parameters<typeof runCountry>[0]> = {}) {
 }
 
 describe('reading pages', () => {
+  it('survives broken links and character codes that real pages contain', () => {
+    const html = '<a href="/rebajas%E0%A4%A">Rebajas</a><a href="/sale">Sale</a><p>20&#99999999999; off &#xD800; today</p>';
+    expect(findSalePages(html, 'https://shop.example/')).toContain('https://shop.example/sale');
+    expect(htmlToText(html)).toContain('20 off today');
+  });
+
   it('keeps visible words and image alt text, and drops scripts', () => {
     const text = htmlToText('<p>20&percnt; off&nbsp;make-up</p><img alt="Rebajas hasta 50%" src="a.jpg"><script>secret()</script>');
     expect(text).toContain('20% off make-up');

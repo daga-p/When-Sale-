@@ -65,6 +65,7 @@ async function main(): Promise<void> {
     await store.saveBudget(budget);
     await store.publish(result.feed);
     const { dropped, ...summary } = result.report;
+    for (const each of dropped) console.log(`[${country}] dropped ${each.key}: ${each.reason}`);
     console.log(JSON.stringify({ ...summary, dropped: dropped.length, feed: store.feedPath(country) }, null, 2));
   }
 }

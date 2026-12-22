@@ -13,10 +13,17 @@ const ENTITIES: Record<string, string> = {
   percnt: '%',
 };
 
+/** Real pages contain character codes that do not exist. Those become a space instead of an error. */
+function character(code: number): string {
+  return Number.isInteger(code) && code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff)
+    ? String.fromCodePoint(code)
+    : ' ';
+}
+
 function decodeEntities(text: string): string {
   return text
-    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => String.fromCodePoint(parseInt(hex, 16)))
-    .replace(/&#(\d+);/g, (_, code: string) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex: string) => character(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, code: string) => character(Number(code)))
     .replace(/&([a-z]+);/gi, (whole, name: string) => ENTITIES[name.toLowerCase()] ?? whole);
 }
 
@@ -48,6 +55,15 @@ export function htmlToText(html: string): string {
 const SALE_WORDS =
   /\b(sale|sales|outlet|offers?|deals?|promo(?:tions?|s)?|discounts?|rebajas|ofertas|promociones|descuentos|soldes|promos?|bons?-plans|offres|saldi|offerte|sconti|promozioni)\b/i;
 
+/** Real links contain broken percent codes, which must not stop the run. */
+function readablePath(pathname: string): string {
+  try {
+    return decodeURIComponent(pathname);
+  } catch {
+    return pathname;
+  }
+}
+
 /** Finds up to two sale or offers pages linked from a shop's home page, on the same site. */
 export function findSalePages(html: string, baseUrl: string): string[] {
   const base = new URL(baseUrl);
@@ -65,7 +81,7 @@ export function findSalePages(html: string, baseUrl: string): string[] {
     }
     if (url.hostname !== base.hostname || !/^https?:$/.test(url.protocol)) continue;
     url.hash = '';
-    const path = decodeURIComponent(url.pathname).replace(/[-_/]+/g, ' ');
+    const path = readablePath(url.pathname).replace(/[-_/]+/g, ' ');
     const score = (SALE_WORDS.test(path) ? 2 : 0) + (SALE_WORDS.test(label) ? 1 : 0);
     if (score === 0 || url.pathname === base.pathname) continue;
     // Shorter paths are section pages. Long ones are single products.
