@@ -1,27 +1,52 @@
+import { dkimVerify } from 'mailauth/lib/dkim/verify';
 import PostalMime from 'postal-mime';
 import type { NewsletterEmail } from '../ports';
 import { registrableDomain } from '../sources/newsletter';
 import { sha256 } from '../util';
 
+/** Looks up DNS records, with the signature of `dns.promises.resolve`. Tests pass their own. */
+export type DnsResolver = (name: string, recordType: string) => Promise<string[][]>;
+
 /**
- * Whether the receiving server vouched for the sender. Only the topmost
- * Authentication-Results header counts: it is the one the mailbox's own server
- * added, and anything below it could have been written by the sender.
+ * Whether the email really comes from the domain in its From line. The DKIM
+ * signature is checked here, against the key the sender publishes in DNS, so
+ * nothing rests on headers that the sender or a server in between could have
+ * written. A signature that covers only the start of the body does not count,
+ * because anyone could have added to the rest.
  */
-export function passedDkim(authenticationResults: string | undefined, fromDomain: string): boolean {
-  if (!authenticationResults || !fromDomain) return false;
-  const passes = authenticationResults.matchAll(/dkim=pass\b[^;]*?header\.(?:d|i)=@?([a-z0-9.-]+)/gi);
-  for (const pass of passes) {
-    if (registrableDomain(pass[1]!) === registrableDomain(fromDomain)) return true;
+export async function signedBySender(
+  raw: string | Uint8Array,
+  fromDomain: string,
+  resolver?: DnsResolver,
+): Promise<boolean> {
+  if (!fromDomain) return false;
+  try {
+    const message = typeof raw === 'string' ? raw : Buffer.from(raw);
+    const { results } = await dkimVerify(message, resolver ? { resolver } : {});
+    return results.some(
+      (result) =>
+        result.status?.result === 'pass' &&
+        !result.canonBodyLengthLimited &&
+        typeof result.signingDomain === 'string' &&
+        registrableDomain(result.signingDomain) === registrableDomain(fromDomain),
+    );
+  } catch {
+    return false;
   }
-  return false;
+}
+
+export interface ParseOptions {
+  resolver?: DnsResolver;
 }
 
 /** Reads one raw email, as a mail server stores it. */
-export async function parseEmail(raw: string | Uint8Array, arrivedAt: Date): Promise<NewsletterEmail> {
+export async function parseEmail(
+  raw: string | Uint8Array,
+  arrivedAt: Date,
+  options: ParseOptions = {},
+): Promise<NewsletterEmail> {
   const parsed = await PostalMime.parse(raw);
   const from = (parsed.from?.address ?? '').toLowerCase();
-  const header = (name: string) => parsed.headers.find((each) => each.key === name)?.value;
   const delivered = parsed.headers
     .filter((each) => each.key === 'delivered-to' || each.key === 'x-original-to')
     .map((each) => each.value);
@@ -40,6 +65,6 @@ export async function parseEmail(raw: string | Uint8Array, arrivedAt: Date): Pro
     receivedAt: receivedAt.toISOString(),
     html: parsed.html || null,
     text: parsed.text || null,
-    authenticated: passedDkim(header('authentication-results'), from.slice(from.lastIndexOf('@') + 1)),
+    authenticated: await signedBySender(raw, from.slice(from.lastIndexOf('@') + 1), options.resolver),
   };
 }

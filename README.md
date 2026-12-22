@@ -102,8 +102,9 @@ The referee model needs an Anthropic account with 30-day data retention. Its req
 
 Some of the biggest shops turn automated visitors away from their websites. The engine does not try to get around that. It reads what those shops send out themselves: their newsletters.
 
-- One inbox is signed up to each shop's newsletter, with the country as a tag in the address: `name+es@...` for a shop's Spanish newsletter, `name+fr@...` for its French one. Many shops send every country's newsletter from one domain, and the tag is how the engine tells them apart.
-- An email is read only when its sender's domain belongs to a shop in the directory and the receiving mail server confirmed by DKIM that it really comes from that domain. Anything else in the inbox is left unread.
+- One inbox is signed up to each shop's newsletter, with an address that ends in the country: `news-es@...` for a shop's Spanish newsletter, `news-fr@...` for its French one (`news+es@...` works too). Many shops send every country's newsletter from one domain, and the ending is how the engine tells them apart.
+- An email is read only when its sender's domain belongs to a shop in the directory and its DKIM signature proves that it really comes from that domain. The engine checks the signature itself, against the key the sender publishes in DNS. Anything else in the mailbox is left unread, and nothing about it is logged or kept.
+- Point the reader at a folder that holds only the newsletters (`WHENSALE_IMAP_FOLDER`) when the mailbox is also used for other mail.
 - The inbox is only read. Nothing in it is changed, answered or deleted, and no link in an email is ever opened. A promotion from a newsletter links to the shop's own home page.
 - An offer with an end date is shown until that date. One without is shown for a week after the last email that carried it.
 

@@ -100,8 +100,8 @@ export interface NewsletterEmail {
   html: string | null;
   text: string | null;
   /**
-   * True when the receiving mail server confirmed, by DKIM, that the email
-   * really comes from the sender's domain. Anything else is not read.
+   * True when the email's DKIM signature proves that it really comes from the
+   * sender's domain. Anything else is not read.
    */
   authenticated: boolean;
 }

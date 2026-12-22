@@ -478,18 +478,26 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
     }
     inbox.sort((a, b) => a.receivedAt.localeCompare(b.receivedAt));
 
+    // Emails that are not a shop's newsletter may be private, so nothing about
+    // them is logged or kept: no sender, no subject, and only a hash of the id.
+    const unread: Record<string, number> = {};
     for (const email of inbox) {
-      if (dealtWith[email.id]) continue;
+      const mark = sha256(email.id).slice(0, 16);
+      if (dealtWith[mark]) continue;
       const signedUpFor = countryOfRecipients(email.to);
       // Another country's run deals with its own emails.
       if (signedUpFor && signedUpFor !== country) continue;
       const shop = signedUpFor ? shopOfSender(email.from, shops, state.shopConfig) : undefined;
       if (!shop || !email.authenticated) {
-        // Nothing is ever published from an email that cannot be tied to a shop and confirmed as genuine.
-        const why = !signedUpFor ? 'no country tag' : !shop ? 'no shop with that sender' : 'not confirmed as genuine';
-        if (signedUpFor) dealtWith[email.id] = email.receivedAt;
+        // Nothing is ever published from an email that cannot be tied to a shop and proven genuine.
+        const why = !signedUpFor
+          ? 'not sent to a country address'
+          : !shop
+            ? 'sender is not a shop in the directory'
+            : `not proven to come from ${shop.id}`;
+        unread[why] = (unread[why] ?? 0) + 1;
+        if (signedUpFor) dealtWith[mark] = email.receivedAt;
         report.emailsSkipped += 1;
-        log(`newsletters: left "${email.subject}" from ${email.from} unread (${why})`);
         continue;
       }
       // Left for a later run when the budget is nearly spent.
@@ -506,7 +514,7 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
           candidateFromExtraction(promotion, shop, home, text, email.receivedAt, 'newsletter'),
         );
         candidates.push(...found);
-        dealtWith[email.id] = email.receivedAt;
+        dealtWith[mark] = email.receivedAt;
         report.emailsRead += 1;
         log(`${shop.id}: read the newsletter "${email.subject}", ${found.length} promotion(s)`);
       } catch (error) {
@@ -515,6 +523,7 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
         log(`${shop.id}: reading the newsletter "${email.subject}" failed (${(error as Error).message})`);
       }
     }
+    for (const [why, count] of Object.entries(unread)) log(`newsletters: left ${count} email(s) unread (${why})`);
   }
 
   // 4. Candidates that failed a passing check earlier and are due another try.

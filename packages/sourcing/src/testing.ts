@@ -86,7 +86,7 @@ export function newsletter(partial: Partial<NewsletterEmail> = {}): NewsletterEm
   return {
     id: '<1@email.zara.com>',
     from: 'news@email.zara.com',
-    to: ['deals+es@example.com'],
+    to: ['news-es@example.com'],
     subject: 'Rebajas: hasta 50%',
     receivedAt: '2026-12-22T08:00:00.000Z',
     html: '<h1>Rebajas hasta 50% hasta el 27 de diciembre</h1>',

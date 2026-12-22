@@ -19,15 +19,17 @@ export function registrableDomain(host: string): string {
 }
 
 /**
- * The country an email was signed up for. Each shop is subscribed with a tagged
- * address, such as "deals+es@example.com", because many shops send every
- * country's newsletter from one domain.
+ * The country an email was signed up for. Each shop is subscribed with an
+ * address that ends in the country, such as "news-es@example.com" or
+ * "news+es@example.com", because many shops send every country's newsletter
+ * from one domain. "uk" is read as GB.
  */
 export function countryOfRecipients(recipients: string[]): CountryCode | null {
   for (const recipient of recipients) {
     const local = recipient.slice(0, recipient.lastIndexOf('@'));
-    const tag = local.slice(local.lastIndexOf('+') + 1).toUpperCase();
-    if (local.includes('+') && (COUNTRIES as readonly string[]).includes(tag)) return tag as CountryCode;
+    const tag = /[+._-]([a-z]{2})$/i.exec(local)?.[1]?.toUpperCase();
+    const code = tag === 'UK' ? 'GB' : tag;
+    if (code && (COUNTRIES as readonly string[]).includes(code)) return code as CountryCode;
   }
   return null;
 }

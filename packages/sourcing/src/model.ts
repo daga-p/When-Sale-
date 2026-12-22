@@ -97,7 +97,7 @@ export interface CountryState {
   health: Record<string, Partial<Record<SourceKind, SourceHealth>>>;
   shopConfig: Record<string, ShopConfig>;
   events: CalendarEvent[];
-  /** Newsletter emails already dealt with, by id, with the time each arrived. */
+  /** Newsletter emails already dealt with, by a hash of their id, with the time each arrived. */
   emails?: Record<string, string>;
 }
 

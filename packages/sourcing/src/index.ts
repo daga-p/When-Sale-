@@ -7,7 +7,7 @@ export { candidateKey, candidateFromExtraction } from './candidates';
 export { agree, union } from './extract/agree';
 export { ClaudeExtractor, ExtractionFailed, READER_MODEL, REFEREE_MODEL } from './extract/claude';
 export { HttpFetcher } from './http';
-export { parseEmail, passedDkim } from './mail/eml';
+export { parseEmail, signedBySender, type DnsResolver } from './mail/eml';
 export { FolderMailbox } from './mail/folder';
 export { ImapMailbox, type ImapOptions } from './mail/imap';
 export { countryOfRecipients, emailToText, shopOfSender } from './sources/newsletter';

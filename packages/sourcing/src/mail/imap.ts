@@ -1,6 +1,6 @@
 import { ImapFlow } from 'imapflow';
 import type { Mailbox, NewsletterEmail } from '../ports';
-import { parseEmail } from './eml';
+import { parseEmail, type ParseOptions } from './eml';
 
 export interface ImapOptions {
   host: string;
@@ -14,7 +14,10 @@ export interface ImapOptions {
 
 /** Reads the newsletter inbox over IMAP, which every common mail provider offers. Nothing is changed or deleted. */
 export class ImapMailbox implements Mailbox {
-  constructor(private readonly options: ImapOptions) {}
+  constructor(
+    private readonly options: ImapOptions,
+    private readonly parsing: ParseOptions = {},
+  ) {}
 
   async receivedSince(since: Date): Promise<NewsletterEmail[]> {
     const client = new ImapFlow({
@@ -35,7 +38,7 @@ export class ImapMailbox implements Mailbox {
           for await (const message of client.fetch(found, { source: true, internalDate: true }, { uid: true })) {
             if (!message.source) continue;
             const arrived = message.internalDate ? new Date(message.internalDate) : new Date();
-            const email = await parseEmail(message.source, arrived);
+            const email = await parseEmail(message.source, arrived, this.parsing);
             if (Date.parse(email.receivedAt) >= since.getTime()) emails.push(email);
           }
         }
