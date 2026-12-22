@@ -262,6 +262,10 @@ export default function SearchScreen() {
                         toggleFollow(shop.id);
                       }}
                       last={index === results.shops.length - 1}
+                      onOpen={() => {
+                        addRecentSearch(typed);
+                        router.push({ pathname: '/shop/[id]', params: { id: shop.id } });
+                      }}
                     />
                   ))}
                 </View>

@@ -91,7 +91,12 @@ export function endsShortLabel(promotion: Pick<Promotion, 'endsAt'>, now: Date):
   const days = daysUntil(end, now);
   if (days <= 0) return t('endsTodayShort');
   if (days < 7) return t('endsWeekday', { day: format(end, { weekday: 'short' }) });
-  return t('endsDate', { day: format(end, { day: 'numeric', month: 'short' }) });
+  return t('endsDate', { day: shortDate(promotion.endsAt) });
+}
+
+/** "7 Jan" */
+export function shortDate(iso: string): string {
+  return format(new Date(iso), { day: 'numeric', month: 'short' });
 }
 
 /** "Ended today", "Ended yesterday", "Ended 3 days ago" */

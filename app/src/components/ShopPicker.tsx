@@ -29,9 +29,11 @@ interface ShopRowProps {
   following: boolean;
   onToggle: () => void;
   last: boolean;
+  /** Opens the shop's own page. Left out where the list is only for following. */
+  onOpen?: () => void;
 }
 
-export function ShopRow({ shop, promotions, now, following, onToggle, last }: ShopRowProps) {
+export function ShopRow({ shop, promotions, now, following, onToggle, last, onOpen }: ShopRowProps) {
   const { colors } = useTheme();
   const status = shopStatus(shop.id, promotions, now);
   const hot = status.kind === 'live' || status.kind === 'new_codes';
@@ -43,17 +45,9 @@ export function ShopRow({ shop, promotions, now, following, onToggle, last }: Sh
         : status.kind === 'next'
           ? t('status_next', { date: dayAndMonth(status.startsAt) })
           : shop.categories.map((category) => t(`category_${category}`)).join(' · ');
-  return (
-    <View
-      style={{
-        height: 68,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 13,
-        borderBottomWidth: last ? 0 : 1,
-        borderBottomColor: colors.hairline,
-      }}
-    >
+  const identity = { flex: 1, minWidth: 0, height: '100%', flexDirection: 'row', alignItems: 'center', gap: 13 } as const;
+  const who = (
+    <>
       <ShopAvatar id={shop.id} name={shop.name} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text weight="bold" size={16} tracking={-0.2} numberOfLines={1}>
@@ -68,6 +62,26 @@ export function ShopRow({ shop, promotions, now, following, onToggle, last }: Sh
           </Text>
         </View>
       </View>
+    </>
+  );
+  return (
+    <View
+      style={{
+        height: 68,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 13,
+        borderBottomWidth: last ? 0 : 1,
+        borderBottomColor: colors.hairline,
+      }}
+    >
+      {onOpen ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={`${shop.name}, ${line}`} onPress={onOpen} style={identity}>
+          {who}
+        </Pressable>
+      ) : (
+        <View style={identity}>{who}</View>
+      )}
       <Pressable
         accessibilityRole="switch"
         accessibilityLabel={`${t('follow')} ${shop.name}`}
@@ -125,10 +139,12 @@ interface ShopPickerProps {
   now: Date;
   /** Space left under the last row, for a button or the tab bar that floats above the list. */
   bottomSpace?: number;
+  /** Opens a shop's own page when its row is tapped. */
+  onOpenShop?: (shop: Shop) => void;
 }
 
 /** Search, country, category filters and the list of shops to follow. */
-export function ShopPicker({ shops, promotions, now, bottomSpace = 0 }: ShopPickerProps) {
+export function ShopPicker({ shops, promotions, now, bottomSpace = 0, onOpenShop }: ShopPickerProps) {
   const { colors } = useTheme();
   const country = useSettings((state) => state.country) ?? 'GB';
   const setCountry = useSettings((state) => state.setCountry);
@@ -238,6 +254,7 @@ export function ShopPicker({ shops, promotions, now, bottomSpace = 0 }: ShopPick
               following={followed.includes(item.id)}
               onToggle={() => toggleFollow(item.id)}
               last={index === visible.length - 1}
+              onOpen={onOpenShop ? () => onOpenShop(item) : undefined}
             />
           )}
           ListEmptyComponent={

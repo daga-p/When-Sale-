@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Logo } from '@/components/Controls';
@@ -22,7 +23,13 @@ export default function ShopsScreen() {
           {t('tabShops')}
         </Text>
       </View>
-      <ShopPicker shops={feed.shops} promotions={feed.promotions} now={now} bottomSpace={TAB_BAR_SPACE + insets.bottom} />
+      <ShopPicker
+        shops={feed.shops}
+        promotions={feed.promotions}
+        now={now}
+        bottomSpace={TAB_BAR_SPACE + insets.bottom}
+        onOpenShop={(shop) => router.push({ pathname: '/shop/[id]', params: { id: shop.id } })}
+      />
       <BottomFade />
     </Screen>
   );

@@ -255,12 +255,19 @@ function Found({ promotion, shop }: { promotion: Promotion; shop: Shop }) {
           </View>
 
           <View style={{ paddingHorizontal: 24, marginTop: 18 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={shop.name}
+              hitSlop={8}
+              onPress={() => router.push({ pathname: '/shop/[id]', params: { id: shop.id } })}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 9, alignSelf: 'flex-start' }}
+            >
               <ShopAvatar id={shop.id} name={shop.name} size={34} tone="white" />
               <Text weight="extrabold" size={16} color={brand.white}>
                 {shop.name}
               </Text>
-            </View>
+              <Icon name="chevronRight" size={15} color={brand.white} strokeWidth={2.6} />
+            </Pressable>
             {prefix && (
               <Text weight="bold" size={16} color={brand.white} style={{ marginTop: 12, marginBottom: -6 }}>
                 {prefix}
