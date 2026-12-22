@@ -1,7 +1,7 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { CountryCode, CountryFeed } from '@whensale/core';
-import { emptyState, type CountryState } from '../model';
+import { emptyState, type CountryState, type DailyBudget } from '../model';
 import type { Store } from '../ports';
 
 /**
@@ -30,6 +30,23 @@ export class FileStore implements Store {
 
   async save(state: CountryState): Promise<void> {
     await this.write(this.statePath(state.country), state);
+  }
+
+  private get budgetPath(): string {
+    return path.join(this.directory, 'state', 'budget.json');
+  }
+
+  async loadBudget(): Promise<DailyBudget> {
+    try {
+      return JSON.parse(await readFile(this.budgetPath, 'utf8')) as DailyBudget;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { day: '', spentUsd: 0 };
+      throw error;
+    }
+  }
+
+  async saveBudget(budget: DailyBudget): Promise<void> {
+    await this.write(this.budgetPath, budget);
   }
 
   async publish(feed: CountryFeed): Promise<void> {

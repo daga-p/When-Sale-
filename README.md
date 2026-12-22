@@ -62,17 +62,17 @@ To build for an iPhone or TestFlight, use [EAS Build](https://docs.expo.dev/buil
 npm run source -- --country ES --shops 10
 ```
 
-One run, for each shop that is due:
+One run, for each shop that is due (shop websites twice a day, the partner feed hourly):
 
 1. reads the Awin partner feed, when the Awin details are set;
 2. fetches the shop's sale pages, respecting `robots.txt`, and skips pages that have not changed;
-3. has Claude read each changed page twice, independently, and keeps only what both readings agree on;
+3. has a small Claude model read each changed page twice, independently, and keeps what both readings agree on. When they differ, or one fails, a stronger model reads the page once more and a promotion is kept when any two of the three readings agree;
 4. checks every candidate against fixed rules: the discount, the code and a quote must really be on the page, dates must make sense, and tracking links are never fetched;
 5. publishes what passes, retries what failed, and drops what fails three times;
 6. expires promotions that ended or are no longer seen;
 7. writes the country's feed and the state to `.sourcing-data/`.
 
-No step waits for a person. A daily budget caps the cost of the AI reading: at 80% only the most popular shops are still read, and at 100% none are until the next day.
+No step waits for a person. One daily budget, shared by all countries, caps the cost of the AI reading: at 80% only the most popular shops are still read, and at 100% none are until the next day.
 
 Settings, as environment variables:
 
@@ -80,8 +80,10 @@ Settings, as environment variables:
 | --- | --- |
 | `ANTHROPIC_API_KEY` | The AI reading. Without it, run with `--no-ai` and the engine still reads partner feeds and builds the sale calendar. |
 | `AWIN_PUBLISHER_ID`, `AWIN_ACCESS_TOKEN` | The Awin partner feed. Optional until the Awin account exists. |
-| `WHENSALE_DAILY_BUDGET_USD` | The daily cap on AI reading. 20 by default. |
-| `WHENSALE_EXTRACT_MODEL` | The Claude model that reads pages. `claude-opus-5-6` by default. |
+| `WHENSALE_DAILY_BUDGET_USD` | The daily cap on AI reading, for all countries together. 10 by default. |
+| `WHENSALE_EXTRACT_MODEL` | The Claude model that reads every changed page, twice. `claude-haiku-5-5` by default. |
+| `WHENSALE_REFEREE_MODEL` | The Claude model that settles a page the two readings differ on. `claude-opus-5-6` by default. `none` turns it off. |
+| `WHENSALE_CHECK_HOURS` | How long to leave a shop's website between checks. 12 by default. |
 | `WHENSALE_DATA_DIR` | Where feeds and state are written. `.sourcing-data` by default. |
 | `WHENSALE_USER_AGENT` | How the engine introduces itself to shop websites. |
 
@@ -91,7 +93,7 @@ To sign in to the Claude API on your own computer:
 ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
 ```
 
-The default model needs an Anthropic account with 30-day data retention. Requests ask Anthropic to fall back to another model by itself when the first one declines a page.
+The referee model needs an Anthropic account with 30-day data retention. Its requests ask Anthropic to fall back to another model by itself when it declines a page. The small reader model has no such fallback, so a page it declines goes to the referee.
 
 Not built yet: running the engine on a schedule on a server, a hosted database in place of the files, newsletters, Instagram and Facebook, and sending push notifications.
 

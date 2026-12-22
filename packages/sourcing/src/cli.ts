@@ -1,5 +1,5 @@
 import { COUNTRIES, shopsForCountry, type CountryCode } from '@whensale/core';
-import { ClaudeExtractor } from './extract/claude';
+import { ClaudeExtractor, READER_MODEL, REFEREE_MODEL } from './extract/claude';
 import { HttpFetcher } from './http';
 import { runCountry } from './pipeline';
 import { FileStore } from './store/file';
@@ -28,7 +28,16 @@ async function main(): Promise<void> {
   const store = new FileStore(argument('data') ?? process.env.WHENSALE_DATA_DIR ?? '.sourcing-data');
   const fetcher = new HttpFetcher();
   const useAi = !process.argv.includes('--no-ai');
-  const extractor = useAi ? new ClaudeExtractor() : undefined;
+  const readerModel = process.env.WHENSALE_EXTRACT_MODEL || READER_MODEL;
+  const refereeModel = process.env.WHENSALE_REFEREE_MODEL || REFEREE_MODEL;
+  const extractor = useAi ? new ClaudeExtractor({ model: readerModel }) : undefined;
+  // A referee that is the same model as the reader would add cost and no second opinion.
+  const referee =
+    useAi && refereeModel !== 'none' && refereeModel !== readerModel
+      ? new ClaudeExtractor({ model: refereeModel })
+      : undefined;
+  const checkHours = Number(process.env.WHENSALE_CHECK_HOURS ?? 12);
+  let budget = await store.loadBudget();
   const awin =
     process.env.AWIN_PUBLISHER_ID && process.env.AWIN_ACCESS_TOKEN
       ? { publisherId: process.env.AWIN_PUBLISHER_ID, accessToken: process.env.AWIN_ACCESS_TOKEN }
@@ -43,12 +52,17 @@ async function main(): Promise<void> {
       state: await store.load(country),
       fetcher,
       extractor,
+      referee,
       awin,
-      dailyBudgetUsd: Number(process.env.WHENSALE_DAILY_BUDGET_USD ?? 20),
+      dailyBudgetUsd: Number(process.env.WHENSALE_DAILY_BUDGET_USD ?? 10),
+      budget,
+      websiteEveryMinutes: checkHours * 60,
       force: process.argv.includes('--force'),
       log: (message) => console.log(`[${country}] ${message}`),
     });
+    budget = result.budget;
     await store.save(result.state);
+    await store.saveBudget(budget);
     await store.publish(result.feed);
     const { dropped, ...summary } = result.report;
     console.log(JSON.stringify({ ...summary, dropped: dropped.length, feed: store.feedPath(country) }, null, 2));

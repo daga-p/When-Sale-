@@ -1,5 +1,5 @@
 import type { Shop } from '@whensale/core';
-import type { CountryState } from './model';
+import type { CountryState, DailyBudget } from './model';
 
 export interface FetchResult {
   ok: boolean;
@@ -58,8 +58,11 @@ export interface ExtractionRequest {
   text: string;
   /** Today's date in the shop's country, so "ends Sunday" can be resolved. */
   today: string;
-  /** Two independent readings are taken of every page. */
-  pass: 'first' | 'second';
+  /**
+   * Two independent readings are taken of every page. When they differ, or one
+   * of them fails, a referee reading settles it.
+   */
+  pass: 'first' | 'second' | 'referee';
 }
 
 export interface ExtractionResult {
@@ -72,10 +75,12 @@ export interface Extractor {
   extract(request: ExtractionRequest): Promise<ExtractionResult>;
 }
 
-/** Where a country's state is kept between runs. */
+/** Where each country's state, and the day's spending shared by all of them, is kept between runs. */
 export interface Store {
   load(country: CountryState['country']): Promise<CountryState>;
   save(state: CountryState): Promise<void>;
+  loadBudget(): Promise<DailyBudget>;
+  saveBudget(budget: DailyBudget): Promise<void>;
 }
 
 export type Logger = (message: string) => void;

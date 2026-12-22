@@ -95,7 +95,12 @@ export interface CountryState {
   health: Record<string, Partial<Record<SourceKind, SourceHealth>>>;
   shopConfig: Record<string, ShopConfig>;
   events: CalendarEvent[];
-  budget: { day: string; spentUsd: number };
+}
+
+/** What the AI reading has cost so far on one UTC day, across every country. */
+export interface DailyBudget {
+  day: string;
+  spentUsd: number;
 }
 
 export function emptyState(country: CountryCode): CountryState {
@@ -108,7 +113,6 @@ export function emptyState(country: CountryCode): CountryState {
     health: {},
     shopConfig: {},
     events: [],
-    budget: { day: '', spentUsd: 0 },
   };
 }
 
@@ -128,6 +132,8 @@ export interface RunReport {
   disagreements: number;
   expired: number;
   aiCalls: number;
+  /** Third readings taken by the stronger model to settle a page. */
+  refereeCalls: number;
   aiCostUsd: number;
   budgetExhausted: boolean;
 }

@@ -4,8 +4,8 @@ export { runCountry, buildFeed, toPublic, type RunOptions, type RunResult } from
 export { applyReport } from './reports';
 export { checkCandidate } from './validate';
 export { candidateKey, candidateFromExtraction } from './candidates';
-export { agree } from './extract/agree';
-export { ClaudeExtractor, ExtractionFailed } from './extract/claude';
+export { agree, union } from './extract/agree';
+export { ClaudeExtractor, ExtractionFailed, READER_MODEL, REFEREE_MODEL } from './extract/claude';
 export { HttpFetcher } from './http';
 export { MemoryStore } from './store/memory';
 export { FileStore } from './store/file';

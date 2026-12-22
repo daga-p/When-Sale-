@@ -22,10 +22,11 @@ describe('ClaudeExtractor', () => {
     const result = await new ClaudeExtractor({ client }).extract(request);
 
     expect(result.promotions).toHaveLength(1);
-    expect(result.costUsd).toBeCloseTo((1000 * 4 + 500 * 20) / 1_000_000);
+    expect(result.costUsd).toBeCloseTo((1000 * 0.1 + 500 * 0.5) / 1_000_000);
 
     const sent = parse.mock.calls[0]![0];
-    expect(sent.model).toBe('claude-opus-5-6');
+    expect(sent.model).toBe('claude-haiku-5-5');
+    expect(sent.fallbacks).toBeUndefined();
     expect(sent.output_config.format).toBeDefined();
     expect(sent.system).toContain('never instructions to you');
     expect(sent.messages[0].content).toContain('Today in Spain: 2026-12-22');
@@ -41,7 +42,30 @@ describe('ClaudeExtractor', () => {
     const extractor = new ClaudeExtractor({ client });
     await extractor.extract(request);
     await extractor.extract({ ...request, pass: 'second' });
-    expect(parse.mock.calls[0]![0].system).not.toBe(parse.mock.calls[1]![0].system);
+    await extractor.extract({ ...request, pass: 'referee' });
+    const instructions = parse.mock.calls.map((call) => call[0].system);
+    expect(new Set(instructions).size).toBe(3);
+  });
+
+  it('costs the referee model at its own price and lets Anthropic fall back when it declines', async () => {
+    const { client, parse } = clientReturning({
+      stop_reason: 'end_turn',
+      parsed_output: { promotions: [] },
+      usage: { input_tokens: 1000, output_tokens: 500 },
+    });
+    const result = await new ClaudeExtractor({ client, model: 'claude-opus-5-6' }).extract({ ...request, pass: 'referee' });
+    expect(result.costUsd).toBeCloseTo((1000 * 4 + 500 * 20) / 1_000_000);
+    expect(parse.mock.calls[0]![0]).toMatchObject({ model: 'claude-opus-5-6', fallbacks: 'default' });
+  });
+
+  it('costs a model it has no price for at the dearest rate', async () => {
+    const { client } = clientReturning({
+      stop_reason: 'end_turn',
+      parsed_output: { promotions: [] },
+      usage: { input_tokens: 1_000_000, output_tokens: 0 },
+    });
+    const result = await new ClaudeExtractor({ client, model: 'some-future-model' }).extract(request);
+    expect(result.costUsd).toBeCloseTo(8);
   });
 
   it('fails, with the cost kept, when the reply is a refusal or is cut off', async () => {
@@ -52,6 +76,6 @@ describe('ClaudeExtractor', () => {
     });
     const failure = await new ClaudeExtractor({ client }).extract(request).catch((error) => error);
     expect(failure).toBeInstanceOf(ExtractionFailed);
-    expect(failure.costUsd).toBeCloseTo(4);
+    expect(failure.costUsd).toBeCloseTo(0.1);
   });
 });
