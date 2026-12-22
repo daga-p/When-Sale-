@@ -1,4 +1,13 @@
-import type { ExtractedPromotion, ExtractionRequest, ExtractionResult, Extractor, FetchResult, Fetcher } from './ports';
+import type {
+  ExtractedPromotion,
+  ExtractionRequest,
+  ExtractionResult,
+  Extractor,
+  FetchResult,
+  Fetcher,
+  Mailbox,
+  NewsletterEmail,
+} from './ports';
 
 /** A pretend internet for tests: a map from address to page. */
 export class FakeFetcher implements Fetcher {
@@ -62,4 +71,27 @@ export class FakeExtractor implements Extractor {
     this.calls.push(request);
     return { promotions: this.script(request), costUsd: this.costUsd };
   }
+}
+
+/** A pretend inbox. */
+export class FakeMailbox implements Mailbox {
+  constructor(public emails: NewsletterEmail[] = []) {}
+
+  async receivedSince(since: Date): Promise<NewsletterEmail[]> {
+    return this.emails.filter((email) => Date.parse(email.receivedAt) >= since.getTime());
+  }
+}
+
+export function newsletter(partial: Partial<NewsletterEmail> = {}): NewsletterEmail {
+  return {
+    id: '<1@email.zara.com>',
+    from: 'news@email.zara.com',
+    to: ['deals+es@example.com'],
+    subject: 'Rebajas: hasta 50%',
+    receivedAt: '2026-12-22T08:00:00.000Z',
+    html: '<h1>Rebajas hasta 50% hasta el 27 de diciembre</h1>',
+    text: null,
+    authenticated: true,
+    ...partial,
+  };
 }

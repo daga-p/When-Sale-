@@ -14,10 +14,17 @@ import { ExtractionFailed } from './extract/claude';
 import { findSalePages, htmlToText } from './html';
 import { DEFAULT_USER_AGENT } from './http';
 import type { Candidate, CountryState, DailyBudget, RunReport, SourceHealth, StoredPromotion } from './model';
-import type { ExtractedPromotion, Extractor, Fetcher, Logger } from './ports';
+import type { ExtractedPromotion, ExtractionRequest, Extractor, Fetcher, Logger, Mailbox, NewsletterEmail } from './ports';
 import { RobotsCache } from './robots';
 import { awinToCandidate, fetchAwinPromotions, type AwinConfig } from './sources/awin';
 import { calendarEvents } from './sources/events';
+import {
+  NEWSLETTER_DAYS,
+  NEWSLETTER_SHELF_DAYS,
+  countryOfRecipients,
+  emailToText,
+  shopOfSender,
+} from './sources/newsletter';
 import { addMinutes, localDate, sha256 } from './util';
 import { checkCandidate } from './validate';
 
@@ -35,6 +42,8 @@ export interface RunOptions {
    */
   referee?: Extractor;
   awin?: AwinConfig;
+  /** The inbox signed up to the shops' newsletters. Read only when there is an extractor. */
+  mailbox?: Mailbox;
   /** The most the AI reading may cost per day, in US dollars, for all countries together. 10 by default. */
   dailyBudgetUsd?: number;
   /** What has been spent today so far, by every country. Pass the last run's `budget` back in. */
@@ -65,6 +74,8 @@ const MAX_TRIES = 3;
 /** A source that fails this many times in a row marks the shop's coverage as limited. */
 const UNHEALTHY_AFTER = 3;
 const AWIN = '__awin';
+const MAILBOX = '__mailbox';
+const DAY_MS = 86_400_000;
 
 function touch(state: CountryState, shopId: string, kind: SourceKind, now: string, ok: boolean): void {
   const shop = (state.health[shopId] ??= {});
@@ -243,6 +254,8 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
     pagesFetched: 0,
     pagesUnchanged: 0,
     pagesBlockedByRobots: 0,
+    emailsRead: 0,
+    emailsSkipped: 0,
     sourceFailures: 0,
     candidates: 0,
     published: 0,
@@ -271,6 +284,54 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
       return false;
     }
     return budget.spentUsd < budgetCap * 0.8 || shop.rank <= 20;
+  };
+
+  /**
+   * Two independent readings of one text. What they do not settle goes to the
+   * referee, whose reading counts as a third: a promotion is kept when any two
+   * of the three agree. Throws when no reading could be used.
+   */
+  const readTwice = async (request: Omit<ExtractionRequest, 'pass'>, label: string) => {
+    const { shop } = request;
+    report.aiCalls += 2;
+    const settled = await Promise.allSettled([
+      extractor!.extract({ ...request, pass: 'first' }),
+      extractor!.extract({ ...request, pass: 'second' }),
+    ]);
+    const readings: ExtractedPromotion[][] = [];
+    for (const reading of settled) {
+      if (reading.status === 'fulfilled') {
+        spend(reading.value.costUsd);
+        readings.push(reading.value.promotions);
+      } else if (reading.reason instanceof ExtractionFailed) {
+        spend(reading.reason.costUsd);
+      }
+    }
+    const failure = settled.find((reading) => reading.status === 'rejected');
+    const [first, second] = readings;
+
+    let agreed: ExtractedPromotion[] = [];
+    let disputed = 0;
+    if (first && second) ({ agreed, disputed } = agree(first, second));
+    report.disagreements += disputed;
+    if (disputed > 0) log(`${shop.id}: the two readings of ${label} differ on ${disputed} promotion(s)`);
+
+    let refereed = false;
+    if (first && (disputed > 0 || failure) && options.referee && mayRead(shop)) {
+      report.aiCalls += 1;
+      report.refereeCalls += 1;
+      try {
+        const third = await options.referee.extract({ ...request, pass: 'referee' });
+        spend(third.costUsd);
+        agreed = union(agreed, ...readings.map((reading) => agree(third.promotions, reading).agreed));
+        refereed = true;
+      } catch (error) {
+        if (error instanceof ExtractionFailed) spend(error.costUsd);
+        log(`${shop.id}: the referee reading of ${label} failed (${(error as Error).message})`);
+      }
+    }
+    if (!refereed && failure?.status === 'rejected') throw failure.reason;
+    return { agreed, disputed, refereed };
   };
 
   const candidates: Candidate[] = [];
@@ -373,47 +434,7 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
       }
 
       try {
-        const request = { shop, url, text, today };
-        report.aiCalls += 2;
-        const settled = await Promise.allSettled([
-          extractor.extract({ ...request, pass: 'first' }),
-          extractor.extract({ ...request, pass: 'second' }),
-        ]);
-        const readings: ExtractedPromotion[][] = [];
-        for (const reading of settled) {
-          if (reading.status === 'fulfilled') {
-            spend(reading.value.costUsd);
-            readings.push(reading.value.promotions);
-          } else if (reading.reason instanceof ExtractionFailed) {
-            spend(reading.reason.costUsd);
-          }
-        }
-        const failure = settled.find((reading) => reading.status === 'rejected');
-        const [first, second] = readings;
-
-        let agreed: ExtractedPromotion[] = [];
-        let disputed = 0;
-        if (first && second) ({ agreed, disputed } = agree(first, second));
-        report.disagreements += disputed;
-        if (disputed > 0) log(`${shop.id}: the two readings of ${url} differ on ${disputed} promotion(s)`);
-
-        // A page the two readings do not settle goes to the referee, whose reading
-        // counts as a third: a promotion is kept when any two of the three agree.
-        let refereed = false;
-        if (first && (disputed > 0 || failure) && options.referee && mayRead(shop)) {
-          report.aiCalls += 1;
-          report.refereeCalls += 1;
-          try {
-            const third = await options.referee.extract({ ...request, pass: 'referee' });
-            spend(third.costUsd);
-            agreed = union(agreed, ...readings.map((reading) => agree(third.promotions, reading).agreed));
-            refereed = true;
-          } catch (error) {
-            if (error instanceof ExtractionFailed) spend(error.costUsd);
-            log(`${shop.id}: the referee reading of ${url} failed (${(error as Error).message})`);
-          }
-        }
-        if (!refereed && failure?.status === 'rejected') throw failure.reason;
+        const { agreed, disputed, refereed } = await readTwice({ shop, url, text, today }, url);
 
         const found = agreed.map((promotion) => candidateFromExtraction(promotion, shop, url, text, nowIso));
         candidates.push(...found);
@@ -439,7 +460,64 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
     if (!failed && !skipped) websiteChecked.add(shop.id);
   }
 
-  // 3. Candidates that failed a passing check earlier and are due another try.
+  // 3. Newsletters: the shops' own emails, for what their websites do not show a crawler.
+  if (options.mailbox && extractor) {
+    const dealtWith = (state.emails ??= {});
+    const since = new Date(now.getTime() - NEWSLETTER_DAYS * DAY_MS);
+    for (const [id, receivedAt] of Object.entries(dealtWith)) {
+      if (Date.parse(receivedAt) < since.getTime() - DAY_MS) delete dealtWith[id];
+    }
+    let inbox: NewsletterEmail[] = [];
+    try {
+      inbox = await options.mailbox.receivedSince(since);
+      touch(state, MAILBOX, 'newsletter', nowIso, true);
+    } catch (error) {
+      report.sourceFailures += 1;
+      touch(state, MAILBOX, 'newsletter', nowIso, false);
+      log(`newsletters: could not open the inbox (${(error as Error).message})`);
+    }
+    inbox.sort((a, b) => a.receivedAt.localeCompare(b.receivedAt));
+
+    for (const email of inbox) {
+      if (dealtWith[email.id]) continue;
+      const signedUpFor = countryOfRecipients(email.to);
+      // Another country's run deals with its own emails.
+      if (signedUpFor && signedUpFor !== country) continue;
+      const shop = signedUpFor ? shopOfSender(email.from, shops, state.shopConfig) : undefined;
+      if (!shop || !email.authenticated) {
+        // Nothing is ever published from an email that cannot be tied to a shop and confirmed as genuine.
+        const why = !signedUpFor ? 'no country tag' : !shop ? 'no shop with that sender' : 'not confirmed as genuine';
+        if (signedUpFor) dealtWith[email.id] = email.receivedAt;
+        report.emailsSkipped += 1;
+        log(`newsletters: left "${email.subject}" from ${email.from} unread (${why})`);
+        continue;
+      }
+      // Left for a later run when the budget is nearly spent.
+      if (!mayRead(shop)) continue;
+
+      const text = emailToText(email);
+      const home = `https://${shop.website}`;
+      try {
+        const { agreed } = await readTwice(
+          { shop, url: home, text, today: localDate(new Date(email.receivedAt), info.timeZone), medium: 'newsletter' },
+          `the newsletter "${email.subject}"`,
+        );
+        const found = agreed.map((promotion) =>
+          candidateFromExtraction(promotion, shop, home, text, email.receivedAt, 'newsletter'),
+        );
+        candidates.push(...found);
+        dealtWith[email.id] = email.receivedAt;
+        report.emailsRead += 1;
+        log(`${shop.id}: read the newsletter "${email.subject}", ${found.length} promotion(s)`);
+      } catch (error) {
+        // Not marked as dealt with, so the next run tries again while the email is still fresh.
+        report.sourceFailures += 1;
+        log(`${shop.id}: reading the newsletter "${email.subject}" failed (${(error as Error).message})`);
+      }
+    }
+  }
+
+  // 4. Candidates that failed a passing check earlier and are due another try.
   const fresh = new Set(candidates.map(candidateKey));
   for (const pending of Object.values(state.pending)) {
     if (fresh.has(pending.key)) continue;
@@ -447,7 +525,7 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
     else report.waitingForRetry += 1;
   }
 
-  // 4. Check, then publish, retry or drop.
+  // 5. Check, then publish, retry or drop.
   const sightings = combineSightings(candidates);
   report.candidates = sightings.length;
   const linkChecks = new Map<string, Promise<boolean>>();
@@ -501,7 +579,7 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
     }
   }
 
-  // 5. Retire what has ended, and what the shop no longer shows.
+  // 6. Retire what has ended, and what the shop no longer shows.
   for (const promotion of Object.values(state.promotions)) {
     if (promotion.status === 'expired' || promotion.status === 'hidden') continue;
     if (seen.has(promotion.key)) {
@@ -515,8 +593,15 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
       if (allSourcesChecked) promotion.misses += 1;
     }
     const gone = promotion.misses >= (promotion.sources.some((s) => s.kind === 'partner_feed') ? 2 : 3);
+    // An email cannot be checked again like a page, so an offer it gave no end date for is shown for a week.
+    const lastEmailAt = Math.max(...promotion.sources.map((source) => Date.parse(source.seenAt)));
+    const stale =
+      !promotion.endsAt &&
+      promotion.sources.length > 0 &&
+      promotion.sources.every((source) => source.kind === 'newsletter') &&
+      now.getTime() - lastEmailAt > NEWSLETTER_SHELF_DAYS * DAY_MS;
     const phase = phaseAt(promotion, now);
-    if (phase === 'ended' || gone) {
+    if (phase === 'ended' || gone || stale) {
       promotion.status = 'expired';
       report.expired += 1;
     } else {
@@ -524,7 +609,7 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
     }
   }
 
-  // 6. The calendar of big retail dates.
+  // 7. The calendar of big retail dates.
   state.events = calendarEvents(country, now);
 
   return { state, budget, feed: buildFeed(state, shops, now), report };

@@ -42,6 +42,7 @@ export function candidateFromExtraction(
   pageUrl: string,
   pageText: string,
   seenAt: string,
+  kind: 'website' | 'newsletter' = 'website',
 ): Candidate {
   const info = COUNTRY_INFO[shop.country];
   const categories = promotion.categories.filter((category) => shop.categories.includes(category));
@@ -65,7 +66,7 @@ export function candidateFromExtraction(
     channels: [promotion.appOnly ? 'app' : 'online', ...(promotion.alsoInStore ? (['store'] as const) : [])],
     categories: categories.length > 0 ? categories : shop.categories,
     url: pageUrl,
-    source: { kind: 'website', url: pageUrl, seenAt },
+    source: { kind, url: pageUrl, seenAt },
     grounding: { evidence: promotion.evidence, pageText },
   };
 }
