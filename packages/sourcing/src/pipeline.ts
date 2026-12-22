@@ -505,10 +505,12 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
 
       const text = emailToText(email);
       const home = `https://${shop.website}`;
+      // Named by its day, never by its subject: a subject can carry a person's name and the log may be public.
+      const label = `a newsletter of ${email.receivedAt.slice(0, 10)}`;
       try {
         const { agreed } = await readTwice(
           { shop, url: home, text, today: localDate(new Date(email.receivedAt), info.timeZone), medium: 'newsletter' },
-          `the newsletter "${email.subject}"`,
+          label,
         );
         const found = agreed.map((promotion) =>
           candidateFromExtraction(promotion, shop, home, text, email.receivedAt, 'newsletter'),
@@ -516,11 +518,11 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
         candidates.push(...found);
         dealtWith[mark] = email.receivedAt;
         report.emailsRead += 1;
-        log(`${shop.id}: read the newsletter "${email.subject}", ${found.length} promotion(s)`);
+        log(`${shop.id}: read ${label}, ${found.length} promotion(s)`);
       } catch (error) {
         // Not marked as dealt with, so the next run tries again while the email is still fresh.
         report.sourceFailures += 1;
-        log(`${shop.id}: reading the newsletter "${email.subject}" failed (${(error as Error).message})`);
+        log(`${shop.id}: reading ${label} failed (${(error as Error).message})`);
       }
     }
     for (const [why, count] of Object.entries(unread)) log(`newsletters: left ${count} email(s) unread (${why})`);

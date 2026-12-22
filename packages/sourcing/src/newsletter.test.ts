@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { dkimSign } from 'mailauth/lib/dkim/sign';
 import { parseEmail, signedBySender, type DnsResolver } from './mail/eml';
 import { FolderMailbox } from './mail/folder';
+import { describeFailure } from './mail/imap';
 import { emptyState } from './model';
 import { runCountry } from './pipeline';
 import { countryOfRecipients, emailToText, shopOfSender } from './sources/newsletter';
@@ -107,6 +108,12 @@ describe('reading an email', () => {
     expect(shopOfSender('zara@mail.inditex.example', spain, { 'zara-es': { newsletterSenders: ['inditex.example'] } })?.id).toBe('zara-es');
   });
 
+  it('knows a brand that sends from its own top-level domain, and does not guess one', () => {
+    expect(shopOfSender('news@email.mango', spain)?.id).toBe('mango-es');
+    expect(shopOfSender('news@other.mango', spain)).toBeUndefined();
+    expect(shopOfSender('news@email.zara', spain)).toBeUndefined();
+  });
+
   it('reads saved .eml files from a folder', async () => {
     const folder = await mkdtemp(path.join(tmpdir(), 'whensale-mail-'));
     await writeFile(path.join(folder, 'one.eml'), await signed(UNSIGNED));
@@ -159,6 +166,15 @@ describe('newsletters in the unattended run', () => {
     const { report, feed } = await run({ extractor, mailbox });
     expect(report).toMatchObject({ emailsRead: 0, emailsSkipped: 3, aiCalls: 0 });
     expect(feed.promotions).toEqual([]);
+  });
+
+  it('names a newsletter it read by its day, never by its subject', async () => {
+    const lines: string[] = [];
+    const mailbox = new FakeMailbox([newsletter({ subject: 'Hola Maria, tus rebajas' })]);
+    const { report } = await run({ extractor: reader(), mailbox, log: (line) => lines.push(line) });
+    expect(report.emailsRead).toBe(1);
+    expect(lines).toContain('zara-es: read a newsletter of 2026-12-22, 1 promotion(s)');
+    expect(lines.join('\n')).not.toContain('Maria');
   });
 
   it('keeps and logs nothing that could identify an email it did not read', async () => {
@@ -214,5 +230,28 @@ describe('newsletters in the unattended run', () => {
     fail = false;
     const second = await run({ extractor, mailbox, state: first.state, now: later(0.1) });
     expect(second.report.emailsRead).toBe(1);
+  });
+});
+
+describe('an inbox that cannot be opened', () => {
+  const account = { user: 'someone@example.com', password: 'abcd-efgh-ijkl-mnop' };
+
+  it('says the sign-in was refused, without the account', () => {
+    const error = Object.assign(new Error('Command failed'), { authenticationFailed: true, serverResponseCode: 'AUTHENTICATIONFAILED' });
+    expect(describeFailure(error, account, 'Newsletters')).toBe('the mail server refused the sign-in (AUTHENTICATIONFAILED)');
+  });
+
+  it('says which folder is missing', () => {
+    const error = Object.assign(new Error('Command failed'), { mailboxMissing: true });
+    expect(describeFailure(error, account, 'Newsletters')).toBe('the folder "Newsletters" does not exist');
+  });
+
+  it('removes the account name and the password from anything the server answered', () => {
+    const error = Object.assign(new Error('Command failed'), {
+      code: 'NoConnection',
+      responseText: 'LOGIN someone@example.com abcd-efgh-ijkl-mnop rejected for someone',
+    });
+    const said = describeFailure(error, account, 'Newsletters');
+    expect(said).toBe('NoConnection: Command failed: LOGIN *** *** rejected for ***');
   });
 });
