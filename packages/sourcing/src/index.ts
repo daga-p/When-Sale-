@@ -5,7 +5,7 @@ export { applyReport } from './reports';
 export { checkCandidate } from './validate';
 export { candidateKey, candidateFromExtraction } from './candidates';
 export { agree, union } from './extract/agree';
-export { ClaudeExtractor, ExtractionFailed, READER_MODEL, REFEREE_MODEL } from './extract/claude';
+export { ClaudeExtractor, ExtractionFailed, ReaderUnavailable, READER_MODEL, REFEREE_MODEL } from './extract/claude';
 export { HttpFetcher } from './http';
 export { parseEmail, signedBySender, type DnsResolver } from './mail/eml';
 export { FolderMailbox } from './mail/folder';

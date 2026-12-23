@@ -32,7 +32,7 @@ npm run lint        # lint, in the app
 npm run app         # starts Expo; press i for the iOS simulator or w for the browser
 ```
 
-While you develop, the app shows made-up sample promotions so every screen has something on it. A release build never shows them: with no feed address it shows its empty states. To read real feeds, copy `app/.env.example` to `app/.env` and set `EXPO_PUBLIC_FEED_BASE_URL` to where the engine publishes.
+The app reads the live feeds that the server publishes. To work on a screen with something on it whatever the shops are doing, copy `app/.env.example` to `app/.env` and set `EXPO_PUBLIC_SAMPLE_FEED=1`: the app then shows made-up sample promotions. They are only ever shown when asked for like this. The same file can point the app at another server with `EXPO_PUBLIC_FEED_BASE_URL`.
 
 What is built so far:
 
@@ -125,7 +125,7 @@ One small process does both halves of the job, with nobody attending it:
 - Every hour it asks the engine what is due. A shop's website comes up twice a day. The hours in between cost little or nothing: they retire what has ended, and pick up new newsletters and the partner feed.
 - It serves what the engine published: `GET /feed/es.json`, `/feed/fr.json`, `/feed/it.json`, `/feed/gb.json` and `/feed/us.json`, which is where the app's `EXPO_PUBLIC_FEED_BASE_URL` points. `GET /health` says whether a run is going and when the last one ended. Nothing else is served, and nothing can be written.
 
-A run that fails never takes the feeds offline: the last published feed stays up until the next good run.
+A run that fails never takes the feeds offline: the last published feed stays up until the next good run. When the AI reader cannot be used at all, because the key is wrong or revoked or the account is out of credit, the reading stops at the first page and no shop counts as checked, so the next hourly turn picks everything up again once the key works.
 
 The server needs a folder that survives restarts, because its state lives there: what each page looked like, what is published, and what was spent today. Set `WHENSALE_DATA_DIR`, or mount a volume on a host that announces it (`RAILWAY_VOLUME_MOUNT_PATH`). Without one the server still serves the sale calendar, but it keeps the AI reading switched off. After a restart it would have forgotten what it had read and what it had spent, and would pay for all of it again.
 

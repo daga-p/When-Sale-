@@ -10,7 +10,7 @@ import {
 } from '@whensale/core';
 import { candidateFromExtraction, candidateKey } from './candidates';
 import { agree, union } from './extract/agree';
-import { ExtractionFailed } from './extract/claude';
+import { ExtractionFailed, ReaderUnavailable } from './extract/claude';
 import { findSalePages, htmlToText } from './html';
 import { DEFAULT_USER_AGENT } from './http';
 import type { Candidate, CountryState, DailyBudget, RunReport, SourceHealth, StoredPromotion } from './model';
@@ -270,6 +270,7 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
     refereeCalls: 0,
     aiCostUsd: 0,
     budgetExhausted: false,
+    readerUnavailable: false,
   };
 
   const utcDay = nowIso.slice(0, 10);
@@ -287,6 +288,19 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
       return false;
     }
     return budget.spentUsd < budgetCap * 0.8 || shop.rank <= 20;
+  };
+
+  /**
+   * Set when the reader turns out to be unusable: a wrong key, no credit. What
+   * is left of the reading is then put off, and nothing is marked as tried, so
+   * the next run picks it all up again once the reader works.
+   */
+  let readerDown = false;
+  let refereeDown = false;
+  const giveUpReading = (error: ReaderUnavailable) => {
+    readerDown = true;
+    report.readerUnavailable = true;
+    log(`reading stopped for this run: ${error.message}`);
   };
 
   /**
@@ -311,6 +325,8 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
       }
     }
     const failure = settled.find((reading) => reading.status === 'rejected');
+    const down = settled.find((reading) => reading.status === 'rejected' && reading.reason instanceof ReaderUnavailable);
+    if (down?.status === 'rejected') throw down.reason;
     const [first, second] = readings;
 
     let agreed: ExtractedPromotion[] = [];
@@ -320,7 +336,7 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
     if (disputed > 0) log(`${shop.id}: the two readings of ${label} differ on ${disputed} promotion(s)`);
 
     let refereed = false;
-    if (first && (disputed > 0 || failure) && options.referee && mayRead(shop)) {
+    if (first && (disputed > 0 || failure) && options.referee && !refereeDown && mayRead(shop)) {
       report.aiCalls += 1;
       report.refereeCalls += 1;
       try {
@@ -330,7 +346,13 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
         refereed = true;
       } catch (error) {
         if (error instanceof ExtractionFailed) spend(error.costUsd);
-        log(`${shop.id}: the referee reading of ${label} failed (${(error as Error).message})`);
+        if (error instanceof ReaderUnavailable) {
+          // The two readers still work. Only the third opinion is done without for the rest of this run.
+          refereeDown = true;
+          log(`the referee is left out of this run: ${error.message}`);
+        } else {
+          log(`${shop.id}: the referee reading of ${label} failed (${(error as Error).message})`);
+        }
       }
     }
     if (!refereed && failure?.status === 'rejected') throw failure.reason;
@@ -364,6 +386,7 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
 
   // 2. Shop websites.
   for (const shop of shops) {
+    if (readerDown) break;
     if (!options.force && !isDue(state, shop.id, 'website', websiteMinutes, now)) continue;
     report.shopsChecked += 1;
 
@@ -384,6 +407,7 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
     let skipped = false;
 
     for (let index = 0; index < queue.length; index += 1) {
+      if (readerDown) break;
       const url = queue[index]!;
       if (!(await robots.allows(url).catch(() => false))) {
         report.pagesBlockedByRobots += 1;
@@ -449,6 +473,12 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
         page.hash = hash;
         page.promotionKeys = found.map(candidateKey);
       } catch (error) {
+        if (error instanceof ReaderUnavailable) {
+          // Not this page's fault. It keeps its old hash and is read on a later run.
+          giveUpReading(error);
+          for (const key of page.promotionKeys) seen.add(key);
+          continue;
+        }
         report.sourceFailures += 1;
         failed = true;
         page.disagreements = unchanged ? page.disagreements + 1 : 1;
@@ -458,13 +488,15 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
       }
     }
 
+    // A shop whose reading was cut short is not marked as tried: it is due again on the next run.
+    if (readerDown) break;
     // Pages skipped to save budget are not the shop's fault, so they do not count against its health.
     touch(state, shop.id, 'website', nowIso, !failed);
     if (!failed && !skipped) websiteChecked.add(shop.id);
   }
 
   // 3. Newsletters: the shops' own emails, for what their websites do not show a crawler.
-  if (options.mailbox && extractor) {
+  if (options.mailbox && extractor && !readerDown) {
     const dealtWith = (state.emails ??= {});
     const since = new Date(now.getTime() - NEWSLETTER_DAYS * DAY_MS);
     for (const [id, receivedAt] of Object.entries(dealtWith)) {
@@ -485,6 +517,7 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
     // them is logged or kept: no sender, no subject, and only a hash of the id.
     const unread: Record<string, number> = {};
     for (const email of inbox) {
+      if (readerDown) break;
       const mark = sha256(email.id).slice(0, 16);
       if (dealtWith[mark]) continue;
       const signedUpFor = countryOfRecipients(email.to);
@@ -524,6 +557,10 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
         log(`${shop.id}: read ${label}, ${found.length} promotion(s)`);
       } catch (error) {
         // Not marked as dealt with, so the next run tries again while the email is still fresh.
+        if (error instanceof ReaderUnavailable) {
+          giveUpReading(error);
+          continue;
+        }
         report.sourceFailures += 1;
         log(`${shop.id}: reading ${label} failed (${(error as Error).message})`);
       }

@@ -144,4 +144,6 @@ export interface RunReport {
   refereeCalls: number;
   aiCostUsd: number;
   budgetExhausted: boolean;
+  /** The AI reader could not be used at all (a wrong key, no credit), so the reading stopped early. */
+  readerUnavailable: boolean;
 }
