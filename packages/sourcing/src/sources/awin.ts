@@ -2,6 +2,7 @@ import { COUNTRY_INFO, slugify, type CountryCode, type PromotionType, type Shop 
 import { parseDiscountText } from '../discount-text';
 import type { Candidate, ShopConfig } from '../model';
 import type { Fetcher } from '../ports';
+import { AWIN_ADVERTISERS } from './awin-advertisers';
 
 /**
  * Awin's publisher Promotions API:
@@ -50,6 +51,10 @@ export function matchShop(
 ): Shop | null {
   const byId = shops.find((shop) => shopConfig[shop.id]?.awinAdvertiserId === advertiser.id);
   if (byId) return byId;
+  // A programme whose number is known belongs to one shop in one country. In
+  // another country's run it matches nothing, even when a shop there shares its name.
+  const known = AWIN_ADVERTISERS[advertiser.id];
+  if (known) return shops.find((shop) => shop.id === known) ?? null;
   const slug = advertiserSlug(advertiser.name);
   return shops.find((shop) => shop.brandId === slug) ?? null;
 }
