@@ -5,7 +5,7 @@ import { FolderMailbox } from './mail/folder';
 import { ImapMailbox } from './mail/imap';
 import type { DailyBudget, RunReport } from './model';
 import type { Mailbox } from './ports';
-import { runCountry } from './pipeline';
+import { runCountryInPasses } from './passes';
 import { FileStore } from './store/file';
 
 type Environment = Record<string, string | undefined>;
@@ -26,8 +26,10 @@ export interface OnceOptions {
   shopLimit?: number;
   /** Check every shop now, whatever the schedule says. */
   force?: boolean;
-  /** Asked between countries. A true answer ends the run early. */
+  /** Asked before each shop. A true answer ends the run early, keeping what was read so far. */
   shouldStop?: () => boolean;
+  /** Told how each country went as soon as it ends, without waiting for the others. */
+  onCountry?: (outcome: CountryOutcome) => void;
 }
 
 export type CountryOutcome =
@@ -54,6 +56,12 @@ function newsletterInbox(env: Environment): Mailbox | undefined {
   }
   return env.WHENSALE_EMAIL_DIR ? new FolderMailbox(env.WHENSALE_EMAIL_DIR) : undefined;
 }
+
+/**
+ * A country's state is saved and its feed published after every few shops, so
+ * a restart in the middle of a run costs the reading of these few at most.
+ */
+const SHOPS_PER_PASS = 5;
 
 /** A number from a setting. An empty or unreadable value counts as not set. */
 function numberSetting(value: string | undefined, fallback: number): number {
@@ -99,10 +107,11 @@ export function createEngine(options: EngineOptions): Engine {
       const outcomes: CountryOutcome[] = [];
       for (const country of once.countries ?? COUNTRIES) {
         if (once.shouldStop?.()) break;
+        let outcome: CountryOutcome;
         try {
-          const result = await runCountry({
+          const result = await runCountryInPasses({
             country,
-            now: new Date(),
+            now: () => new Date(),
             shops: shopsForCountry(country).slice(0, once.shopLimit ?? Infinity),
             state: await store.load(country),
             fetcher,
@@ -114,17 +123,23 @@ export function createEngine(options: EngineOptions): Engine {
             budget: await writing.then(() => store.loadBudget()),
             websiteEveryMinutes: checkHours * 60,
             force: once.force,
+            shouldStop: once.shouldStop,
             onSpend: noteSpending,
             log: (message) => log(`[${country}] ${message}`),
+            shopsPerPass: SHOPS_PER_PASS,
+            afterPass: async (pass) => {
+              await store.save(pass.state);
+              noteSpending(pass.budget);
+              await writing;
+              await store.publish(pass.feed);
+            },
           });
-          await store.save(result.state);
-          noteSpending(result.budget);
-          await writing;
-          await store.publish(result.feed);
-          outcomes.push({ country, ok: true, report: result.report, feedPath: store.feedPath(country) });
+          outcome = { country, ok: true, report: result.report, feedPath: store.feedPath(country) };
         } catch (error) {
-          outcomes.push({ country, ok: false, error: error instanceof Error ? error : new Error(String(error)) });
+          outcome = { country, ok: false, error: error instanceof Error ? error : new Error(String(error)) };
         }
+        outcomes.push(outcome);
+        once.onCountry?.(outcome);
       }
       return outcomes;
     },

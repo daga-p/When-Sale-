@@ -53,17 +53,19 @@ const schedule = startSchedule({
   async task() {
     status.running = true;
     try {
-      const outcomes = await engine.runOnce({ shouldStop: () => stopping });
+      const outcomes = await engine.runOnce({
+        shouldStop: () => stopping,
+        // Said as each country ends, so the log shows how far a long run has come.
+        onCountry: (outcome) => {
+          if (!outcome.ok) {
+            log(`[${outcome.country}] run failed: ${outcome.error.message}`);
+            return;
+          }
+          const { dropped, startedAt, ...summary } = outcome.report;
+          log(`[${outcome.country}] done ${JSON.stringify({ ...summary, dropped: dropped.length })}`);
+        },
+      });
       status.lastFailed = outcomes.filter((outcome) => !outcome.ok).map((outcome) => outcome.country);
-      for (const outcome of outcomes) {
-        if (!outcome.ok) {
-          log(`[${outcome.country}] run failed: ${outcome.error.message}`);
-          continue;
-        }
-        const { dropped, startedAt, ...summary } = outcome.report;
-        for (const each of dropped) log(`[${outcome.country}] dropped ${each.key}: ${each.reason}`);
-        log(`[${outcome.country}] done ${JSON.stringify({ ...summary, dropped: dropped.length })}`);
-      }
     } finally {
       status.running = false;
       status.lastFinishedAt = new Date().toISOString();
@@ -86,14 +88,14 @@ const port = numberSetting(env.PORT, 8080, 1);
 server.listen(port, () => log(`Serving feeds on port ${port} from ${lastingDir ? 'the lasting data folder' : 'a temporary folder'}.`));
 
 // A host stops the server with a signal before each new deployment. Stop taking
-// requests, let the country that is being read finish if there is time, and go.
+// requests, let the shop that is being read finish if there is time, and go.
 const shutdown = (signal: string) => {
   if (stopping) return;
   stopping = true;
   log(`${signal} received, shutting down.`);
   server.close();
   server.closeIdleConnections();
-  // Spending is already written down as it happens, so a run cut short here loses only its own reading.
+  // State is saved every few shops and spending as it happens, so a run cut short here loses a few shops' reading at most.
   setTimeout(() => process.exit(0), 20_000).unref();
   void schedule.stop().finally(() => process.exit(0));
 };
