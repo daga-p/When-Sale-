@@ -80,6 +80,8 @@ const PARTNER_FEED_MINUTES = 60;
 /** A candidate that failed a passing check waits this long, times the number of tries. */
 const RETRY_MINUTES = 15;
 const MAX_TRIES = 3;
+/** A shop with a page whose reading failed or stayed unsettled is looked at again this soon. */
+const REREAD_MINUTES = 60;
 /** A source that fails this many times in a row marks the shop's coverage as limited. */
 const UNHEALTHY_AFTER = 3;
 const AWIN = '__awin';
@@ -102,6 +104,21 @@ function touch(state: CountryState, shopId: string, kind: SourceKind, now: strin
 function isDue(state: CountryState, shopId: string, kind: SourceKind, minutes: number, now: Date): boolean {
   const last = state.health[shopId]?.[kind]?.lastTriedAt;
   return !last || now.getTime() - Date.parse(last) >= minutes * 60_000 - 5_000;
+}
+
+/**
+ * True while one of the shop's pages waits for another reading: the last one
+ * failed, or the two readers differed and nobody settled it. Such a shop is
+ * looked at again within the hour and not half a day later, so a fault that
+ * passes (a busy service, a key put right) does not leave a shop empty all day.
+ * A page is given up after three tries, until it changes.
+ */
+function hasPageToReadAgain(state: CountryState, shop: Shop): boolean {
+  const urls = [`https://${shop.website}`, ...(state.shopConfig[shop.id]?.salePages ?? [])];
+  return urls.some((url) => {
+    const tries = state.pages[url]?.disagreements ?? 0;
+    return tries > 0 && tries < MAX_TRIES;
+  });
 }
 
 function sameDay(a: string | null, b: string | null): boolean {
@@ -396,7 +413,11 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
   // 2. Shop websites.
   for (const shop of shops) {
     if (readerDown) break;
-    if (!options.force && !isDue(state, shop.id, 'website', websiteMinutes, now)) continue;
+    const due =
+      options.force ||
+      isDue(state, shop.id, 'website', websiteMinutes, now) ||
+      (hasPageToReadAgain(state, shop) && isDue(state, shop.id, 'website', REREAD_MINUTES, now));
+    if (!due) continue;
     if (report.shopsChecked >= maxShops || options.shouldStop?.()) {
       report.shopsLeft += 1;
       continue;

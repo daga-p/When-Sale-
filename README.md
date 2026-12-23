@@ -122,7 +122,7 @@ npm run serve
 
 One small process does both halves of the job, with nobody attending it:
 
-- Every hour it asks the engine what is due. A shop's website comes up twice a day. The hours in between cost little or nothing: they retire what has ended, and pick up new newsletters and the partner feed.
+- Every hour it asks the engine what is due. A shop's website comes up twice a day, or within the hour when the reading of one of its pages failed or stayed unsettled (three tries at most, until the page changes). The hours in between cost little or nothing: they retire what has ended, and pick up new newsletters and the partner feed.
 - It serves what the engine published: `GET /feed/es.json`, `/feed/fr.json`, `/feed/it.json`, `/feed/gb.json` and `/feed/us.json`, which is where the app's `EXPO_PUBLIC_FEED_BASE_URL` points. `GET /health` says whether a run is going and when the last one ended. Nothing else is served, and nothing can be written.
 
 A country is read a few shops at a time, and after each handful its state is saved and its feed published. So a restart in the middle of a run, as happens with every new deployment, costs the reading of a few shops at most, and a country's first promotions are out minutes before its last. A run that fails never takes the feeds offline: the last published feed stays up until the next good run. When the AI reader cannot be used at all, because the key is wrong or revoked or the account is out of credit, the reading stops at the first page and no shop counts as checked, so the next hourly turn picks everything up again once the key works.
