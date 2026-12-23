@@ -1,0 +1,11 @@
+# Only the engine and what it shares with the app go into the server image.
+.git
+.github
+docs
+**/node_modules
+**/.sourcing-data
+**/.env
+**/.env.*
+# Of the app, only its package file: the lock file names it.
+app/*
+!app/package.json

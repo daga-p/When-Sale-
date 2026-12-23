@@ -53,6 +53,8 @@ export interface RunOptions {
   userAgent?: string;
   /** Check every shop now, whatever the schedule says. */
   force?: boolean;
+  /** Told today's spending each time it grows, so it can be written down before the run ends. */
+  onSpend?: (budget: DailyBudget) => void;
   log?: Logger;
 }
 
@@ -276,6 +278,7 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
   const spend = (usd: number) => {
     budget.spentUsd += usd;
     report.aiCostUsd += usd;
+    if (usd > 0) options.onSpend?.({ ...budget });
   };
   /** Close to the cap, only the most popular shops are still read. At the cap, none are. */
   const mayRead = (shop: Shop) => {

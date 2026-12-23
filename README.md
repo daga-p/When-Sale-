@@ -39,10 +39,14 @@ What is built so far:
 - Onboarding: welcome, categories, shops to follow, and the alerts step that asks for notification permission.
 - Today: the biggest live sale from followed shops, the other live promotions, what starts soon, and suggestions from shops not followed yet. It has an empty state for quiet days.
 - The promotion page: discount, countdown, promo code with one-tap copy, dates and conditions, "Did it work?", save, share, and a reminder that the phone itself schedules.
-- A Shops tab to follow and unfollow shops, and to change country.
+- A Shops tab to follow and unfollow shops, and to change country, and a page for each shop.
+- Calendar: the sale seasons and what is coming up, month by month.
+- Saved: saved promotions and reminders. A saved promotion that has ended stays for a week.
+- Search: shops, sales and codes as you type.
+- Settings: alerts, country, language, categories and appearance.
 - Light and dark mode, and English, Spanish, French and Italian.
 
-Calendar, Saved, Search and the alerts list are designed but not built yet. Their tabs and buttons say so.
+The alerts list is designed but not built yet, and nothing sends alerts until there is a service for them. The bell says so.
 
 Where things are:
 
@@ -87,7 +91,7 @@ Settings, as environment variables:
 | `WHENSALE_CHECK_HOURS` | How long to leave a shop's website between checks. 12 by default. |
 | `WHENSALE_IMAP_HOST`, `WHENSALE_IMAP_USER`, `WHENSALE_IMAP_PASSWORD` | The newsletter inbox, read over IMAP. Optional. `WHENSALE_IMAP_PORT` (993) and `WHENSALE_IMAP_FOLDER` (`INBOX`) can be set too. |
 | `WHENSALE_EMAIL_DIR` | A folder of saved `.eml` files to read in place of an IMAP inbox. |
-| `WHENSALE_DATA_DIR` | Where feeds and state are written. `.sourcing-data` by default. |
+| `WHENSALE_DATA_DIR` | Where feeds and state are written. `.sourcing-data` by default. The server has no default: see below. |
 | `WHENSALE_USER_AGENT` | How the engine introduces itself to shop websites. |
 
 To sign in to the Claude API on your own computer:
@@ -108,7 +112,45 @@ Some of the biggest shops turn automated visitors away from their websites. The 
 - The inbox is only read. Nothing in it is changed, answered or deleted, and no link in an email is ever opened. A promotion from a newsletter links to the shop's own home page.
 - An offer with an end date is shown until that date. One without is shown for a week after the last email that carried it.
 
-Not built yet: running the engine on a schedule on a server, a hosted database in place of the files, Instagram and Facebook, and sending push notifications.
+Not built yet: Instagram and Facebook, and sending push notifications.
+
+### The server
+
+```bash
+npm run serve
+```
+
+One small process does both halves of the job, with nobody attending it:
+
+- Every hour it asks the engine what is due. A shop's website comes up twice a day. The hours in between cost little or nothing: they retire what has ended, and pick up new newsletters and the partner feed.
+- It serves what the engine published: `GET /feed/es.json`, `/feed/fr.json`, `/feed/it.json`, `/feed/gb.json` and `/feed/us.json`, which is where the app's `EXPO_PUBLIC_FEED_BASE_URL` points. `GET /health` says whether a run is going and when the last one ended. Nothing else is served, and nothing can be written.
+
+A run that fails never takes the feeds offline: the last published feed stays up until the next good run.
+
+The server needs a folder that survives restarts, because its state lives there: what each page looked like, what is published, and what was spent today. Set `WHENSALE_DATA_DIR`, or mount a volume on a host that announces it (`RAILWAY_VOLUME_MOUNT_PATH`). Without one the server still serves the sale calendar, but it keeps the AI reading switched off. After a restart it would have forgotten what it had read and what it had spent, and would pay for all of it again.
+
+| Variable | What it is for |
+| --- | --- |
+| `PORT` | The port to listen on. 8080 by default. Most hosts set it. |
+| `WHENSALE_TICK_MINUTES` | How often the server asks the engine what is due. 60 by default, 5 at the least. |
+| `WHENSALE_AI` | `off` keeps the AI reading switched off even when a key is set. |
+
+The engine's own settings, in the table further up, apply too. The secrets among them (`ANTHROPIC_API_KEY`, `WHENSALE_IMAP_USER`, `WHENSALE_IMAP_PASSWORD`) are set on the host and never in this repository.
+
+The `Dockerfile` at the root builds the server, without the app. To run it on [Railway](https://railway.com/):
+
+1. Create a project from this repository. Railway finds the `Dockerfile` by itself.
+2. Attach a volume to the service, with `/data` as its mount path.
+3. Add the secrets as variables of the service.
+4. Under Networking, generate a domain. The feeds are then at `https://<that domain>/feed/es.json`.
+5. Under Settings, set the healthcheck path to `/health`.
+
+To try the image on your own computer:
+
+```bash
+docker build -t whensale-server .
+docker run --rm -p 8080:8080 -v whensale-data:/data -e WHENSALE_DATA_DIR=/data whensale-server
+```
 
 ### The shop directory
 
