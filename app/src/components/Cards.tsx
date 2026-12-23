@@ -1,11 +1,11 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
-import { msLeft, type Promotion, type Shop } from '@whensale/core';
-import { t } from '@/i18n';
-import { endsLabel, headline, offerLine, qualifier, startsLabel } from '@/lib/format';
+import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { msLeft, type CalendarEvent, type Promotion, type Shop } from '@whensale/core';
+import { t, tDynamic } from '@/i18n';
+import { dayAndMonth, endsLabel, headline, offerLine, qualifier, startsLabel } from '@/lib/format';
 import { useNow } from '@/lib/now';
-import { useReminder } from '@/state/useReminder';
+import { useEventReminder, useReminder } from '@/state/useReminder';
 import { brand, useTheme } from '@/theme';
 import { ShopAvatar, Pill, tap } from './Controls';
 import { Icon } from './Icon';
@@ -330,5 +330,155 @@ export function SectionHeader({ title, hint, action }: SectionHeaderProps) {
         </Text>
       )}
     </View>
+  );
+}
+
+/** A seasonal date, such as the start of the winter sales, on the hot pink glitter card. */
+export function EventCard({ event, now }: { event: CalendarEvent; now: Date }) {
+  const reminder = useEventReminder(event, now);
+  const title = tDynamic(`event_${event.key}`, 'event_generic');
+  const detail =
+    event.endsOn && event.endsOn > event.startsOn
+      ? t('eventFromTo', { from: dayAndMonth(event.startsOn), to: dayAndMonth(event.endsOn) })
+      : t(`kind_${event.kind}`);
+  return (
+    <PinkSurface
+      radius={28}
+      sweep
+      style={{ minHeight: 92, paddingVertical: 14, paddingLeft: 18, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}
+    >
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text weight="extrabold" size={18} tracking={-0.4} color={brand.white} numberOfLines={2}>
+          {title}
+        </Text>
+        <Text weight="bold" size={13} color={brand.white} numberOfLines={1} style={{ marginTop: 3 }}>
+          {detail}
+        </Text>
+      </View>
+      {(reminder.possible || reminder.on) && (
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityLabel={`${t('remindMe')}, ${title}`}
+          accessibilityState={{ checked: reminder.on }}
+          hitSlop={6}
+          onPress={() => {
+            tap();
+            reminder.toggle();
+          }}
+          style={{
+            width: 42,
+            height: 42,
+            borderRadius: 21,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: brand.white,
+          }}
+        >
+          <Icon name="bell" size={19} color={brand.action} fill={reminder.on ? brand.hotPink : 'none'} />
+        </Pressable>
+      )}
+    </PinkSurface>
+  );
+}
+
+interface OfferRowProps {
+  /** The big figure: "−20%", "3 for 2". null when the offer has no number. */
+  numeral: string | null;
+  /** Greyed, for a promotion that has ended. */
+  muted?: boolean;
+  title: string;
+  /** A promo code, shown as a holographic pill in front of the detail. */
+  code?: string | null;
+  detail?: string | null;
+  accessibilityLabel: string;
+  onPress?: () => void;
+  /** What sits at the end of the row: a heart, a bell, a button. */
+  action?: ReactNode;
+}
+
+/** A promotion as a row that leads with its number: in Saved and in search results. */
+export function OfferRow({ numeral, muted, title, code, detail, accessibilityLabel, onPress, action }: OfferRowProps) {
+  const { colors } = useTheme();
+  const long = (numeral?.length ?? 0) > 4;
+  const row: ViewStyle = {
+    minHeight: 84,
+    paddingVertical: 12,
+    paddingLeft: 18,
+    paddingRight: 14,
+    borderRadius: 26,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: colors.card,
+    boxShadow: `0 10px 24px ${colors.shadow}`,
+  };
+  const content = (
+    <>
+      <View style={{ minWidth: 88 }}>
+        {numeral ? (
+          <Text
+            weight="extrabold"
+            size={numeral.length > 7 ? 19 : long ? 24 : 32}
+            tracking={long ? -1.2 : -1.6}
+            color={muted ? colors.secondary : colors.numeral}
+            maxFontSizeMultiplier={1}
+            style={{ opacity: muted ? 0.8 : 1 }}
+          >
+            {numeral}
+          </Text>
+        ) : (
+          <View
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: 22,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: colors.blush,
+            }}
+          >
+            <Icon name="tag" size={20} color={colors.deepPink} />
+          </View>
+        )}
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text weight="bold" size={15.5} tracking={-0.2} numberOfLines={1}>
+          {title}
+        </Text>
+        {(code || detail) && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
+            {code && (
+              <Pill tone="holo" icon="copy" holo={<Holo />}>
+                {code}
+              </Pill>
+            )}
+            {detail && (
+              <Text size={13} color={colors.secondary} numberOfLines={1} style={{ flexShrink: 1 }}>
+                {detail}
+              </Text>
+            )}
+          </View>
+        )}
+      </View>
+      {action}
+    </>
+  );
+  // A row that opens nothing is not a button, so the button inside it stays usable.
+  if (!onPress) {
+    return (
+      <View accessible={false} style={row}>
+        {content}
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      onPress={onPress}
+      style={({ pressed }) => [row, { transform: [{ scale: pressed ? 0.985 : 1 }] }]}
+    >
+      {content}
+    </Pressable>
   );
 }

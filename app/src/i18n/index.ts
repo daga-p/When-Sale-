@@ -19,10 +19,31 @@ function deviceLocale(): { language: Language; tag: string; region: string | nul
 
 const device = deviceLocale();
 
-export const language: Language = device.language;
-/** BCP 47 tag for dates and numbers: "es-ES", "en-GB". */
-export const localeTag: string = device.tag;
+/** The phone's own language, or English when the app does not speak it. */
+export const deviceLanguage: Language = device.language;
 export const deviceRegion: string | null = device.region;
+
+let language: Language = device.language;
+let tag: string = device.tag;
+
+/**
+ * Switches the app to a language chosen in Settings. null follows the phone.
+ * Screens that are already drawn keep their words until they are drawn again.
+ */
+export function setLanguage(choice: Language | null): void {
+  language = choice ?? device.language;
+  // A chosen language that is not the phone's own has no region to borrow.
+  tag = language === device.language ? device.tag : language;
+}
+
+export function currentLanguage(): Language {
+  return language;
+}
+
+/** BCP 47 tag for dates and numbers: "es-ES", "en-GB". */
+export function localeTag(): string {
+  return tag;
+}
 
 type Values = Record<string, string | number>;
 
@@ -33,7 +54,7 @@ function fill(template: string, values?: Values): string {
   );
 }
 
-/** A string in the phone's language. */
+/** A string in the app's language. */
 export function t(key: StringKey, values?: Values): string {
   return fill(STRINGS[language][key] ?? en[key], values);
 }

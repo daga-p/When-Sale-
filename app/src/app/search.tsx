@@ -1,0 +1,384 @@
+import { router } from 'expo-router';
+import { useMemo, useRef, useState, type ComponentRef } from 'react';
+import { Linking, Platform, Pressable, ScrollView, TextInput, View, type TextStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { searchFeed, type Promotion, type SearchFilter, type Shop } from '@whensale/core';
+import { OfferRow, SectionHeader } from '@/components/Cards';
+import { Chips, IconButton, tap, type ChipOption } from '@/components/Controls';
+import { Icon } from '@/components/Icon';
+import { ShopRow } from '@/components/ShopPicker';
+import { Screen } from '@/components/Surface';
+import { Text } from '@/components/Text';
+import { useFeed } from '@/data/feed';
+import { t } from '@/i18n';
+import { endsShortLabel, headline, offerLine, qualifier, startsLabel } from '@/lib/format';
+import { useNow } from '@/lib/now';
+import { useSettings } from '@/state/store';
+import { useReminder } from '@/state/useReminder';
+import { brand, fonts, useTheme } from '@/theme';
+
+/**
+ * In a browser the field would draw its own focus outline over the pink ring.
+ * The value is valid there but missing from the phone's style types.
+ */
+const WEB_NO_OUTLINE = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null;
+
+/** Where shop suggestions go. */
+const CONTACT = 'hello@whensale.net';
+
+/** The offer in the phone's language, so "free delivery" or "up to" can be searched for. */
+function describe(promotion: Promotion): string {
+  return `${qualifier(promotion.discount) ?? ''} ${headline(promotion.discount).words}`;
+}
+
+interface ResultRowProps {
+  promotion: Promotion;
+  shop: Shop;
+  now: Date;
+  upcoming: boolean;
+  /** Left out when every result is from the one shop shown above. */
+  nameShop: boolean;
+  onOpen: () => void;
+}
+
+function ResultRow({ promotion, shop, now, upcoming, nameShop, onOpen }: ResultRowProps) {
+  const { colors } = useTheme();
+  const reminder = useReminder(promotion, shop);
+  const offer = headline(promotion.discount);
+  const when = upcoming
+    ? promotion.startsAt
+      ? startsLabel(promotion.startsAt, now)
+      : null
+    : endsShortLabel(promotion, now);
+  const what = promotion.title || offer.words;
+  return (
+    <OfferRow
+      numeral={offer.numeral}
+      title={nameShop ? `${shop.name} · ${what}` : what}
+      code={upcoming ? null : promotion.code}
+      detail={when}
+      accessibilityLabel={`${shop.name}, ${offerLine(promotion)}`}
+      onPress={onOpen}
+      action={
+        upcoming ? (
+          <Pressable
+            accessibilityRole="switch"
+            accessibilityLabel={t('remindMe')}
+            accessibilityState={{ checked: reminder.on }}
+            hitSlop={6}
+            onPress={() => {
+              tap();
+              reminder.toggle();
+            }}
+            style={{
+              width: 42,
+              height: 42,
+              borderRadius: 21,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: reminder.on ? brand.action : colors.blush,
+            }}
+          >
+            <Icon
+              name="bell"
+              size={19}
+              color={reminder.on ? brand.white : colors.deepPink}
+              fill={reminder.on ? brand.white : 'none'}
+            />
+          </Pressable>
+        ) : (
+          <View
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: 18,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: colors.blush,
+            }}
+          >
+            <Icon name="chevronRight" size={16} color={colors.deepPink} strokeWidth={2.4} />
+          </View>
+        )
+      }
+    />
+  );
+}
+
+export default function SearchScreen() {
+  const { colors, dark } = useTheme();
+  const insets = useSafeAreaInsets();
+  const now = useNow(30_000);
+  const { feed } = useFeed();
+  const followed = useSettings((state) => state.followed);
+  const toggleFollow = useSettings((state) => state.toggleFollow);
+  const recent = useSettings((state) => state.recentSearches);
+  const addRecentSearch = useSettings((state) => state.addRecentSearch);
+  const clearRecentSearches = useSettings((state) => state.clearRecentSearches);
+
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<SearchFilter>('all');
+  const [focused, setFocused] = useState(true);
+
+  const typed = query.trim();
+  const shops = useMemo(() => new Map<string, Shop>(feed.shops.map((shop) => [shop.id, shop])), [feed.shops]);
+  const results = useMemo(() => searchFeed(feed, typed, filter, now, describe), [feed, typed, filter, now]);
+
+  const withShop = (promotions: readonly Promotion[]) =>
+    promotions.flatMap((promotion) => {
+      const shop = shops.get(promotion.shopId);
+      return shop ? [{ promotion, shop }] : [];
+    });
+  const live = withShop(results.live);
+  const upcoming = withShop(results.upcoming);
+  const nothing = results.shops.length === 0 && live.length === 0 && upcoming.length === 0;
+  // With one shop found and nothing from anyone else, its name on every row is noise.
+  const only = results.shops.length === 1 ? results.shops[0]!.id : null;
+  const nameShop = !(only !== null && [...live, ...upcoming].every((item) => item.shop.id === only));
+
+  const open = (promotion: Promotion) => {
+    addRecentSearch(typed);
+    router.push({ pathname: '/promo/[id]', params: { id: promotion.id } });
+  };
+
+  const options: ChipOption<SearchFilter>[] = [
+    { value: 'all', label: t('filterAll') },
+    { value: 'shops', label: t('tabShops') },
+    { value: 'sales', label: t('filterSales') },
+    { value: 'codes', label: t('filterCodes') },
+  ];
+
+  return (
+    <Screen>
+      <View style={{ paddingTop: insets.top + 12, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <IconButton icon="back" label={t('back')} onPress={() => router.back()} />
+        <View
+          style={{
+            flex: 1,
+            minWidth: 0,
+            height: 50,
+            borderRadius: 25,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 10,
+            paddingLeft: 16,
+            paddingRight: 9,
+            backgroundColor: colors.control,
+            boxShadow: focused
+              ? `0 0 0 2px ${brand.action}, 0 8px 20px rgba(224,5,122,0.18)`
+              : `0 6px 16px ${colors.shadow}`,
+          }}
+        >
+          <Icon name="search" size={19} color={focused ? brand.action : colors.secondary} strokeWidth={2.2} />
+          <TextInput
+            ref={input}
+            value={query}
+            onChangeText={setQuery}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            onSubmitEditing={() => addRecentSearch(typed)}
+            placeholder={t('searchPlaceholder')}
+            placeholderTextColor={colors.secondary}
+            accessibilityLabel={t('searchPlaceholder')}
+            autoFocus
+            autoCorrect={false}
+            autoCapitalize="none"
+            returnKeyType="search"
+            keyboardAppearance={dark ? 'dark' : 'light'}
+            selectionColor={brand.action}
+            style={[
+              { flex: 1, minWidth: 0, height: 50, fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
+              WEB_NO_OUTLINE,
+            ]}
+          />
+          {query.length > 0 && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('clearSearch')}
+              hitSlop={8}
+              onPress={() => {
+                tap();
+                setQuery('');
+                input.current?.focus();
+              }}
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: 16,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: colors.blush,
+              }}
+            >
+              <Icon name="close" size={14} color={colors.deepPink} strokeWidth={2.6} />
+            </Pressable>
+          )}
+        </View>
+      </View>
+
+      <View style={{ marginTop: 14, marginHorizontal: -4 }}>
+        <Chips options={options} selected={filter} onSelect={setFilter} />
+      </View>
+
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
+      >
+        {typed.length === 0 ? (
+          <Text size={15} lineHeight={22} color={colors.secondary} style={{ paddingHorizontal: 20, marginTop: 22 }}>
+            {t('searchHint')}
+          </Text>
+        ) : nothing ? (
+          <Text size={15} lineHeight={22} color={colors.secondary} style={{ paddingHorizontal: 20, marginTop: 22 }}>
+            {t('noResults', { query: typed })}
+          </Text>
+        ) : (
+          <>
+            {results.shops.length > 0 && (
+              <>
+                <SectionHeader title={t('tabShops')} />
+                <View
+                  style={{
+                    marginHorizontal: 16,
+                    paddingVertical: 4,
+                    paddingHorizontal: 16,
+                    borderRadius: 28,
+                    backgroundColor: colors.card,
+                    boxShadow: `0 10px 24px ${colors.shadow}`,
+                  }}
+                >
+                  {results.shops.map((shop, index) => (
+                    <ShopRow
+                      key={shop.id}
+                      shop={shop}
+                      promotions={feed.promotions}
+                      now={now}
+                      following={followed.includes(shop.id)}
+                      onToggle={() => {
+                        addRecentSearch(typed);
+                        toggleFollow(shop.id);
+                      }}
+                      last={index === results.shops.length - 1}
+                      onOpen={() => {
+                        addRecentSearch(typed);
+                        router.push({ pathname: '/shop/[id]', params: { id: shop.id } });
+                      }}
+                    />
+                  ))}
+                </View>
+              </>
+            )}
+            {live.length > 0 && (
+              <>
+                <SectionHeader title={t('liveNow')} />
+                <View style={{ paddingHorizontal: 16, gap: 8 }}>
+                  {live.map((item) => (
+                    <ResultRow
+                      key={item.promotion.id}
+                      {...item}
+                      now={now}
+                      upcoming={false}
+                      nameShop={nameShop}
+                      onOpen={() => open(item.promotion)}
+                    />
+                  ))}
+                </View>
+              </>
+            )}
+            {upcoming.length > 0 && (
+              <>
+                <SectionHeader title={t('comingUp')} />
+                <View style={{ paddingHorizontal: 16, gap: 8 }}>
+                  {upcoming.map((item) => (
+                    <ResultRow
+                      key={item.promotion.id}
+                      {...item}
+                      now={now}
+                      upcoming
+                      nameShop={nameShop}
+                      onOpen={() => open(item.promotion)}
+                    />
+                  ))}
+                </View>
+              </>
+            )}
+          </>
+        )}
+
+        {recent.length > 0 && (
+          <View style={{ marginTop: 30 }}>
+            <View
+              style={{
+                paddingHorizontal: 20,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
+              <Text accessibilityRole="header" weight="extrabold" size={12} tracking={1.2} uppercase color={colors.deepPink}>
+                {t('recentSearches')}
+              </Text>
+              <Pressable accessibilityRole="button" hitSlop={10} onPress={clearRecentSearches}>
+                <Text weight="bold" size={13} color={colors.deepPink}>
+                  {t('clear')}
+                </Text>
+              </Pressable>
+            </View>
+            <View style={{ paddingHorizontal: 16, marginTop: 10, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {recent.map((entry) => (
+                <Pressable
+                  key={entry}
+                  accessibilityRole="button"
+                  accessibilityLabel={entry}
+                  onPress={() => {
+                    tap();
+                    setQuery(entry);
+                  }}
+                  style={{
+                    height: 38,
+                    paddingLeft: 12,
+                    paddingRight: 14,
+                    borderRadius: 19,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 6,
+                    backgroundColor: dark ? colors.control : 'rgba(255,255,255,0.7)',
+                  }}
+                >
+                  <Icon name="clock" size={14} color={colors.secondary} strokeWidth={2.1} />
+                  <Text weight="bold" size={14} numberOfLines={1}>
+                    {entry}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        )}
+
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => {
+            const subject = encodeURIComponent(t('suggestShopSubject'));
+            Linking.openURL(`mailto:${CONTACT}?subject=${subject}`).catch(() => undefined);
+          }}
+          style={{
+            marginTop: 26,
+            height: 44,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 7,
+          }}
+        >
+          <Icon name="plus" size={16} color={colors.deepPink} strokeWidth={2.4} />
+          <Text weight="bold" size={14}>
+            {t('suggestShop')}
+          </Text>
+        </Pressable>
+      </ScrollView>
+    </Screen>
+  );
+}

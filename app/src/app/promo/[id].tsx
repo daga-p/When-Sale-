@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Linking, Platform, Pressable, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { countdown, formatMoney, msLeft, type Promotion, type Shop } from '@whensale/core';
+import { countdown, formatMoney, msLeft, snapshotOf, type Promotion, type Shop } from '@whensale/core';
 import { Orb } from '@/components/ComingSoon';
 import { IconButton, PrimaryButton, ShopAvatar, tap } from '@/components/Controls';
 import { Icon } from '@/components/Icon';
@@ -248,19 +248,26 @@ function Found({ promotion, shop }: { promotion: Promotion; shop: Shop }) {
                 iconColor={brand.action}
                 iconFill={saved ? brand.hotPink : 'none'}
                 accessibilityState={{ selected: saved }}
-                onPress={() => toggleSaved(promotion.id)}
+                onPress={() => toggleSaved(snapshotOf(promotion, shop.name, now))}
               />
               <IconButton icon="share" label={t('share')} tone="glass" onPress={share} />
             </View>
           </View>
 
           <View style={{ paddingHorizontal: 24, marginTop: 18 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={shop.name}
+              hitSlop={8}
+              onPress={() => router.push({ pathname: '/shop/[id]', params: { id: shop.id } })}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 9, alignSelf: 'flex-start' }}
+            >
               <ShopAvatar id={shop.id} name={shop.name} size={34} tone="white" />
               <Text weight="extrabold" size={16} color={brand.white}>
                 {shop.name}
               </Text>
-            </View>
+              <Icon name="chevronRight" size={15} color={brand.white} strokeWidth={2.6} />
+            </Pressable>
             {prefix && (
               <Text weight="bold" size={16} color={brand.white} style={{ marginTop: 12, marginBottom: -6 }}>
                 {prefix}

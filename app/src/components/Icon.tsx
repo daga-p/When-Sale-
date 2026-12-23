@@ -29,6 +29,13 @@ const ICONS = {
       <Path d="M9 8.5V7.5a3 3 0 016 0v1" />
     </>
   ),
+  sliders: (
+    <>
+      <Path d="M4 7h9M19 7h1M4 17h3M13 17h7" />
+      <Circle cx="16" cy="7" r="2.6" />
+      <Circle cx="10" cy="17" r="2.6" />
+    </>
+  ),
   heart: <Path d="M12 19.5s-7-4.3-7-9.6a3.9 3.9 0 017-2.4 3.9 3.9 0 017 2.4c0 5.3-7 9.6-7 9.6z" />,
   back: <Path d="M15 5l-7 7 7 7" />,
   chevronRight: <Path d="M9 5l7 7-7 7" />,
@@ -107,6 +114,22 @@ const ICONS = {
       <Path d="M12 9.500V20" />
     </>
   ),
+  globe: (
+    <>
+      <Circle cx="12" cy="12" r="9" />
+      <Path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9s1.3-6.4 3.800-9z" />
+    </>
+  ),
+  speech: <Path d="M4 5h16v11H10l-5 4v-4H4z" />,
+  grid: (
+    <>
+      <Rect x="4" y="4" width="7" height="7" rx="2" />
+      <Rect x="13" y="4" width="7" height="7" rx="2" />
+      <Rect x="4" y="13" width="7" height="7" rx="2" />
+      <Rect x="13" y="13" width="7" height="7" rx="2" />
+    </>
+  ),
+  bolt: <Path d="M13 3.500L5.500 13.500H11l-1 7 7.500-10H12l1-7z" />,
   accessories: (
     <>
       <Path d="M4.500 9.500h15L18 20H6L4.500 9.500z" />

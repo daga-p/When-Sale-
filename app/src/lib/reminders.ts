@@ -13,6 +13,14 @@ export async function askForAlerts(): Promise<boolean> {
   return answer.granted;
 }
 
+/** Whether the phone lets the app send alerts. "unknown" until it has been asked, and in a browser. */
+export async function alertsPermission(): Promise<'granted' | 'denied' | 'unknown'> {
+  if (Platform.OS === 'web') return 'unknown';
+  const current = await Notifications.getPermissionsAsync();
+  if (current.granted) return 'granted';
+  return current.canAskAgain ? 'unknown' : 'denied';
+}
+
 /**
  * Schedules a reminder on the phone itself, so it works without a server.
  * Returns the notification's id, or null when it could not be scheduled.

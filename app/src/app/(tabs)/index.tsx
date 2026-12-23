@@ -195,12 +195,12 @@ export default function TodayScreen() {
             <IconButton
               icon="search"
               label={t('search')}
-              onPress={() => router.push({ pathname: '/soon', params: { what: 'search' } })}
+              onPress={() => router.push('/search')}
             />
             <IconButton
               icon="bell"
               label={t('alerts')}
-              onPress={() => router.push({ pathname: '/soon', params: { what: 'alerts' } })}
+              onPress={() => router.push('/soon')}
             />
           </View>
         </View>
