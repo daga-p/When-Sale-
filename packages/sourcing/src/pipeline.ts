@@ -53,6 +53,13 @@ export interface RunOptions {
   userAgent?: string;
   /** Check every shop now, whatever the schedule says. */
   force?: boolean;
+  /**
+   * The most shops to check in this pass. The others that are due stay due and
+   * are counted in the report's `shopsLeft`, for a pass that follows at once.
+   */
+  maxShops?: number;
+  /** Asked before each shop and each email. A true answer leaves the rest for a later pass. */
+  shouldStop?: () => boolean;
   /** Told today's spending each time it grows, so it can be written down before the run ends. */
   onSpend?: (budget: DailyBudget) => void;
   log?: Logger;
@@ -246,6 +253,7 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
   const today = localDate(now, info.timeZone);
   const budgetCap = options.dailyBudgetUsd ?? 10;
   const websiteMinutes = options.websiteEveryMinutes ?? WEBSITE_MINUTES;
+  const maxShops = options.maxShops ?? Infinity;
   const robots = new RobotsCache(fetcher, options.userAgent ?? DEFAULT_USER_AGENT);
   const shopById = new Map(shops.map((shop) => [shop.id, shop]));
 
@@ -253,6 +261,7 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
     country,
     startedAt: nowIso,
     shopsChecked: 0,
+    shopsLeft: 0,
     pagesFetched: 0,
     pagesUnchanged: 0,
     pagesBlockedByRobots: 0,
@@ -388,6 +397,10 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
   for (const shop of shops) {
     if (readerDown) break;
     if (!options.force && !isDue(state, shop.id, 'website', websiteMinutes, now)) continue;
+    if (report.shopsChecked >= maxShops || options.shouldStop?.()) {
+      report.shopsLeft += 1;
+      continue;
+    }
     report.shopsChecked += 1;
 
     // A user-report recheck forgets what the pages looked like, which forces a fresh read.
@@ -496,7 +509,7 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
   }
 
   // 3. Newsletters: the shops' own emails, for what their websites do not show a crawler.
-  if (options.mailbox && extractor && !readerDown) {
+  if (options.mailbox && extractor && !readerDown && !options.shouldStop?.()) {
     const dealtWith = (state.emails ??= {});
     const since = new Date(now.getTime() - NEWSLETTER_DAYS * DAY_MS);
     for (const [id, receivedAt] of Object.entries(dealtWith)) {
@@ -517,7 +530,7 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
     // them is logged or kept: no sender, no subject, and only a hash of the id.
     const unread: Record<string, number> = {};
     for (const email of inbox) {
-      if (readerDown) break;
+      if (readerDown || options.shouldStop?.()) break;
       const mark = sha256(email.id).slice(0, 16);
       if (dealtWith[mark]) continue;
       const signedUpFor = countryOfRecipients(email.to);

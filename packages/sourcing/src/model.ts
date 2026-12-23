@@ -124,6 +124,8 @@ export interface RunReport {
   country: CountryCode;
   startedAt: string;
   shopsChecked: number;
+  /** Shops that were due but left for a later pass: the pass was full, or it was asked to stop. */
+  shopsLeft: number;
   pagesFetched: number;
   pagesUnchanged: number;
   pagesBlockedByRobots: number;
