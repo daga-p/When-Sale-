@@ -41,6 +41,7 @@ export function countryOfRecipients(recipients: string[]): CountryCode | null {
  */
 export const KNOWN_SENDERS: Record<string, string[]> = {
   mango: ['email.mango'],
+  sephora: ['sephora-info.com'],
 };
 
 /** The shop an email comes from, going by the sender's domain. */
