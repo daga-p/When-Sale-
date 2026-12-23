@@ -8,7 +8,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "source": "tsx src/cli.ts"
+    "source": "tsx src/cli.ts",
+    "start": "tsx src/serve.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.24.0",
@@ -16,11 +17,11 @@
     "imapflow": "^2.15.1",
     "mailauth": "^8.2.3",
     "postal-mime": "^4.3.0",
+    "tsx": "^4.0.0",
     "zod": "^4.0.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
-    "tsx": "^4.0.0",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
   }

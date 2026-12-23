@@ -1,0 +1,132 @@
+import { COUNTRIES, shopsForCountry, type CountryCode } from '@whensale/core';
+import { ClaudeExtractor, READER_MODEL, REFEREE_MODEL } from './extract/claude';
+import { HttpFetcher } from './http';
+import { FolderMailbox } from './mail/folder';
+import { ImapMailbox } from './mail/imap';
+import type { DailyBudget, RunReport } from './model';
+import type { Mailbox } from './ports';
+import { runCountry } from './pipeline';
+import { FileStore } from './store/file';
+
+type Environment = Record<string, string | undefined>;
+
+export interface EngineOptions {
+  /** Where feeds and state are kept. */
+  dataDir: string;
+  /** Without the AI reading only partner feeds and the sale calendar are processed. */
+  useAi: boolean;
+  /** The settings, as environment variables. See the README for the list. */
+  env: Environment;
+  log?: (line: string) => void;
+}
+
+export interface OnceOptions {
+  countries?: readonly CountryCode[];
+  /** Only this many shops per country, most popular first. */
+  shopLimit?: number;
+  /** Check every shop now, whatever the schedule says. */
+  force?: boolean;
+  /** Asked between countries. A true answer ends the run early. */
+  shouldStop?: () => boolean;
+}
+
+export type CountryOutcome =
+  | { country: CountryCode; ok: true; report: RunReport; feedPath: string }
+  | { country: CountryCode; ok: false; error: Error };
+
+export interface Engine {
+  store: FileStore;
+  /** One pass over the countries, one after the other. A country that fails does not stop the others. */
+  runOnce(options?: OnceOptions): Promise<CountryOutcome[]>;
+}
+
+/** The newsletter inbox: an IMAP account, or a folder of saved .eml files. Neither is required. */
+function newsletterInbox(env: Environment): Mailbox | undefined {
+  const { WHENSALE_IMAP_HOST: host, WHENSALE_IMAP_USER: user, WHENSALE_IMAP_PASSWORD: password } = env;
+  if (host && user && password) {
+    return new ImapMailbox({
+      host,
+      user,
+      password,
+      port: env.WHENSALE_IMAP_PORT ? Number(env.WHENSALE_IMAP_PORT) : undefined,
+      folder: env.WHENSALE_IMAP_FOLDER || undefined,
+    });
+  }
+  return env.WHENSALE_EMAIL_DIR ? new FolderMailbox(env.WHENSALE_EMAIL_DIR) : undefined;
+}
+
+/** A number from a setting. An empty or unreadable value counts as not set. */
+function numberSetting(value: string | undefined, fallback: number): number {
+  const parsed = value === undefined || value.trim() === '' ? Number.NaN : Number(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+}
+
+/**
+ * The engine as the command line and the server both run it: the same sources,
+ * the same models and one daily budget, all taken from the settings.
+ */
+export function createEngine(options: EngineOptions): Engine {
+  const { env, useAi } = options;
+  const log = options.log ?? (() => {});
+  const store = new FileStore(options.dataDir);
+  const fetcher = new HttpFetcher();
+  const readerModel = env.WHENSALE_EXTRACT_MODEL || READER_MODEL;
+  const refereeModel = env.WHENSALE_REFEREE_MODEL || REFEREE_MODEL;
+  const extractor = useAi ? new ClaudeExtractor({ model: readerModel }) : undefined;
+  // A referee that is the same model as the reader would add cost and no second opinion.
+  const referee =
+    useAi && refereeModel !== 'none' && refereeModel !== readerModel
+      ? new ClaudeExtractor({ model: refereeModel })
+      : undefined;
+  const mailbox = useAi ? newsletterInbox(env) : undefined;
+  const awin =
+    env.AWIN_PUBLISHER_ID && env.AWIN_ACCESS_TOKEN
+      ? { publisherId: env.AWIN_PUBLISHER_ID, accessToken: env.AWIN_ACCESS_TOKEN }
+      : undefined;
+  const checkHours = numberSetting(env.WHENSALE_CHECK_HOURS, 12);
+  const dailyBudgetUsd = numberSetting(env.WHENSALE_DAILY_BUDGET_USD, 10);
+
+  // Spending is written down as it happens, one write after the other, so a run
+  // that is cut short cannot make the daily cap forget what was already spent.
+  let writing: Promise<void> = Promise.resolve();
+  const noteSpending = (budget: DailyBudget) => {
+    writing = writing.then(() => store.saveBudget(budget)).catch(() => undefined);
+  };
+
+  return {
+    store,
+    async runOnce(once = {}) {
+      const outcomes: CountryOutcome[] = [];
+      for (const country of once.countries ?? COUNTRIES) {
+        if (once.shouldStop?.()) break;
+        try {
+          const result = await runCountry({
+            country,
+            now: new Date(),
+            shops: shopsForCountry(country).slice(0, once.shopLimit ?? Infinity),
+            state: await store.load(country),
+            fetcher,
+            extractor,
+            referee,
+            awin,
+            mailbox,
+            dailyBudgetUsd,
+            budget: await writing.then(() => store.loadBudget()),
+            websiteEveryMinutes: checkHours * 60,
+            force: once.force,
+            onSpend: noteSpending,
+            log: (message) => log(`[${country}] ${message}`),
+          });
+          await store.save(result.state);
+          noteSpending(result.budget);
+          await writing;
+          await store.publish(result.feed);
+          outcomes.push({ country, ok: true, report: result.report, feedPath: store.feedPath(country) });
+        } catch (error) {
+          outcomes.push({ country, ok: false, error: error instanceof Error ? error : new Error(String(error)) });
+        }
+      }
+      return outcomes;
+    },
+  };
+}
