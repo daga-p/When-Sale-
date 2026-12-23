@@ -1,8 +1,8 @@
-import type Anthropic from '@anthropic-ai/sdk';
+import Anthropic from '@anthropic-ai/sdk';
 import { shopsForCountry } from '@whensale/core';
 import { describe, expect, it, vi } from 'vitest';
 import { extracted } from '../testing';
-import { ClaudeExtractor, ExtractionFailed } from './claude';
+import { ClaudeExtractor, ExtractionFailed, ReaderUnavailable } from './claude';
 
 const shop = shopsForCountry('ES').find((each) => each.id === 'sephora-es')!;
 const request = { shop, url: 'https://sephora.es', text: '20% off everything', today: '2026-12-22', pass: 'first' as const };
@@ -77,5 +77,36 @@ describe('ClaudeExtractor', () => {
     const failure = await new ClaudeExtractor({ client }).extract(request).catch((error) => error);
     expect(failure).toBeInstanceOf(ExtractionFailed);
     expect(failure.costUsd).toBeCloseTo(0.1);
+  });
+
+  it('says that the reader cannot be used at all when the key or the account is the problem', async () => {
+    const refused = (status: number, message: string) => {
+      const error = Anthropic.APIError.generate(status, { type: 'error', error: { type: 'x', message } }, message, new Headers());
+      const parse = vi.fn().mockRejectedValue(error);
+      return new ClaudeExtractor({ client: { beta: { messages: { parse } } } as unknown as Anthropic }).extract(request);
+    };
+
+    for (const [status, message] of [
+      [401, 'invalid x-api-key'],
+      [402, 'payment required'],
+      [403, 'forbidden'],
+      [404, 'model: claude-nothing'],
+      [400, 'Your credit balance is too low to access the Anthropic API.'],
+    ] as const) {
+      const failure = await refused(status, message).catch((error: unknown) => error);
+      expect(failure, String(status)).toBeInstanceOf(ReaderUnavailable);
+      expect((failure as Error).message).toContain('claude-haiku-5-5 cannot be used');
+    }
+
+    // A fault of one request, or of the moment, is not the reader being unusable.
+    for (const [status, message] of [
+      [400, 'prompt is too long'],
+      [429, 'rate limited'],
+      [529, 'overloaded'],
+    ] as const) {
+      const failure = await refused(status, message).catch((error: unknown) => error);
+      expect(failure, String(status)).not.toBeInstanceOf(ReaderUnavailable);
+      expect(failure, String(status)).toBeInstanceOf(Error);
+    }
   });
 });

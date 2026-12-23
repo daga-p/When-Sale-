@@ -71,8 +71,25 @@ export class ClaudeExtractor implements Extractor {
   }
 
   async extract(request: ExtractionRequest): Promise<ExtractionResult> {
+    const response = await this.ask(request).catch((error: unknown) => {
+      const why = unusable(error);
+      throw why ? new ReaderUnavailable(`${this.model} cannot be used: ${why}`) : error;
+    });
+
+    const usage = response.usage;
+    const inputTokens =
+      usage.input_tokens + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0);
+    const costUsd = (inputTokens * this.price.input + usage.output_tokens * this.price.output) / 1_000_000;
+
+    if (response.stop_reason !== 'end_turn' || !response.parsed_output) {
+      throw new ExtractionFailed(`No usable reading (${response.stop_reason ?? 'no stop reason'})`, costUsd);
+    }
+    return { promotions: response.parsed_output.promotions, costUsd };
+  }
+
+  private async ask(request: ExtractionRequest) {
     const info = COUNTRY_INFO[request.shop.country];
-    const response = await this.client.beta.messages.parse({
+    return this.client.beta.messages.parse({
       model: this.model,
       max_tokens: 16000,
       // Lets Anthropic retry a declined page on another model. Claude Haiku 5.5 has no such fallback.
@@ -100,16 +117,38 @@ export class ClaudeExtractor implements Extractor {
         },
       ],
     });
+  }
+}
 
-    const usage = response.usage;
-    const inputTokens =
-      usage.input_tokens + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0);
-    const costUsd = (inputTokens * this.price.input + usage.output_tokens * this.price.output) / 1_000_000;
+/**
+ * Says why an error means that no page can be read at all, or null when the
+ * error is about this one request. The words never include the key.
+ */
+function unusable(error: unknown): string | null {
+  if (error instanceof Anthropic.APIError) {
+    if (error.status === 401) return 'the API key was refused (401)';
+    if (error.status === 402) return 'the account cannot pay for it (402)';
+    if (error.status === 403) return 'the API key is not allowed to (403)';
+    if (error.status === 404) return 'the model was not found (404)';
+    if (error.status === 400 && /credit balance/i.test(error.message)) return 'the account is out of credit';
+    return null;
+  }
+  // The SDK raises this before any request when it finds no key to send.
+  if (error instanceof Anthropic.AnthropicError && /api[_ ]?key|authentication|credentials/i.test(error.message)) {
+    return 'no API key is set';
+  }
+  return null;
+}
 
-    if (response.stop_reason !== 'end_turn' || !response.parsed_output) {
-      throw new ExtractionFailed(`No usable reading (${response.stop_reason ?? 'no stop reason'})`, costUsd);
-    }
-    return { promotions: response.parsed_output.promotions, costUsd };
+/**
+ * Raised when a reader cannot be used at all: a missing, wrong or revoked key,
+ * an account that cannot pay, or a model it may not call. Nothing was read and
+ * nothing was spent, and asking again within the same run would end the same way.
+ */
+export class ReaderUnavailable extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ReaderUnavailable';
   }
 }
 

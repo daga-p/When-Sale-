@@ -5,14 +5,22 @@ import { shopsForCountry, type CountryCode, type CountryFeed } from '@whensale/c
 import { useSettings } from '@/state/store';
 import { sampleFeed } from './sample';
 
-/** Where the sourcing engine publishes: one document per country at {base}/feed/{cc}.json. */
-const BASE_URL = process.env.EXPO_PUBLIC_FEED_BASE_URL?.replace(/\/+$/, '') ?? '';
+/** The server that runs the sourcing engine and publishes its feeds. */
+const LIVE_FEED_URL = 'https://whensalesourcing-production.up.railway.app';
 
 /**
- * The made-up sample feed is for development and screenshots only. A release
- * build without a feed address shows empty states, never invented promotions.
+ * Where the feeds are read from: one document per country at {base}/feed/{cc}.json.
+ * EXPO_PUBLIC_FEED_BASE_URL points the app at another server, such as one on
+ * your own computer.
  */
-const USE_SAMPLE = process.env.EXPO_PUBLIC_SAMPLE_FEED === '1' || (__DEV__ && !BASE_URL);
+const BASE_URL = (process.env.EXPO_PUBLIC_FEED_BASE_URL || LIVE_FEED_URL).replace(/\/+$/, '');
+
+/**
+ * The made-up sample feed is for screenshots and for working on a screen that
+ * needs something on it. It is only ever shown when asked for by name, so no
+ * build can show invented promotions by accident.
+ */
+const USE_SAMPLE = process.env.EXPO_PUBLIC_SAMPLE_FEED === '1';
 
 const STALE_AFTER_MS = 10 * 60_000;
 const TIMEOUT_MS = 15_000;
@@ -106,7 +114,7 @@ const useFeedStore = create<FeedStore>()((set, get) => ({
     try {
       if (USE_SAMPLE) {
         put(sampleFeed(country), 'sample');
-      } else if (BASE_URL) {
+      } else {
         // Show the last feed straight away, then replace it with the fresh one.
         if (!current) {
           const cached = await readCache(country);
