@@ -16,7 +16,6 @@ export const DIRECTORY_SEED: Record<CountryCode, Record<Category, string[]>> = {
       'Mango|shop.mango.com/es',
       'El Corte Inglés|elcorteingles.es',
       'Pull&Bear|pullandbear.com/es',
-      'Shein|es.shein.com',
       'Bershka|bershka.com/es',
       'Lefties|lefties.com/es',
       'Stradivarius|stradivarius.com/es',
@@ -70,7 +69,6 @@ export const DIRECTORY_SEED: Record<CountryCode, Record<Category, string[]>> = {
   FR: {
     fashion: [
       'Zalando|zalando.fr',
-      'Shein|fr.shein.com',
       'H&M|www2.hm.com/fr_fr',
       'ASOS|asos.com/fr',
       'Kiabi|kiabi.com',
@@ -134,7 +132,6 @@ export const DIRECTORY_SEED: Record<CountryCode, Record<Category, string[]>> = {
   IT: {
     fashion: [
       'Zalando|zalando.it',
-      'Shein|it.shein.com',
       'H&M|www2.hm.com/it_it',
       'Zara|zara.com/it',
       'ASOS|asos.com/it',
@@ -197,7 +194,6 @@ export const DIRECTORY_SEED: Record<CountryCode, Record<Category, string[]>> = {
       'Marks & Spencer|marksandspencer.com',
       'ASOS|asos.com',
       'Very|very.co.uk',
-      'Shein|shein.co.uk',
       'Debenhams|debenhams.com',
       'H&M|www2.hm.com/en_gb',
       'TK Maxx|tkmaxx.com/uk/en',
@@ -263,7 +259,6 @@ export const DIRECTORY_SEED: Record<CountryCode, Record<Category, string[]>> = {
     fashion: [
       'Macy’s|macys.com',
       'Nordstrom|nordstrom.com',
-      'Shein|us.shein.com',
       'Gap|gap.com',
       'Old Navy|oldnavy.gap.com',
       'JCPenney|jcpenney.com',
