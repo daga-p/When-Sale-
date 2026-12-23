@@ -103,7 +103,7 @@ interface CountrySheetProps {
   onClose: () => void;
 }
 
-function CountrySheet({ visible, selected, onSelect, onClose }: CountrySheetProps) {
+export function CountrySheet({ visible, selected, onSelect, onClose }: CountrySheetProps) {
   const { colors } = useTheme();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>

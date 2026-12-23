@@ -40,6 +40,30 @@ export function weekdayDayMonth(day: string): string {
   return format(new Date(`${day}T12:00:00`), { weekday: 'short', day: 'numeric', month: 'long' });
 }
 
+/** "Thursday 7 January" */
+export function fullDate(day: string): string {
+  return capitalised(format(new Date(`${day}T12:00:00`), { weekday: 'long', day: 'numeric', month: 'long' }));
+}
+
+/** "January 2027" */
+export function monthTitle(year: number, month: number): string {
+  return capitalised(format(new Date(year, month - 1, 15, 12), { month: 'long', year: 'numeric' }));
+}
+
+/** One letter per weekday, starting from Sunday (0) or Monday (1): "M T W T F S S". */
+export function weekdayInitials(firstWeekday: 0 | 1): string[] {
+  const narrow = new Intl.DateTimeFormat(localeTag, { weekday: 'narrow' });
+  // 4 January 2026 is a Sunday.
+  return Array.from({ length: 7 }, (_, index) =>
+    narrow.format(new Date(2026, 0, 4 + firstWeekday + index, 12)).toUpperCase(),
+  );
+}
+
+/** Spanish, French and Italian write days and months in lower case, which looks wrong in a heading. */
+function capitalised(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 function startOfDay(date: Date): number {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 }
