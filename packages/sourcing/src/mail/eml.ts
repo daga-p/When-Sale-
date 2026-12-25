@@ -18,27 +18,44 @@ export async function signedBySender(
   raw: string | Uint8Array,
   fromDomain: string,
   resolver?: DnsResolver,
+  arrivedAt?: Date,
 ): Promise<boolean> {
-  return (await proofOfSender(raw, fromDomain, resolver)) === true;
+  return (await proofOfSender(raw, fromDomain, resolver, arrivedAt)) === true;
 }
+
+/** What the DKIM library says about a signature that does not hold. Fixed words of its own, nothing from the email. */
+const KNOWN_FAULTS = new Set([
+  'expired',
+  'invalid expiration',
+  'body hash did not verify',
+  'bad signature',
+  'no key',
+  'weak algorithm',
+  'signature syntax error',
+]);
 
 /**
  * The same check, with the reason when it fails. The reason names at most the
  * domains that signed the email, and nothing else from it, so it can be logged.
  * It matters for telling a shop that signs with another company's domain from
  * a forgery, and a DNS hiccup from both.
+ *
+ * Some shops sign their emails for a few days only. So a signature is judged
+ * as of the moment the email arrived, which our own mail server noted, and an
+ * email of the day before yesterday is not turned away for its age.
  */
 export async function proofOfSender(
   raw: string | Uint8Array,
   fromDomain: string,
   resolver?: DnsResolver,
+  arrivedAt?: Date,
 ): Promise<true | Unproven> {
   if (!fromDomain) return { why: 'it names no sender', retry: false };
   const senders = registrableDomain(fromDomain);
   let results: Awaited<ReturnType<typeof dkimVerify>>['results'];
   try {
     const message = typeof raw === 'string' ? raw : Buffer.from(raw);
-    ({ results } = await dkimVerify(message, resolver ? { resolver } : {}));
+    ({ results } = await dkimVerify(message, { ...(resolver ? { resolver } : {}), ...(arrivedAt ? { curTime: arrivedAt } : {}) }));
   } catch {
     return { why: 'its signature could not be checked', retry: true };
   }
@@ -51,7 +68,11 @@ export async function proofOfSender(
   if (bySender.some((result) => result.status?.result === 'temperror')) {
     return { why: 'the key for its signature could not be fetched', retry: true };
   }
-  if (bySender.length > 0) return { why: 'the signature of the sender’s domain does not hold', retry: false };
+  if (bySender.length > 0) {
+    const faults = [...new Set(bySender.map((result) => result.status?.comment).filter((fault) => fault && KNOWN_FAULTS.has(fault)))];
+    const detail = faults.length > 0 ? ` (${faults.join(', ')})` : '';
+    return { why: `the signature of the sender’s domain does not hold${detail}`, retry: false };
+  }
   const others = [
     ...new Set(
       signed.filter((result) => result.status?.result === 'pass').map((result) => registrableDomain(result.signingDomain!)),
@@ -85,7 +106,7 @@ export async function parseEmail(
   // The sender writes the Date header, so it cannot make an email look newer than its arrival.
   const sent = parsed.date ? Date.parse(parsed.date) : Number.NaN;
   const receivedAt = Number.isNaN(sent) ? arrivedAt : new Date(Math.min(sent, arrivedAt.getTime()));
-  const proof = await proofOfSender(raw, from.slice(from.lastIndexOf('@') + 1), options.resolver);
+  const proof = await proofOfSender(raw, from.slice(from.lastIndexOf('@') + 1), options.resolver, arrivedAt);
   return {
     id: parsed.messageId?.trim() || sha256(typeof raw === 'string' ? raw : Buffer.from(raw).toString('latin1')),
     from,
