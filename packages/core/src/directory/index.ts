@@ -55,7 +55,7 @@ export function allShops(): Shop[] {
 }
 
 export function shopCountByCategory(country: CountryCode): Record<Category, number> {
-  const counts = { fashion: 0, beauty: 0, jewellery: 0, accessories: 0 };
+  const counts = { fashion: 0, beauty: 0, jewellery: 0, accessories: 0, home: 0 };
   for (const shop of shopsForCountry(country)) {
     for (const category of shop.categories) counts[category] += 1;
   }

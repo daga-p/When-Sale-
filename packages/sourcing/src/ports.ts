@@ -47,7 +47,7 @@ export interface ExtractedPromotion {
   membersOnly: boolean;
   appOnly: boolean;
   alsoInStore: boolean;
-  categories: ('fashion' | 'beauty' | 'jewellery' | 'accessories')[];
+  categories: ('fashion' | 'beauty' | 'jewellery' | 'accessories' | 'home')[];
   /** The exact words on the page that state the offer. */
   evidence: string;
 }

@@ -25,10 +25,12 @@ export const es: Strings = {
   category_beauty: 'Belleza',
   category_jewellery: 'Joyería',
   category_accessories: 'Accesorios',
+  category_home: 'Hogar',
   categoryLong_fashion: 'Ropa\ny moda',
   categoryLong_beauty: 'Belleza',
   categoryLong_jewellery: 'Joyería',
   categoryLong_accessories: 'Accesorios',
+  categoryLong_home: 'Hogar\ny decoración',
 
   shopsTitle: 'Sigue tus\ntiendas favoritas',
   searchShops_one: 'Buscar en {count} tienda',
