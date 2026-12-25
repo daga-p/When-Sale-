@@ -120,6 +120,13 @@ export function sampleFeed(country: CountryCode, now = new Date()): CountryFeed 
     endsAt: at(2 * DAY),
     conditions: { membersOnly: true },
   });
+  add(pick('zara-home', 'home'), {
+    type: 'sale',
+    title: 'Bed linen and towels',
+    discount: { kind: 'percent', value: 30, upTo: true, extra: false },
+    startsAt: at(-1 * DAY),
+    endsAt: at(5 * DAY),
+  });
 
   const year = now.getUTCMonth() === 0 && now.getUTCDate() < 7 ? now.getUTCFullYear() : now.getUTCFullYear() + 1;
   const events: CalendarEvent[] = [

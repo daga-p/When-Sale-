@@ -24,10 +24,12 @@ export const en = {
   category_beauty: 'Beauty',
   category_jewellery: 'Jewellery',
   category_accessories: 'Accessories',
+  category_home: 'Home',
   categoryLong_fashion: 'Clothing\nand fashion',
   categoryLong_beauty: 'Beauty',
   categoryLong_jewellery: 'Jewellery',
   categoryLong_accessories: 'Accessories',
+  categoryLong_home: 'Home\nand living',
 
   shopsTitle: 'Follow your\nfavourite shops',
   searchShops_one: 'Search {count} shop',

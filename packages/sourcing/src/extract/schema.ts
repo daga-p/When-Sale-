@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const category = z.enum(['fashion', 'beauty', 'jewellery', 'accessories']);
+const category = z.enum(['fashion', 'beauty', 'jewellery', 'accessories', 'home']);
 
 export const extractedPromotionSchema = z.object({
   title: z

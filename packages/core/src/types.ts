@@ -6,7 +6,7 @@
 export const COUNTRIES = ['ES', 'FR', 'IT', 'GB', 'US'] as const;
 export type CountryCode = (typeof COUNTRIES)[number];
 
-export const CATEGORIES = ['fashion', 'beauty', 'jewellery', 'accessories'] as const;
+export const CATEGORIES = ['fashion', 'beauty', 'jewellery', 'accessories', 'home'] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 export type Currency = 'EUR' | 'GBP' | 'USD';
