@@ -9,6 +9,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useSyncExternalStore } from 'react';
 import { countryForRegion, type CountryCode, type Language } from '@whensale/core';
 import { deviceLanguage, deviceRegion } from '@/i18n';
+import { useAlertsSync, useAlertTaps } from '@/lib/push';
 import { useSettings } from '@/state/store';
 import { AppThemeProvider, useTheme } from '@/theme';
 
@@ -37,7 +38,7 @@ function Screens() {
         <Stack.Screen name="shop/[id]" />
         <Stack.Screen name="search" options={{ animation: 'fade' }} />
         <Stack.Screen name="settings" />
-        <Stack.Screen name="soon" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="alerts" options={{ presentation: 'modal' }} />
       </Stack>
     </>
   );
@@ -54,6 +55,8 @@ export default function RootLayout() {
   const chosenLanguage = useSettings((state) => state.language);
   // A font that fails to load must not leave the app on its splash screen.
   const ready = settingsReady && (fontsLoaded || fontError !== null);
+  useAlertsSync(settingsReady);
+  useAlertTaps(ready);
 
   useEffect(() => {
     if (!settingsReady) return;

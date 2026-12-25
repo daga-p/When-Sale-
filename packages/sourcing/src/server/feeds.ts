@@ -5,6 +5,7 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
 import { COUNTRIES } from '@whensale/core';
+import { readRegistration, readToken, type DeviceBook } from '../alerts/devices';
 
 const compress = promisify(gzip);
 
@@ -23,6 +24,31 @@ export interface FeedServerOptions {
   status: () => ServerStatus;
   /** How long a phone or a cache may keep a feed before asking again, in seconds. */
   maxAgeSeconds?: number;
+  /** The phones that asked for alerts. Left out, the server takes no registrations. */
+  devices?: DeviceBook;
+  now?: () => Date;
+}
+
+/** The most a registration may weigh. A thousand followed shops fit several times over. */
+const MOST_BODY_BYTES = 64 * 1024;
+/** One address may register this often in ten minutes. The app does so a handful of times a day. */
+const MOST_WRITES = 40;
+const WRITES_WINDOW_MS = 10 * 60_000;
+
+/** Reads a small JSON body. Null when it is too large or not JSON. */
+async function readBody(request: IncomingMessage): Promise<unknown> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of request) {
+    size += (chunk as Buffer).byteLength;
+    if (size > MOST_BODY_BYTES) return null;
+    chunks.push(chunk as Buffer);
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown;
+  } catch {
+    return null;
+  }
 }
 
 interface Loaded {
@@ -38,6 +64,8 @@ const FEED_PATH = new RegExp(`^/feed/(${COUNTRIES.map((country) => country.toLow
 const COMMON_HEADERS = {
   'x-content-type-options': 'nosniff',
   // The feed is public and holds nothing personal, so any page may read it.
+  // Registrations are another matter: a page in a browser cannot send one,
+  // because the server never answers the question a browser asks first.
   'access-control-allow-origin': '*',
 };
 
@@ -59,7 +87,10 @@ function sendJson(response: ServerResponse, status: number, value: unknown, head
 /**
  * Serves what the engine published: `GET /feed/es.json` and so on, and
  * `GET /health`. It only ever reads the five feed files. Nothing can be
- * written, listed or reached outside them.
+ * listed or reached outside them.
+ *
+ * With a device book it also takes a phone's wish for alerts, `PUT /devices`,
+ * and its withdrawal, `DELETE /devices`. Nothing about a phone is ever given out.
  */
 export function createFeedServer(options: FeedServerOptions): Server {
   const maxAge = options.maxAgeSeconds ?? 300;
@@ -88,14 +119,72 @@ export function createFeedServer(options: FeedServerOptions): Server {
     return fresh;
   }
 
+  const writes = new Map<string, { count: number; since: number }>();
+  /** True when this address has written too often lately. */
+  function tooMany(request: IncomingMessage, at: number): boolean {
+    // Behind a host's proxy the caller is the first address of the forwarding header.
+    const forwarded = String(request.headers['x-forwarded-for'] ?? '').split(',')[0]!.trim();
+    const from = forwarded || request.socket.remoteAddress || 'unknown';
+    if (writes.size > 50_000) writes.clear();
+    const seen = writes.get(from);
+    if (!seen || at - seen.since > WRITES_WINDOW_MS) {
+      writes.set(from, { count: 1, since: at });
+      return false;
+    }
+    seen.count += 1;
+    return seen.count > MOST_WRITES;
+  }
+
+  async function handleDevices(request: IncomingMessage, response: ServerResponse, book: DeviceBook): Promise<void> {
+    if (request.method !== 'PUT' && request.method !== 'DELETE') {
+      sendJson(response, 405, { error: 'method_not_allowed' }, { allow: 'PUT, DELETE' });
+      return;
+    }
+    const now = options.now?.() ?? new Date();
+    if (tooMany(request, now.getTime())) {
+      sendJson(response, 429, { error: 'too_many_requests' }, { 'retry-after': 600 });
+      return;
+    }
+    if (Number(request.headers['content-length'] ?? 0) > MOST_BODY_BYTES) {
+      sendJson(response, 413, { error: 'too_large' }, { connection: 'close' });
+      return;
+    }
+    const body = await readBody(request);
+    if (request.method === 'DELETE') {
+      const token = readToken(body);
+      if (!token) {
+        sendJson(response, 400, { error: 'bad_request' });
+        return;
+      }
+      book.remove(token);
+    } else {
+      const registration = readRegistration(body);
+      if (!registration) {
+        sendJson(response, 400, { error: 'bad_request' });
+        return;
+      }
+      if (!book.register(registration, now)) {
+        sendJson(response, 503, { error: 'full' }, { 'retry-after': 86_400 });
+        return;
+      }
+    }
+    await book.save();
+    send(response, 204, { 'cache-control': 'no-store' });
+  }
+
   async function handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
+    // Only the path counts. A query string is ignored, and nothing is decoded.
+    const pathname = (request.url ?? '/').split('?')[0]!;
+    if (pathname === '/devices' && options.devices) {
+      await handleDevices(request, response, options.devices);
+      return;
+    }
+
     const head = request.method === 'HEAD';
     if (request.method !== 'GET' && !head) {
       sendJson(response, 405, { error: 'method_not_allowed' }, { allow: 'GET, HEAD' });
       return;
     }
-    // Only the path counts. A query string is ignored, and nothing is decoded.
-    const pathname = (request.url ?? '/').split('?')[0]!;
 
     if (pathname === '/health') {
       sendJson(response, 200, { ok: true, ...options.status() }, {}, head);
