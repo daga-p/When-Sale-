@@ -77,6 +77,9 @@ export const DIRECTORY_SEED: Record<CountryCode, Record<Category, string[]>> = {
       'JYSK|jysk.es',
       'Muy Mucho|muymucho.es',
       'La Redoute|laredoute.es',
+      'Conforama|conforama.es',
+      'Kenay Home|kenayhome.com',
+      'Banak Importa|banak.com',
     ],
   },
   FR: {
@@ -154,6 +157,8 @@ export const DIRECTORY_SEED: Record<CountryCode, Record<Category, string[]>> = {
       'Sklum|sklum.com/fr',
       'Kave Home|kavehome.com/fr/fr',
       'JYSK|jysk.fr',
+      'Camif|camif.fr',
+      'Nature & Découvertes|natureetdecouvertes.com',
     ],
   },
   IT: {
