@@ -61,10 +61,10 @@ export const fr: Strings = {
   alertEndingSoon: 'Bientôt terminé',
   alertEndingSoonHint: 'Un rappel 24 heures avant',
   alertNewCode: 'Nouveau code promo',
-  alertNewCodeHint: 'Issus des newsletters et des réseaux',
+  alertNewCodeHint: 'Issus des sites et des newsletters',
   turnOnAlerts: 'Activer les alertes',
   maybeLater: 'Plus tard',
-  sampleAlertTitle: 'Sephora vient de lancer −20%',
+  sampleAlertTitle: 'Nouvelle promo : −20% beauté',
   sampleAlertBody: 'Utilisez le code GLOW20 sur le maquillage et les soins. Jusqu’à dimanche.',
   now: 'maintenant',
 
