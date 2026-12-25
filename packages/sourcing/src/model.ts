@@ -129,6 +129,8 @@ export interface RunReport {
   pagesFetched: number;
   pagesUnchanged: number;
   pagesBlockedByRobots: number;
+  /** Emails of the last days that the inbox holds for this country, the ones dealt with in earlier runs included. */
+  emailsFound: number;
   /** Newsletter emails read by AI in this run. */
   emailsRead: number;
   /** Newsletter emails left unread: no shop matched, not confirmed as genuine, or meant for another country. */

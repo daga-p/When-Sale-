@@ -1,6 +1,6 @@
 import { dkimVerify } from 'mailauth/lib/dkim/verify';
 import PostalMime from 'postal-mime';
-import type { NewsletterEmail } from '../ports';
+import type { NewsletterEmail, Unproven } from '../ports';
 import { registrableDomain } from '../sources/newsletter';
 import { sha256 } from '../util';
 
@@ -19,20 +19,48 @@ export async function signedBySender(
   fromDomain: string,
   resolver?: DnsResolver,
 ): Promise<boolean> {
-  if (!fromDomain) return false;
+  return (await proofOfSender(raw, fromDomain, resolver)) === true;
+}
+
+/**
+ * The same check, with the reason when it fails. The reason names at most the
+ * domains that signed the email, and nothing else from it, so it can be logged.
+ * It matters for telling a shop that signs with another company's domain from
+ * a forgery, and a DNS hiccup from both.
+ */
+export async function proofOfSender(
+  raw: string | Uint8Array,
+  fromDomain: string,
+  resolver?: DnsResolver,
+): Promise<true | Unproven> {
+  if (!fromDomain) return { why: 'it names no sender', retry: false };
+  const senders = registrableDomain(fromDomain);
+  let results: Awaited<ReturnType<typeof dkimVerify>>['results'];
   try {
     const message = typeof raw === 'string' ? raw : Buffer.from(raw);
-    const { results } = await dkimVerify(message, resolver ? { resolver } : {});
-    return results.some(
-      (result) =>
-        result.status?.result === 'pass' &&
-        !result.canonBodyLengthLimited &&
-        typeof result.signingDomain === 'string' &&
-        registrableDomain(result.signingDomain) === registrableDomain(fromDomain),
-    );
+    ({ results } = await dkimVerify(message, resolver ? { resolver } : {}));
   } catch {
-    return false;
+    return { why: 'its signature could not be checked', retry: true };
   }
+  const signed = results.filter((result) => typeof result.signingDomain === 'string' && result.signingDomain);
+  const bySender = signed.filter((result) => registrableDomain(result.signingDomain!) === senders);
+  const holds = bySender.filter((result) => result.status?.result === 'pass');
+  if (holds.some((result) => !result.canonBodyLengthLimited)) return true;
+  if (holds.length > 0) return { why: 'its signature covers only a part of the email', retry: false };
+  // The key could not be fetched. That says nothing about the email, so it is looked at again.
+  if (bySender.some((result) => result.status?.result === 'temperror')) {
+    return { why: 'the key for its signature could not be fetched', retry: true };
+  }
+  if (bySender.length > 0) return { why: 'the signature of the sender’s domain does not hold', retry: false };
+  const others = [
+    ...new Set(
+      signed.filter((result) => result.status?.result === 'pass').map((result) => registrableDomain(result.signingDomain!)),
+    ),
+  ].sort();
+  if (others.length > 0) {
+    return { why: `it is signed by ${others.slice(0, 3).join(', ')} and not by the sender’s domain`, retry: false };
+  }
+  return { why: 'it carries no valid signature', retry: false };
 }
 
 export interface ParseOptions {
@@ -57,6 +85,7 @@ export async function parseEmail(
   // The sender writes the Date header, so it cannot make an email look newer than its arrival.
   const sent = parsed.date ? Date.parse(parsed.date) : Number.NaN;
   const receivedAt = Number.isNaN(sent) ? arrivedAt : new Date(Math.min(sent, arrivedAt.getTime()));
+  const proof = await proofOfSender(raw, from.slice(from.lastIndexOf('@') + 1), options.resolver);
   return {
     id: parsed.messageId?.trim() || sha256(typeof raw === 'string' ? raw : Buffer.from(raw).toString('latin1')),
     from,
@@ -65,6 +94,7 @@ export async function parseEmail(
     receivedAt: receivedAt.toISOString(),
     html: parsed.html || null,
     text: parsed.text || null,
-    authenticated: await signedBySender(raw, from.slice(from.lastIndexOf('@') + 1), options.resolver),
+    authenticated: proof === true,
+    ...(proof === true ? {} : { unproven: proof }),
   };
 }

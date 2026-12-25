@@ -282,6 +282,7 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
     pagesFetched: 0,
     pagesUnchanged: 0,
     pagesBlockedByRobots: 0,
+    emailsFound: 0,
     emailsRead: 0,
     emailsSkipped: 0,
     sourceFailures: 0,
@@ -554,21 +555,26 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
     const unread: Record<string, number> = {};
     for (const email of inbox) {
       if (readerDown || options.shouldStop?.()) break;
-      const mark = sha256(email.id).slice(0, 16);
-      if (dealtWith[mark]) continue;
+      // The "2" sets these marks apart from older ones, which were also given to
+      // emails whose check had only failed for the moment.
+      const mark = sha256(`2:${email.id}`).slice(0, 16);
       const signedUpFor = countryOfRecipients(email.to);
       // Another country's run deals with its own emails.
       if (signedUpFor && signedUpFor !== country) continue;
+      if (signedUpFor) report.emailsFound += 1;
+      if (dealtWith[mark]) continue;
       const shop = signedUpFor ? shopOfSender(email.from, shops, state.shopConfig) : undefined;
       if (!shop || !email.authenticated) {
         // Nothing is ever published from an email that cannot be tied to a shop and proven genuine.
+        // The reason is given only for a sender that is a shop: it names the domains that signed the email.
         const why = !signedUpFor
           ? 'not sent to a country address'
           : !shop
             ? 'sender is not a shop in the directory'
-            : `not proven to come from ${shop.id}`;
+            : `not proven to come from ${shop.id}: ${email.unproven?.why ?? 'no reason given'}`;
         unread[why] = (unread[why] ?? 0) + 1;
-        if (signedUpFor) dealtWith[mark] = email.receivedAt;
+        // An email whose check could not be made is looked at again by the next run.
+        if (signedUpFor && !(shop && email.unproven?.retry)) dealtWith[mark] = email.receivedAt;
         report.emailsSkipped += 1;
         continue;
       }

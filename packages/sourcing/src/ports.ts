@@ -104,6 +104,16 @@ export interface NewsletterEmail {
    * sender's domain. Anything else is not read.
    */
   authenticated: boolean;
+  /** Why not, when it is not. */
+  unproven?: Unproven;
+}
+
+/** Why an email is not proven to come from its sender. */
+export interface Unproven {
+  /** A reason that can be logged: it names at most the domains that signed the email. */
+  why: string;
+  /** True when the check itself failed, as on a DNS error, so the same email deserves another look. */
+  retry: boolean;
 }
 
 /** The inbox that is signed up to the shops' newsletters. */

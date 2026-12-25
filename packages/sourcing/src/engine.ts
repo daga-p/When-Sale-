@@ -38,6 +38,8 @@ export type CountryOutcome =
 
 export interface Engine {
   store: FileStore;
+  /** Which sources the settings switch on. Said once at the start, so a missing setting shows in the log. */
+  sources: { aiReading: boolean; partnerFeed: boolean; newsletters: boolean };
   /** One pass over the countries, one after the other. A country that fails does not stop the others. */
   runOnce(options?: OnceOptions): Promise<CountryOutcome[]>;
 }
@@ -102,6 +104,7 @@ export function createEngine(options: EngineOptions): Engine {
 
   return {
     store,
+    sources: { aiReading: Boolean(extractor), partnerFeed: Boolean(awin), newsletters: Boolean(mailbox) },
     async runOnce(once = {}) {
       const outcomes: CountryOutcome[] = [];
       for (const country of once.countries ?? COUNTRIES) {

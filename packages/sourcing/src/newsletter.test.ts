@@ -5,7 +5,7 @@ import path from 'node:path';
 import { shopsForCountry } from '@whensale/core';
 import { describe, expect, it } from 'vitest';
 import { dkimSign } from 'mailauth/lib/dkim/sign';
-import { parseEmail, signedBySender, type DnsResolver } from './mail/eml';
+import { parseEmail, proofOfSender, signedBySender, type DnsResolver } from './mail/eml';
 import { FolderMailbox } from './mail/folder';
 import { describeFailure } from './mail/imap';
 import { emptyState } from './model';
@@ -93,6 +93,28 @@ describe('reading an email', () => {
     expect(await signedBySender(genuine, 'email.zara.com', async () => Promise.reject(new Error('no DNS')))).toBe(false);
   });
 
+  it('says why an email is not proven, and tells a failed check from a failed email', async () => {
+    const genuine = await signed(UNSIGNED);
+    expect(await proofOfSender(genuine, 'email.zara.com', resolver)).toBe(true);
+    expect(await proofOfSender(UNSIGNED, 'email.zara.com', resolver)).toEqual({ why: 'it carries no valid signature', retry: false });
+    expect(await proofOfSender(genuine.replace('hasta 50%"', 'hasta 90%"'), 'email.zara.com', resolver)).toEqual({
+      why: 'the signature of the sender’s domain does not hold',
+      retry: false,
+    });
+    // A shop that sends through a mailing company: the company's name is what a person needs to see.
+    dns['s1._domainkey.mailer.example'] = dns['s1._domainkey.email.zara.com']!;
+    expect(await proofOfSender(await signed(UNSIGNED, 'bounce.mailer.example'), 'email.zara.com', async (name, type) =>
+      resolver(name.replace('bounce.', ''), type),
+    )).toEqual({ why: 'it is signed by mailer.example and not by the sender’s domain', retry: false });
+    // The DNS did not answer: nothing is known about the email yet.
+    expect(await proofOfSender(genuine, 'email.zara.com', async () => Promise.reject(new Error('no DNS')))).toEqual({
+      why: 'the key for its signature could not be fetched',
+      retry: true,
+    });
+    const email = await parseEmail(UNSIGNED, now, { resolver });
+    expect(email).toMatchObject({ authenticated: false, unproven: { retry: false } });
+  });
+
   it('reads the country from the end of the address', () => {
     expect(countryOfRecipients(['news-es@example.com'])).toBe('ES');
     expect(countryOfRecipients(['news+fr@example.com'])).toBe('FR');
@@ -172,6 +194,32 @@ describe('newsletters in the unattended run', () => {
     const { report, feed } = await run({ extractor, mailbox });
     expect(report).toMatchObject({ emailsRead: 0, emailsSkipped: 3, aiCalls: 0 });
     expect(feed.promotions).toEqual([]);
+  });
+
+  it('gives the reason for a shop’s email that is not proven, and looks again when the check itself failed', async () => {
+    const lines: string[] = [];
+    const extractor = reader();
+    const forged = newsletter({ id: 'forged', authenticated: false, unproven: { why: 'it carries no valid signature', retry: false } });
+    const unchecked = newsletter({
+      id: 'unchecked',
+      authenticated: false,
+      unproven: { why: 'the key for its signature could not be fetched', retry: true },
+    });
+    const first = await run({ extractor, mailbox: new FakeMailbox([forged, unchecked]), log: (line) => lines.push(line) });
+    expect(first.report).toMatchObject({ emailsFound: 2, emailsRead: 0, emailsSkipped: 2, aiCalls: 0 });
+    expect(lines).toContain('newsletters: left 1 email(s) unread (not proven to come from zara-es: it carries no valid signature)');
+    expect(lines).toContain(
+      'newsletters: left 1 email(s) unread (not proven to come from zara-es: the key for its signature could not be fetched)',
+    );
+
+    // An hour later the key can be fetched. The forged email stays dealt with, the other one is read.
+    const second = await run({
+      extractor,
+      mailbox: new FakeMailbox([forged, newsletter({ id: 'unchecked' })]),
+      state: first.state,
+      now: later(1 / 24),
+    });
+    expect(second.report).toMatchObject({ emailsFound: 2, emailsRead: 1, emailsSkipped: 0 });
   });
 
   it('names a newsletter it read by its day, never by its subject', async () => {
