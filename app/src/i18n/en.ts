@@ -60,7 +60,7 @@ export const en = {
   alertEndingSoon: 'Ending soon',
   alertEndingSoonHint: 'A nudge 24 hours before',
   alertNewCode: 'New promo code',
-  alertNewCodeHint: 'From websites and newsletters',
+  alertNewCodeHint: 'Websites and newsletters',
   turnOnAlerts: 'Turn on alerts',
   maybeLater: 'Maybe later',
   sampleAlertTitle: 'New sale: −20% on beauty',

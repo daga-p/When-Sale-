@@ -61,7 +61,7 @@ export const fr: Strings = {
   alertEndingSoon: 'Bientôt terminé',
   alertEndingSoonHint: 'Un rappel 24 heures avant',
   alertNewCode: 'Nouveau code promo',
-  alertNewCodeHint: 'Issus des sites et des newsletters',
+  alertNewCodeHint: 'Sites et newsletters',
   turnOnAlerts: 'Activer les alertes',
   maybeLater: 'Plus tard',
   sampleAlertTitle: 'Nouvelle promo : −20% beauté',

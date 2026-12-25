@@ -135,7 +135,7 @@ export default function AlertsStep() {
                   <Text weight="bold" size={15.5} tracking={-0.2} numberOfLines={1}>
                     {t(kind.title)}
                   </Text>
-                  <Text size={13} color={colors.secondary} numberOfLines={1} style={{ marginTop: 1 }}>
+                  <Text size={13} lineHeight={17} color={colors.secondary} numberOfLines={2} style={{ marginTop: 1 }}>
                     {t(kind.hint)}
                   </Text>
                 </View>

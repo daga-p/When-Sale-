@@ -17,24 +17,28 @@ interface CategoryCardProps {
   selected: boolean;
   /** How high the card is. Under 150 points it is drawn tighter. */
   height: number;
+  /** Three to a row on a short phone: the card is a third of the width, so everything in it is smaller. */
+  narrow: boolean;
   onPress: () => void;
 }
 
-function CategoryCard({ category, shops, selected, height, onPress }: CategoryCardProps) {
+function CategoryCard({ category, shops, selected, height, narrow, onPress }: CategoryCardProps) {
   const { colors } = useTheme();
   const text = selected ? brand.white : colors.ink;
-  const compact = height < 150;
+  const compact = narrow || height < 150;
+  const badge = narrow ? 22 : 28;
+  const tile = narrow ? 38 : compact ? 44 : 56;
   const content = (
-    <View style={{ flex: 1, padding: compact ? 14 : 18, justifyContent: 'space-between' }}>
+    <View style={{ flex: 1, padding: narrow ? 10 : compact ? 14 : 18, justifyContent: 'space-between' }}>
       <View
         style={[
           {
             position: 'absolute',
-            right: 14,
-            top: 14,
-            width: 28,
-            height: 28,
-            borderRadius: 14,
+            right: narrow ? 9 : 14,
+            top: narrow ? 9 : 14,
+            width: badge,
+            height: badge,
+            borderRadius: badge / 2,
             alignItems: 'center',
             justifyContent: 'center',
           },
@@ -42,16 +46,16 @@ function CategoryCard({ category, shops, selected, height, onPress }: CategoryCa
         ]}
       >
         {selected ? (
-          <Icon name="check" size={16} color={brand.action} strokeWidth={2.6} />
+          <Icon name="check" size={narrow ? 13 : 16} color={brand.action} strokeWidth={2.6} />
         ) : (
-          <Icon name="plus" size={14} color={colors.deepPink} strokeWidth={2.4} />
+          <Icon name="plus" size={narrow ? 11 : 14} color={colors.deepPink} strokeWidth={2.4} />
         )}
       </View>
       <View
         style={{
-          width: compact ? 44 : 56,
-          height: compact ? 44 : 56,
-          borderRadius: compact ? 16 : 20,
+          width: tile,
+          height: tile,
+          borderRadius: narrow ? 14 : compact ? 16 : 20,
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: selected ? 'rgba(255,255,255,0.22)' : colors.blush,
@@ -59,14 +63,29 @@ function CategoryCard({ category, shops, selected, height, onPress }: CategoryCa
           borderColor: 'rgba(255,255,255,0.5)',
         }}
       >
-        <Icon name={category} size={compact ? 24 : 30} color={selected ? brand.white : colors.deepPink} strokeWidth={1.6} />
+        <Icon name={category} size={narrow ? 21 : compact ? 24 : 30} color={selected ? brand.white : colors.deepPink} strokeWidth={1.6} />
       </View>
       <View>
         {/* A low card has room for one line, so it takes the short name: "Fashion" for "Clothing and fashion". */}
-        <Text weight="extrabold" size={compact ? 18 : 20} tracking={-0.5} lineHeight={22} color={text} numberOfLines={compact ? 1 : 2}>
+        <Text
+          weight="extrabold"
+          size={narrow ? 13 : compact ? 18 : 20}
+          tracking={narrow ? -0.3 : -0.5}
+          lineHeight={narrow ? 17 : 22}
+          color={text}
+          numberOfLines={compact ? 1 : 2}
+          adjustsFontSizeToFit={narrow}
+          minimumFontScale={0.85}
+        >
           {t(compact ? `category_${category}` : `categoryLong_${category}`)}
         </Text>
-        <Text weight="semibold" size={13} color={selected ? brand.white : colors.secondary} style={{ marginTop: compact ? 2 : 5 }}>
+        <Text
+          weight="semibold"
+          size={narrow ? 11.5 : 13}
+          numberOfLines={1}
+          color={selected ? brand.white : colors.secondary}
+          style={{ marginTop: compact ? 2 : 5 }}
+        >
           {tn('shopCount', shops)}
         </Text>
       </View>
@@ -85,13 +104,13 @@ function CategoryCard({ category, shops, selected, height, onPress }: CategoryCa
       style={({ pressed }) => ({ flex: 1, height, transform: [{ scale: pressed ? 0.98 : 1 }] })}
     >
       {selected ? (
-        <PinkSurface style={{ flex: 1, boxShadow: '0 16px 30px rgba(224,5,122,0.3)' }}>
+        <PinkSurface radius={narrow ? 24 : 32} style={{ flex: 1, boxShadow: '0 16px 30px rgba(224,5,122,0.3)' }}>
           <Twinkle right={46} top={22} size={14} phase={0.4} />
           <Twinkle right={30} top={60} size={9} phase={1.6} />
           {content}
         </PinkSurface>
       ) : (
-        <View style={{ flex: 1, borderRadius: 32, backgroundColor: colors.card, boxShadow: `0 10px 24px ${colors.shadow}` }}>
+        <View style={{ flex: 1, borderRadius: narrow ? 24 : 32, backgroundColor: colors.card, boxShadow: `0 10px 24px ${colors.shadow}` }}>
           {content}
         </View>
       )}
@@ -111,9 +130,14 @@ export default function CategoriesScreen() {
   // The cards share the room between the heading and the button, so that every row is in view on
   // a current iPhone. Some 356 points go to the bar, the heading, the counter and the button.
   const window = useWindowDimensions();
-  const rows = Math.ceil(CATEGORIES.length / 2);
-  const room = window.height - insets.top - bottom - 356 - (rows - 1) * 12;
-  const cardHeight = Math.max(116, Math.min(186, Math.floor(room / rows)));
+  const heightWith = (perRow: number) => {
+    const rows = Math.ceil(CATEGORIES.length / perRow);
+    return Math.floor((window.height - insets.top - bottom - 356 - (rows - 1) * 12) / rows);
+  };
+  // Two to a row where that fits. A short phone gets three, so that no category hides under the button.
+  const perRow = heightWith(2) >= 116 ? 2 : 3;
+  // Three to a row leaves room to spare, and a heading that takes two lines in French needs some of it.
+  const cardHeight = Math.max(104, Math.min(186, heightWith(perRow) - (perRow === 3 ? 11 : 0)));
 
   const skip = () => {
     finish();
@@ -133,8 +157,8 @@ export default function CategoriesScreen() {
           {t('categoriesBody')}
         </Text>
         <View style={{ marginTop: 24, gap: 12, marginHorizontal: -4 }}>
-          {/* Two to a row. With an odd number the last card takes the whole width. */}
-          {CATEGORIES.flatMap((_, index) => (index % 2 === 0 ? [CATEGORIES.slice(index, index + 2)] : [])).map((row) => (
+          {/* A row that is not full shares the width between the cards it has. */}
+          {CATEGORIES.flatMap((_, index) => (index % perRow === 0 ? [CATEGORIES.slice(index, index + perRow)] : [])).map((row) => (
             <View key={row.join()} style={{ flexDirection: 'row', gap: 12 }}>
               {row.map((category) => (
                 <CategoryCard
@@ -143,6 +167,7 @@ export default function CategoriesScreen() {
                   shops={counts[category]}
                   selected={selected.includes(category)}
                   height={cardHeight}
+                  narrow={perRow === 3}
                   onPress={() => toggle(category)}
                 />
               ))}

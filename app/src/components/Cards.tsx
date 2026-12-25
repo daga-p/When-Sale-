@@ -474,14 +474,15 @@ export function OfferRow({
           {title}
         </Text>
         {(code || detail) && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
+          // Beside a code, a longer detail ("jusqu’à dimanche") drops to a line of its own instead of being cut.
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 4, marginTop: 4 }}>
             {code && (
               <Pill tone="holo" icon="copy" holo={<Holo />}>
                 {code}
               </Pill>
             )}
             {detail && (
-              <Text size={13} color={colors.secondary} numberOfLines={1} style={{ flexShrink: 1 }}>
+              <Text size={13} color={colors.secondary} numberOfLines={code ? 2 : 1} style={{ flexShrink: 1 }}>
                 {detail}
               </Text>
             )}

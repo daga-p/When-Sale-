@@ -177,8 +177,8 @@ export function ShopPicker({ shops, promotions, now, bottomSpace = 0, onOpenShop
             backgroundColor: colors.control,
             flexDirection: 'row',
             alignItems: 'center',
-            gap: 10,
-            paddingHorizontal: 16,
+            gap: 8,
+            paddingHorizontal: 14,
           }}
         >
           <Icon name="search" size={19} color={colors.secondary} strokeWidth={2.1} />
@@ -192,7 +192,7 @@ export function ShopPicker({ shops, promotions, now, bottomSpace = 0, onOpenShop
             autoCapitalize="none"
             returnKeyType="search"
             clearButtonMode="while-editing"
-            style={{ flex: 1, minWidth: 0, height: 50, fontFamily: fonts.semibold, fontSize: 16, color: colors.ink }}
+            style={{ flex: 1, minWidth: 0, height: 50, fontFamily: fonts.semibold, fontSize: 15, color: colors.ink }}
           />
         </View>
         <Pressable
@@ -201,14 +201,14 @@ export function ShopPicker({ shops, promotions, now, bottomSpace = 0, onOpenShop
           onPress={() => setChoosingCountry(true)}
           style={{
             height: 50,
-            paddingLeft: 16,
-            paddingRight: 14,
+            paddingLeft: 14,
+            paddingRight: 12,
             borderRadius: 25,
             backgroundColor: colors.control,
             flexDirection: 'row',
             alignItems: 'center',
             gap: 5,
-            maxWidth: 176,
+            maxWidth: 168,
           }}
         >
           <Text weight="bold" size={15} numberOfLines={1} style={{ flexShrink: 1 }}>
