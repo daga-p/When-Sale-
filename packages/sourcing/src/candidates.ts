@@ -25,6 +25,28 @@ function discountOf(promotion: ExtractedPromotion, shop: Shop): Discount | null 
   }
 }
 
+/**
+ * A title that repeats the figure reads twice on a card, which shows the figure
+ * beside it: "Up to 80% off dresses" becomes "Dresses". A title that is nothing
+ * but the figure is kept, because a promotion needs some words.
+ */
+export function withoutFigure(title: string, discount: Discount | null): string {
+  if (discount?.kind !== 'percent') return title;
+  const value = String(discount.value).replace('.', '[.,]');
+  const figure = new RegExp(
+    `(?:(?:up to|save|hasta(?: el| un)?|ahorra|jusqu['’]à|fino al?|extra)\\s+)?[-−]?\\s*${value}\\s*%` +
+      `(?:\\s*(?:off|de descuento|de dto\\.?|dto\\.?|de réduction|de remise|di sconto))?`,
+    'i',
+  );
+  const rest = title
+    .replace(figure, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s,;:·|–—-]+|[\s,;:·|–—-]+$/g, '')
+    .replace(/^(?:on|en|sur|su|sobre)\s+/i, '');
+  if (rest.length < 3) return title;
+  return rest.charAt(0).toUpperCase() + rest.slice(1);
+}
+
 function toUtc(local: string | null, timeZone: string, endOfDay: boolean): string | null {
   if (!local) return null;
   const withTime = local.length === 10 ? `${local}T${endOfDay ? '23:59:59' : '00:00:00'}` : local;
@@ -46,12 +68,13 @@ export function candidateFromExtraction(
 ): Candidate {
   const info = COUNTRY_INFO[shop.country];
   const categories = promotion.categories.filter((category) => shop.categories.includes(category));
+  const discount = discountOf(promotion, shop);
   return {
     shopId: shop.id,
     country: shop.country,
     type: promotion.code && promotion.type === 'sale' ? 'code' : promotion.type,
-    title: promotion.title.trim().slice(0, 120),
-    discount: discountOf(promotion, shop),
+    title: withoutFigure(promotion.title.trim(), discount).slice(0, 120),
+    discount,
     code: promotion.code?.trim() || null,
     codeRequired: promotion.code ? true : promotion.codeRequired,
     startsAt: toUtc(promotion.startsOn, info.timeZone, false),

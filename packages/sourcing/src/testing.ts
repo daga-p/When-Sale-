@@ -12,12 +12,15 @@ import type {
 /** A pretend internet for tests: a map from address to page. */
 export class FakeFetcher implements Fetcher {
   readonly requested: string[] = [];
+  /** The headers sent with each get, by address. */
+  readonly sent: Record<string, Record<string, string>> = {};
   readonly posts: { url: string; body: unknown }[] = [];
 
   constructor(public pages: Record<string, string | { status: number; text?: string }> = {}) {}
 
-  async get(url: string): Promise<FetchResult> {
+  async get(url: string, headers: Record<string, string> = {}): Promise<FetchResult> {
     this.requested.push(url);
+    this.sent[url] = headers;
     const page = this.pages[url];
     if (page === undefined) return { ok: false, status: 404, url, text: '' };
     if (typeof page === 'string') return { ok: true, status: 200, url, text: page };

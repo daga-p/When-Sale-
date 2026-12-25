@@ -1,5 +1,6 @@
 import { shopsForCountry } from '@whensale/core';
 import { describe, expect, it } from 'vitest';
+import { withoutFigure } from './candidates';
 import { parseDiscountText } from './discount-text';
 import { agree } from './extract/agree';
 import { ExtractionFailed } from './extract/claude';
@@ -76,6 +77,22 @@ describe('small rules', () => {
     expect(parseDiscountText('3 for 2 on charms', 'GBP')).toEqual({ kind: 'multi_buy', buy: 3, pay: 2 });
     expect(parseDiscountText('Spedizione gratuita', 'EUR')).toEqual({ kind: 'free_delivery' });
     expect(parseDiscountText('New collection', 'EUR')).toBeNull();
+  });
+
+  it('drops the figure from a title, because the card shows it beside the words', () => {
+    const percent = (value: number) => ({ kind: 'percent', value, upTo: false, extra: false }) as const;
+    expect(withoutFigure('Up to 80% off dresses', percent(80))).toBe('Dresses');
+    expect(withoutFigure('Hasta el 50% de descuento en abrigos', percent(50))).toBe('Abrigos');
+    expect(withoutFigure('Vestes et manteaux -30%', percent(30))).toBe('Vestes et manteaux');
+    expect(withoutFigure('Fino al 40% di sconto su borse', percent(40))).toBe('Borse');
+    // Nothing would be left, and another figure is not this promotion's.
+    expect(withoutFigure('20% off', percent(20))).toBe('20% off');
+    expect(withoutFigure('Extra 10% on 50% sale', percent(10))).toBe('50% sale');
+    expect(
+      withoutFigure('Free delivery over €40', {
+        kind: 'free_delivery',
+      } as never),
+    ).toBe('Free delivery over €40');
   });
 
   it('converts shop-local times, across daylight saving', () => {
@@ -246,6 +263,109 @@ describe('the unattended run', () => {
     const { report, feed } = await run({ fetcher, extractor });
     expect(feed.promotions).toEqual([]);
     expect(report.dropped.map((each) => each.reason).sort()).toEqual(['already ended', 'discount outside 5% to 90%']);
+  });
+
+  it('refuses standing welcome offers, codes that are only a number and prices from another country', async () => {
+    const fetcher = new FakeFetcher({
+      [HOME]:
+        '<h1>10% off your first order</h1><p>15% off with code 355</p><p>25% off orders over $100</p><p>20% off everything</p>',
+    });
+    const extractor = new FakeExtractor(() => [
+      extracted({
+        discountValue: 10,
+        newCustomersOnly: true,
+        evidence: '10% off your first order',
+      }),
+      extracted({
+        discountValue: 15,
+        type: 'code',
+        code: '355',
+        evidence: '15% off with code 355',
+      }),
+      extracted({ discountValue: 25, evidence: '25% off orders over $100' }),
+      extracted(),
+    ]);
+    const { feed, report } = await run({ fetcher, extractor });
+    expect(feed.promotions.map((each) => each.discount)).toEqual([
+      { kind: 'percent', value: 20, upTo: false, extra: false },
+    ]);
+    expect(report.dropped.map((each) => each.reason).sort()).toEqual([
+      'code is only digits',
+      'priced in another country’s currency',
+      'standing offer for new customers',
+    ]);
+  });
+
+  it('asks each shop for the page of its own country', async () => {
+    const fetcher = new FakeFetcher(pages);
+    await run({ fetcher, extractor: reader() });
+    expect(fetcher.sent[HOME]?.['accept-language']).toBe('es-ES,es;q=0.9,en;q=0.2');
+  });
+
+  it('reads an unchanged page once more when the reading rules change, and drops at once what they leave out', async () => {
+    const fetcher = new FakeFetcher({ [HOME]: '<h1>20% off televisions</h1>' });
+    const before = new FakeExtractor(() => [extracted({ title: 'Televisions', evidence: '20% off televisions' })]);
+    const first = await run({ fetcher, extractor: before });
+    expect(first.feed.promotions).toHaveLength(1);
+
+    // What an earlier version of the rules left behind.
+    first.state.pages[HOME]!.rules = '1|beauty';
+    const after = new FakeExtractor(() => []);
+    const second = await run({
+      fetcher,
+      extractor: after,
+      state: first.state,
+      now: later(15),
+    });
+    expect(after.calls).toHaveLength(2);
+    expect(second.feed.promotions).toEqual([]);
+
+    const third = await run({
+      fetcher,
+      extractor: after,
+      state: second.state,
+      now: later(30),
+    });
+    expect(after.calls).toHaveLength(2);
+    expect(third.report.pagesUnchanged).toBe(1);
+  });
+
+  it('holds a published promotion to the same rules as a new one', async () => {
+    const fetcher = new FakeFetcher({ [HOME]: '<h1>20% off everything</h1>' });
+    const extractor = new FakeExtractor(() => [extracted()]);
+    const first = await run({ fetcher, extractor });
+    // Published before sign-up offers were refused.
+    Object.values(first.state.promotions)[0]!.conditions.newCustomersOnly = true;
+    const second = await run({
+      fetcher,
+      extractor,
+      state: first.state,
+      now: later(15),
+    });
+    expect(second.feed.promotions).toEqual([]);
+    expect(second.report.expired).toBe(1);
+  });
+
+  it('files a promotion under the categories of its latest reading', async () => {
+    const fetcher = new FakeFetcher({ [HOME]: '<h1>20% off everything</h1>' });
+    const first = await run({
+      fetcher,
+      extractor: new FakeExtractor(() => [extracted({ categories: ['beauty'] })]),
+    });
+    expect(first.feed.promotions[0]?.categories).toEqual(['beauty']);
+    fetcher.pages[HOME] = '<h1>20% off everything today</h1>';
+    const home = {
+      ...sephora,
+      categories: [...sephora.categories, 'home' as const],
+    };
+    const second = await run({
+      fetcher,
+      shops: [home],
+      extractor: new FakeExtractor(() => [extracted({ categories: ['home'] })]),
+      state: first.state,
+      now: later(15),
+    });
+    expect(second.feed.promotions[0]?.categories).toEqual(['home']);
   });
 
   it('retires a promotion when its end passes, and one without an end when the shop stops showing it', async () => {

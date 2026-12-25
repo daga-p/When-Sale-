@@ -11,8 +11,8 @@ export class HttpFetcher implements Fetcher {
     private readonly timeoutMs = 20_000,
   ) {}
 
-  get(url: string): Promise<FetchResult> {
-    return this.request(url, { method: 'GET' });
+  get(url: string, headers: Record<string, string> = {}): Promise<FetchResult> {
+    return this.request(url, { method: 'GET', headers });
   }
 
   postJson(url: string, body: unknown, headers: Record<string, string> = {}): Promise<FetchResult> {

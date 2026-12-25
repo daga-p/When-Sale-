@@ -10,7 +10,7 @@ import {
 } from '@whensale/core';
 import { candidateFromExtraction, candidateKey } from './candidates';
 import { agree, union } from './extract/agree';
-import { ExtractionFailed, ReaderUnavailable } from './extract/claude';
+import { ExtractionFailed, READER_RULES, ReaderUnavailable } from './extract/claude';
 import { findSalePages, htmlToText } from './html';
 import { DEFAULT_USER_AGENT } from './http';
 import type { Candidate, CountryState, DailyBudget, RunReport, SourceHealth, StoredPromotion } from './model';
@@ -26,7 +26,7 @@ import {
   shopOfSender,
 } from './sources/newsletter';
 import { addMinutes, localDate, sha256 } from './util';
-import { checkCandidate } from './validate';
+import { checkCandidate, faultOf } from './validate';
 
 export interface RunOptions {
   country: CountryCode;
@@ -87,6 +87,17 @@ const UNHEALTHY_AFTER = 3;
 const AWIN = '__awin';
 const MAILBOX = '__mailbox';
 const DAY_MS = 86_400_000;
+/**
+ * Sent with every request for a shop's page, so a shop that serves several
+ * countries answers with the page for this one and in its language.
+ */
+const ACCEPT_LANGUAGE: Record<CountryCode, string> = {
+  ES: 'es-ES,es;q=0.9,en;q=0.2',
+  FR: 'fr-FR,fr;q=0.9,en;q=0.2',
+  IT: 'it-IT,it;q=0.9,en;q=0.2',
+  GB: 'en-GB,en;q=0.9',
+  US: 'en-US,en;q=0.9',
+};
 
 function touch(state: CountryState, shopId: string, kind: SourceKind, now: string, ok: boolean): void {
   const shop = (state.health[shopId] ??= {});
@@ -194,6 +205,8 @@ function upsert(state: CountryState, key: string, candidate: Candidate, now: str
     if (fromPartner || existing.sources.length === 1) existing.title = candidate.title;
     existing.conditions = { ...existing.conditions, ...candidate.conditions };
     existing.channels = [...new Set([...existing.channels, ...candidate.channels])];
+    // The latest reading decides, so a shop that gains a category sees its promotions filed there too.
+    existing.categories = candidate.categories;
   }
   if (candidate.trackingUrl) existing.url = candidate.trackingUrl;
   const kinds = new Set(existing.sources.map((source) => source.kind));
@@ -389,6 +402,8 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
   const candidates: Candidate[] = [];
   /** Keys that some source showed in this run. */
   const seen = new Set<string>();
+  /** Keys that a page showed under earlier reading rules and no longer shows under today's. */
+  const ruledOut = new Set<string>();
   /** Sources that were read in full this run, so "not seen" really means "gone". */
   const websiteChecked = new Set<string>();
   let partnerChecked = false;
@@ -451,7 +466,9 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
       }
       let html: string;
       try {
-        const result = await fetcher.get(url);
+        const result = await fetcher.get(url, {
+          'accept-language': ACCEPT_LANGUAGE[country],
+        });
         if (!result.ok) throw new Error(`status ${result.status}`);
         html = result.text;
         report.pagesFetched += 1;
@@ -482,7 +499,10 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
       const page = (state.pages[url] ??= { hash: null, checkedAt: nowIso, promotionKeys: [], disagreements: 0 });
       page.checkedAt = nowIso;
 
-      const unchanged = page.hash === hash;
+      // A page is read again when its words change, and once when the reading rules or the shop's categories do.
+      const rules = `${READER_RULES}|${shop.categories.join(',')}`;
+      const sameRules = page.rules === rules;
+      const unchanged = page.hash === hash && sameRules;
       if (unchanged && (page.disagreements === 0 || page.disagreements >= MAX_TRIES)) {
         report.pagesUnchanged += 1;
         for (const key of page.promotionKeys) seen.add(key);
@@ -508,7 +528,12 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
         // every visit would otherwise start its three quick tries afresh each hour.
         page.disagreements = open > 0 ? page.disagreements + 1 : 0;
         page.hash = hash;
-        page.promotionKeys = found.map(candidateKey);
+        const keys = found.map(candidateKey);
+        // The first settled reading under new rules decides what the old ones let through, without waiting for
+        // three misses. A reading the readers still differ on decides nothing: the usual three misses apply.
+        if (!sameRules && open === 0) for (const key of page.promotionKeys) if (!keys.includes(key)) ruledOut.add(key);
+        page.rules = rules;
+        page.promotionKeys = keys;
       } catch (error) {
         if (error instanceof ReaderUnavailable) {
           // Not this page's fault. It keeps its old hash and is read on a later run.
@@ -520,6 +545,7 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
         failed = true;
         page.disagreements += 1;
         page.hash = hash;
+        page.rules = rules;
         for (const key of page.promotionKeys) seen.add(key);
         log(`${shop.id}: reading ${url} failed (${(error as Error).message})`);
       }
@@ -689,8 +715,12 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
         kind === 'partner_feed' ? partnerChecked : kind === 'website' ? websiteChecked.has(promotion.shopId) : false,
       );
       if (allSourcesChecked) promotion.misses += 1;
+      if (ruledOut.has(promotion.key) && kinds.every((kind) => kind === 'website')) promotion.misses = 3;
     }
-    const gone = promotion.misses >= (promotion.sources.some((s) => s.kind === 'partner_feed') ? 2 : 3);
+    const gone =
+      promotion.misses >= (promotion.sources.some((s) => s.kind === 'partner_feed') ? 2 : 3) ||
+      // Held to today's rules on every run, so what an earlier version of them let through does not stay.
+      (promotion.sources.every((s) => s.kind !== 'partner_feed') && faultOf(promotion) !== null);
     // An email cannot be checked again like a page, so an offer it gave no end date for is shown for a week.
     const lastEmailAt = Math.max(...promotion.sources.map((source) => Date.parse(source.seenAt)));
     const stale =
