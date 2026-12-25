@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Logo, Pill, PrimaryButton, ShopAvatar } from '@/components/Controls';
+import { Logo, Pill, PrimaryButton } from '@/components/Controls';
+import { Icon } from '@/components/Icon';
 import { Floaty, Holo, Twinkle } from '@/components/Sparkle';
 import { PinkFill } from '@/components/Surface';
 import { Text } from '@/components/Text';
@@ -11,7 +12,11 @@ import { brand, useTheme } from '@/theme';
 /** The artwork is drawn for a 390 point wide phone and scaled to fit others. */
 const ART = { width: 390, height: 470 };
 
-/** Three example cards, to show what the app does before a word is read. */
+/**
+ * Three example cards, to show what the app does before a word is read.
+ * They name a kind of shop and never a real one: the discounts are made up,
+ * and an invented offer must not be put in a real shop's mouth.
+ */
 function Artwork() {
   return (
     <View style={{ width: ART.width, height: ART.height }}>
@@ -42,7 +47,7 @@ function Artwork() {
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text weight="bold" size={14} color={brand.white} maxFontSizeMultiplier={1}>
-            Zara
+            {t('category_fashion')}
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
             <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: brand.hotPink }} />
@@ -71,9 +76,20 @@ function Artwork() {
           }}
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <ShopAvatar id="sephora" name="Sephora" size={36} tone="blush" />
+            <View
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: 18,
+                backgroundColor: brand.blush,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Icon name="sparkle" size={18} color={brand.deep} strokeWidth={2} />
+            </View>
             <Text weight="bold" size={15} color={brand.ink} maxFontSizeMultiplier={1}>
-              Sephora
+              {t('category_beauty')}
             </Text>
           </View>
           <View style={{ width: 300, marginTop: 12 }}>
@@ -112,13 +128,11 @@ function Artwork() {
         }}
       >
         <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: brand.action, alignItems: 'center', justifyContent: 'center' }}>
-          <Text weight="extrabold" size={17} color={brand.white} maxFontSizeMultiplier={1}>
-            M
-          </Text>
+          <Icon name="tag" size={18} color={brand.white} strokeWidth={2.2} />
         </View>
         <View>
           <Text weight="bold" size={13} lineHeight={16} color={brand.ink} maxFontSizeMultiplier={1}>
-            Mango −30%
+            {t('category_jewellery')} −30%
           </Text>
           <Text weight="semibold" size={13} lineHeight={16} color={brand.secondary} maxFontSizeMultiplier={1}>
             {t('endsTonight')}

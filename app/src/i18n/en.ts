@@ -60,10 +60,10 @@ export const en = {
   alertEndingSoon: 'Ending soon',
   alertEndingSoonHint: 'A nudge 24 hours before',
   alertNewCode: 'New promo code',
-  alertNewCodeHint: 'From newsletters and social',
+  alertNewCodeHint: 'From websites and newsletters',
   turnOnAlerts: 'Turn on alerts',
   maybeLater: 'Maybe later',
-  sampleAlertTitle: 'Sephora just dropped −20%',
+  sampleAlertTitle: 'New sale: −20% on beauty',
   sampleAlertBody: 'Use code GLOW20 on make-up and skincare. Ends Sunday.',
   now: 'now',
 
@@ -101,10 +101,10 @@ export const en = {
   mayNotWork: 'May not work',
 
   quietTitle: 'All quiet today',
-  quietBody_one: 'Your shop has no sale on right now. You’ll hear from us the second one starts.',
+  quietBody_one: 'Your shop has no sale on right now. You’ll hear from us as soon as we spot one.',
   quietBody_other:
-    'None of your {count} shops has a sale on right now. You’ll hear from us the second one starts.',
-  quietBodyNoShops: 'Follow a few shops and their sales will show up here the second they start.',
+    'None of your {count} shops has a sale on right now. You’ll hear from us as soon as we spot one.',
+  quietBodyNoShops: 'Follow a few shops and their sales will show up here as soon as we spot them.',
   nextUp: 'Next up',
   inDays_one: 'in {count} day',
   inDays_other: 'in {count} days',

@@ -9,7 +9,7 @@ import { CountrySheet } from '@/components/ShopPicker';
 import { OptionSheet, Sheet, SheetRow, type SheetOption } from '@/components/Sheets';
 import { Screen } from '@/components/Surface';
 import { Text } from '@/components/Text';
-import { t } from '@/i18n';
+import { currentLanguage, t } from '@/i18n';
 import type { StringKey } from '@/i18n/en';
 import { alertsPermission, askForAlerts } from '@/lib/reminders';
 import { useSettings, type AlertPreferences, type Appearance } from '@/state/store';
@@ -31,13 +31,19 @@ const ALERTS: { key: keyof AlertPreferences; icon: IconName; title: StringKey }[
   { key: 'newCode', icon: 'tag', title: 'alertNewCode' },
 ];
 
-const LINKS: { label: StringKey; url: string }[] = [
-  { label: 'howWeCheck', url: `${SITE}/terms/#accuracy` },
-  { label: 'affiliateLinks', url: `${SITE}/privacy/#links` },
-  { label: 'privacy', url: `${SITE}/privacy/` },
-  { label: 'terms', url: `${SITE}/terms/` },
-  { label: 'help', url: `${SITE}/support/` },
+/** `legal` pages exist in every language of the app. The help page is in English only. */
+const LINKS: { label: StringKey; path: string; legal: boolean }[] = [
+  { label: 'howWeCheck', path: '/terms/#accuracy', legal: true },
+  { label: 'affiliateLinks', path: '/privacy/#links', legal: true },
+  { label: 'privacy', path: '/privacy/', legal: true },
+  { label: 'terms', path: '/terms/', legal: true },
+  { label: 'help', path: '/support/', legal: false },
 ];
+
+/** The address of a page of the website, in the language the app is shown in where the page has one. */
+function siteUrl(path: string, legal: boolean, language: Language): string {
+  return `${SITE}${legal && language !== 'en' ? `/${language}` : ''}${path}`;
+}
 
 type Choosing = 'country' | 'language' | 'categories' | 'appearance' | null;
 
@@ -282,7 +288,7 @@ export default function SettingsScreen() {
               key={link.label}
               accessibilityRole="link"
               onPress={() => {
-                Linking.openURL(link.url).catch(() => undefined);
+                Linking.openURL(siteUrl(link.path, link.legal, currentLanguage())).catch(() => undefined);
               }}
               style={{ height: 44, justifyContent: 'center' }}
             >
