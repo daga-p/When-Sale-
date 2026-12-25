@@ -34,6 +34,8 @@ npm run app         # starts Expo; press i for the iOS simulator or w for the br
 
 The app reads the live feeds that the server publishes. To work on a screen with something on it whatever the shops are doing, copy `app/.env.example` to `app/.env` and set `EXPO_PUBLIC_SAMPLE_FEED=1`: the app then shows made-up sample promotions. They are only ever shown when asked for like this. The same file can point the app at another server with `EXPO_PUBLIC_FEED_BASE_URL`.
 
+Shop logos are loaded from [Brandfetch](https://brandfetch.com/developers/logo-api) by each shop's domain, straight from its servers as its terms ask. A shop it does not know, or a phone without a connection, shows the shop's initial instead. `EXPO_PUBLIC_LOGO_URL` names another logo service, or switches logos off with `off`.
+
 What is built so far:
 
 - Onboarding: welcome, categories, shops to follow, and the alerts step that asks for notification permission.
