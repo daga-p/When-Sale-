@@ -5,8 +5,13 @@ name: iPhone build
 #
 # - simulator: runs in an iPhone simulator, with sample promotions. Needs no
 #   Apple signing, so it is the quick check that the app compiles.
-# - preview and production: run on real iPhones, and need the Apple signing
-#   to be set up on the Expo account first.
+# - production: the store build. When it is built it is sent to App Store
+#   Connect by itself and shows up in TestFlight some minutes later. The Apple
+#   signing and the App Store Connect key are kept on the Expo account.
+# - preview: installs on registered iPhones without TestFlight.
+#
+# A push to a branch named build/testflight... makes a production build, and a
+# push to any other build/... branch a simulator build.
 
 on:
   workflow_dispatch:
@@ -33,7 +38,7 @@ jobs:
     timeout-minutes: 90
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-      PROFILE: ${{ inputs.profile || 'simulator' }}
+      PROFILE: ${{ inputs.profile || (startsWith(github.ref_name, 'build/testflight') && 'production') || 'simulator' }}
       EXPO_NO_TELEMETRY: '1'
     defaults:
       run:
@@ -51,4 +56,10 @@ jobs:
         run: npx --yes eas-cli@latest project:info
 
       - name: Build
-        run: npx --yes eas-cli@latest build --platform ios --profile "$PROFILE" --non-interactive --wait
+        run: |
+          # A store build goes on to TestFlight by itself. The other builds stay on Expo.
+          if [ "$PROFILE" = "production" ]; then
+            npx --yes eas-cli@latest build --platform ios --profile production --non-interactive --wait --auto-submit
+          else
+            npx --yes eas-cli@latest build --platform ios --profile "$PROFILE" --non-interactive --wait
+          fi

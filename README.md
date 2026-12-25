@@ -58,7 +58,7 @@ Where things are:
 
 All motion is decoration, and it stops when Reduce Motion is on.
 
-To build for an iPhone or TestFlight, use [EAS Build](https://docs.expo.dev/build/introduction/) with an Expo account and the Apple Developer account. No Mac is needed.
+To send a new version to TestFlight, open the repository's Actions tab, pick "iPhone build", press "Run workflow" and choose `production`. [EAS Build](https://docs.expo.dev/build/introduction/) builds it in Expo's cloud and passes it on to App Store Connect, and it shows up in TestFlight some minutes after the build ends. The build number goes up by itself. The Apple signing and the App Store Connect key were set up once with `npx testflight` and are kept on the Expo account. No Mac is needed.
 
 ## The sourcing engine
 
