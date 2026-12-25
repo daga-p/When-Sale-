@@ -55,4 +55,37 @@ describe('a page whose reading failed', () => {
     const afresh = await run({ extractor: working(), fetcher: changed, state: third.state, now: later(120 + 12 * 60) });
     expect(afresh.report).toMatchObject({ shopsChecked: 1, published: 1 });
   });
+
+  it('gets three quick tries in all, even when the page differs on every visit', async () => {
+    // The two readers never agree on this page, there is no third reader, and its text changes each time.
+    const fetcher = new FakeFetcher({ ...pages });
+    const split = () => new FakeExtractor((request) => (request.pass === 'first' ? [extracted()] : []));
+    const visit = (number: number) => {
+      fetcher.pages['https://sephora.es'] = `<h1>20% off everything</h1><p>Visitor number ${number}</p>`;
+    };
+
+    let state = emptyState('ES');
+    for (let hour = 0; hour < 3; hour += 1) {
+      visit(hour);
+      const result = await run({ fetcher, extractor: split(), state, now: later(hour * 60) });
+      expect(result.report).toMatchObject({ shopsChecked: 1, aiCalls: 2 });
+      state = result.state;
+    }
+
+    // The fourth, fifth and sixth hour: no more readings, though the page has changed again.
+    for (let hour = 3; hour < 6; hour += 1) {
+      visit(hour);
+      const extractor = split();
+      const result = await run({ fetcher, extractor, state, now: later(hour * 60) });
+      expect(result.report.shopsChecked).toBe(0);
+      expect(extractor.calls).toHaveLength(0);
+    }
+
+    // Half a day after the last try the shop has its usual turn, and one turn only.
+    visit(99);
+    const usual = await run({ fetcher, extractor: split(), state, now: later(120 + 12 * 60) });
+    expect(usual.report).toMatchObject({ shopsChecked: 1, aiCalls: 2 });
+    const hourLater = await run({ fetcher, extractor: split(), state: usual.state, now: later(180 + 12 * 60) });
+    expect(hourLater.report.shopsChecked).toBe(0);
+  });
 });
