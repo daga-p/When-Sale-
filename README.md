@@ -1,6 +1,6 @@
 # When Sale?
 
-An iPhone app that collects sales, promo codes and flash offers from fashion, beauty, jewellery and accessories shops, with a calendar of upcoming sales and alerts when a followed shop starts one. It launches in Spain, France, Italy, the United Kingdom and the United States.
+An iPhone app that collects sales, promo codes and flash offers from fashion, beauty, jewellery, accessories and home shops, with a calendar of upcoming sales and alerts when a followed shop starts one. It launches in Spain, France, Italy, the United Kingdom and the United States.
 
 The service is built to run without a daily team: promotions are found, checked, published and expired automatically.
 
