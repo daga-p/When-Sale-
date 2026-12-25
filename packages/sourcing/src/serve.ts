@@ -37,6 +37,15 @@ const numberSetting = (value: string | undefined, fallback: number, least: numbe
 };
 
 const engine = createEngine({ dataDir, useAi, env, log });
+const onOff = (on: boolean) => (on ? 'on' : 'off');
+// Said once, so that a source left off by a missing setting is seen in the log and not guessed at.
+log(
+  `Sources: AI reading ${onOff(engine.sources.aiReading)}, partner feed ${onOff(engine.sources.partnerFeed)}, ` +
+    `newsletter inbox ${onOff(engine.sources.newsletters)}` +
+    (engine.sources.newsletters || !useAi
+      ? '.'
+      : ` (needs ${['WHENSALE_IMAP_HOST', 'WHENSALE_IMAP_USER', 'WHENSALE_IMAP_PASSWORD'].filter((name) => !env[name]).join(', ') || 'WHENSALE_IMAP_HOST, WHENSALE_IMAP_USER and WHENSALE_IMAP_PASSWORD'}).`),
+);
 const status: ServerStatus = {
   startedAt: new Date().toISOString(),
   running: false,
