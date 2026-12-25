@@ -159,6 +159,8 @@ export const DIRECTORY_SEED: Record<CountryCode, Record<Category, string[]>> = {
       'JYSK|jysk.fr',
       'Camif|camif.fr',
       'Nature & Découvertes|natureetdecouvertes.com',
+      'Kenay Home|kenayhome.com/fr',
+      'Banak Importa|banak.fr',
     ],
   },
   IT: {
@@ -232,6 +234,9 @@ export const DIRECTORY_SEED: Record<CountryCode, Record<Category, string[]>> = {
       'JYSK|jysk.it',
       'Kave Home|kavehome.com/it/it',
       'La Redoute|laredoute.it',
+      'Caleffi|caleffionline.it',
+      'Kenay Home|kenayhome.com/it',
+      'Dalfilo|dalfilo.com',
     ],
   },
   GB: {
@@ -315,6 +320,10 @@ export const DIRECTORY_SEED: Record<CountryCode, Record<Category, string[]>> = {
       'Oliver Bonas|oliverbonas.com',
       'Maisons du Monde|maisonsdumonde.com/UK/en',
       'La Redoute|laredoute.co.uk',
+      'Dusk|dusk.com',
+      'Cox & Cox|coxandcox.co.uk',
+      'Lakeland|lakeland.co.uk',
+      'Rockett St George|rockettstgeorge.co.uk',
     ],
   },
   US: {
