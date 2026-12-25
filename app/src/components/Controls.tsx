@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   Image,
   Platform,
@@ -13,6 +13,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { t } from '@/i18n';
+import { LOGO_HEADERS, logoIsMissing, logoUrl, noteMissingLogo } from '@/lib/logo';
 import { avatarTints, brand, useTheme } from '@/theme';
 import { Icon, Star, type IconName } from './Icon';
 import { Glitter, Sweep } from './Sparkle';
@@ -191,9 +192,44 @@ interface ShopAvatarProps {
   tone?: 'auto' | 'white' | 'ink' | 'blush';
 }
 
-/** A shop's initial on a tinted circle. Logos come later, once each shop has allowed them. */
+/** The shop's logo once it has loaded. Until then, and for a shop without one, nothing: the initial shows. */
+function ShopLogo({ url, size }: { url: string; size: number }) {
+  const [state, setState] = useState<'loading' | 'loaded' | 'missing'>(logoIsMissing(url) ? 'missing' : 'loading');
+  if (state === 'missing') return null;
+  return (
+    <View
+      style={{
+        position: 'absolute',
+        width: size,
+        height: size,
+        borderRadius: size / 2,
+        overflow: 'hidden',
+        // A logo with a clear background needs a ground of its own, so the initial does not show through.
+        backgroundColor: brand.white,
+        borderWidth: StyleSheet.hairlineWidth,
+        borderColor: 'rgba(42,15,32,0.12)',
+        opacity: state === 'loaded' ? 1 : 0,
+      }}
+    >
+      <Image
+        source={{ uri: url, headers: LOGO_HEADERS }}
+        resizeMode="cover"
+        accessibilityIgnoresInvertColors
+        onLoad={() => setState('loaded')}
+        onError={() => {
+          noteMissingLogo(url);
+          setState('missing');
+        }}
+        style={{ width: '100%', height: '100%' }}
+      />
+    </View>
+  );
+}
+
+/** A shop's logo in a circle. A shop without a logo shows its initial on a tinted circle. */
 export function ShopAvatar({ id, name, size = 44, tone = 'auto' }: ShopAvatarProps) {
   const { dark } = useTheme();
+  const logo = logoUrl(id, size);
   let tint: { background: string; text: string } =
     tone === 'white'
       ? { background: brand.white, text: brand.deep }
@@ -221,6 +257,8 @@ export function ShopAvatar({ id, name, size = 44, tone = 'auto' }: ShopAvatarPro
       <Text weight="extrabold" size={Math.round(size * 0.41)} color={tint.text} maxFontSizeMultiplier={1}>
         {initial}
       </Text>
+      {/* The key starts the logo afresh when a recycled row gets another shop. */}
+      {logo && <ShopLogo key={logo} url={logo} size={size} />}
     </View>
   );
 }

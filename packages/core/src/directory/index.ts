@@ -13,6 +13,17 @@ export function slugify(name: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+/** "news.shop.co.uk" and "shop.co.uk" are the same domain for our purposes: the one the shop registered. */
+export function registrableDomain(host: string): string {
+  const parts = host.toLowerCase().split('.');
+  return parts.slice(/\.(co|com|org)\.[a-z]{2}$/.test(host) ? -3 : -2).join('.');
+}
+
+/** The domain a shop is known by: "shop.mango.com/es" -> "mango.com", "www2.hm.com/en_gb" -> "hm.com". */
+export function shopDomain(shop: Pick<Shop, 'website'>): string {
+  return registrableDomain(shop.website.split('/')[0]!);
+}
+
 function buildCountry(country: CountryCode): Shop[] {
   const seed = DIRECTORY_SEED[country];
   const byId = new Map<string, Shop>();
