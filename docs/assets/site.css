@@ -210,6 +210,10 @@ main > section { padding: 72px 0 0; }
 .page-head { padding: 28px 0 56px; }
 .page-head h1 { font-size: clamp(2.4rem, 6vw, 4.2rem); letter-spacing: -.045em; margin-top: 14px; }
 .page-head p { margin-top: 14px; font-weight: 600; max-width: 52ch; }
+.langs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.langs a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; border-radius: var(--r-pill); background: rgba(255, 255, 255, .18); color: var(--white); font-size: .92rem; font-weight: 700; text-decoration: none; }
+.langs a:hover { background: rgba(255, 255, 255, .32); color: var(--white); }
+.langs a[aria-current] { background: var(--white); color: var(--ink); }
 .doc { margin-top: -28px; position: relative; }
 .doc > .card { padding: clamp(24px, 5vw, 56px); gap: 0; max-width: 920px; }
 .help .card.glitter { padding: 32px; gap: 14px; }
