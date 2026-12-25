@@ -44,7 +44,8 @@ export function HeroCard({ promotion, shop, now, onPress }: CardProps) {
       onPress={onPress}
       style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}
     >
-      <PinkSurface sweep style={{ height: 196 }}>
+      {/* The card grows with its title. The room at the top is the shop's row, which lies over it. */}
+      <PinkSurface sweep style={{ minHeight: 196, paddingTop: 62, paddingBottom: 16, paddingLeft: 20, paddingRight: 18 }}>
         <Twinkle right={52} top={42} size={22} phase={0.3} />
         <Twinkle right={102} top={34} size={12} phase={1.3} />
         <Twinkle right={130} top={60} size={11} phase={0.8} />
@@ -77,13 +78,13 @@ export function HeroCard({ promotion, shop, now, onPress }: CardProps) {
           </Text>
         </View>
 
-        <View style={{ position: 'absolute', left: 20, right: 18, bottom: 16 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, marginBottom: 4 }}>
-            <Text weight="bold" size={14} color={brand.white} numberOfLines={1} style={{ flexShrink: 1 }}>
+        <View style={{ marginTop: 'auto' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12, marginBottom: 4 }}>
+            <Text weight="bold" size={14} lineHeight={18} color={brand.white} numberOfLines={4} style={{ flexShrink: 1 }}>
               {prefix ? `${promotion.title}, ${prefix}` : promotion.title}
             </Text>
             {ends && (
-              <Text weight="bold" size={13} color={brand.white} tabular numberOfLines={1}>
+              <Text weight="bold" size={13} lineHeight={18} color={brand.white} tabular numberOfLines={1} style={{ flexShrink: 0 }}>
                 {ends}
               </Text>
             )}
@@ -169,7 +170,8 @@ export function HalfCard({ promotion, shop, now, onPress }: CardProps) {
       onPress={onPress}
       style={({ pressed }) => ({
         flex: 1,
-        height: 172,
+        // The card grows with its text, and the row stretches its neighbour to the same height.
+        minHeight: 172,
         borderRadius: 30,
         backgroundColor: urgent ? brand.candy[1] : colors.card,
         boxShadow: `0 10px 24px ${urgent ? 'rgba(184,0,95,0.16)' : colors.shadow}`,
@@ -188,7 +190,7 @@ export function HalfCard({ promotion, shop, now, onPress }: CardProps) {
           <Twinkle right={20} top={18} size={14} phase={0.6} />
         </View>
       )}
-      <View style={{ flex: 1, padding: 16, justifyContent: 'space-between' }}>
+      <View style={{ flex: 1, padding: 16, gap: 10, justifyContent: 'space-between' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <ShopAvatar id={shop.id} name={shop.name} size={30} tone={urgent ? 'ink' : 'auto'} />
           <Text weight="extrabold" size={14} color={text} numberOfLines={1} style={{ flex: 1 }}>
@@ -212,8 +214,10 @@ export function HalfCard({ promotion, shop, now, onPress }: CardProps) {
           <Text
             weight={urgent ? 'bold' : 'semibold'}
             size={13}
+            lineHeight={17}
             color={urgent ? brand.ink : colors.secondary}
-            numberOfLines={1}
+            // A title is at most some 60 characters, which four lines hold at this width.
+            numberOfLines={4}
             style={{ marginTop: 4 }}
           >
             {promotion.title}
@@ -243,7 +247,8 @@ export function PromotionRow({ promotion, shop, now, onPress, bell }: RowProps) 
       accessibilityLabel={`${shop.name}, ${line}`}
       onPress={onPress}
       style={({ pressed }) => ({
-        height: 72,
+        minHeight: 72,
+        paddingVertical: 12,
         paddingHorizontal: 14,
         borderRadius: 24,
         flexDirection: 'row',
@@ -259,7 +264,7 @@ export function PromotionRow({ promotion, shop, now, onPress, bell }: RowProps) 
         <Text weight="bold" size={15.5} tracking={-0.2} numberOfLines={1}>
           {shop.name}
         </Text>
-        <Text size={13} color={colors.secondary} numberOfLines={1} style={{ marginTop: 1 }}>
+        <Text size={13} lineHeight={17} color={colors.secondary} numberOfLines={3} style={{ marginTop: 1 }}>
           {line}
         </Text>
       </View>
@@ -442,7 +447,7 @@ export function OfferRow({ numeral, muted, title, code, detail, accessibilityLab
         )}
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text weight="bold" size={15.5} tracking={-0.2} numberOfLines={1}>
+        <Text weight="bold" size={15.5} lineHeight={20} tracking={-0.2} numberOfLines={3}>
           {title}
         </Text>
         {(code || detail) && (
