@@ -117,6 +117,16 @@ export function startsLabel(startsAt: string, now: Date): string {
   return t('starts', { day: dayAndMonth(startsAt) });
 }
 
+/** "Just now", "25 min ago", "3h ago", "2d ago" */
+export function agoLabel(iso: string, now: Date): string {
+  const minutes = Math.floor((now.getTime() - Date.parse(iso)) / 60_000);
+  if (minutes < 2) return t('justNow');
+  if (minutes < 60) return t('ago', { time: t('minutesShort', { count: minutes }) });
+  const hours = Math.floor(minutes / 60);
+  if (hours < 48) return t('ago', { time: t('hoursShort', { count: hours }) });
+  return t('ago', { time: t('daysShort', { count: Math.floor(hours / 24) }) });
+}
+
 /** "Checked 2h ago" */
 export function checkedLabel(lastCheckedAt: string, now: Date): string {
   const minutes = Math.floor((now.getTime() - Date.parse(lastCheckedAt)) / 60_000);

@@ -13,14 +13,14 @@ const LIVE_FEED_URL = 'https://whensalesourcing-production.up.railway.app';
  * EXPO_PUBLIC_FEED_BASE_URL points the app at another server, such as one on
  * your own computer.
  */
-const BASE_URL = (process.env.EXPO_PUBLIC_FEED_BASE_URL || LIVE_FEED_URL).replace(/\/+$/, '');
+export const BASE_URL = (process.env.EXPO_PUBLIC_FEED_BASE_URL || LIVE_FEED_URL).replace(/\/+$/, '');
 
 /**
  * The made-up sample feed is for screenshots and for working on a screen that
  * needs something on it. It is only ever shown when asked for by name, so no
  * build can show invented promotions by accident.
  */
-const USE_SAMPLE = process.env.EXPO_PUBLIC_SAMPLE_FEED === '1';
+export const USE_SAMPLE = process.env.EXPO_PUBLIC_SAMPLE_FEED === '1';
 
 const STALE_AFTER_MS = 10 * 60_000;
 const TIMEOUT_MS = 15_000;

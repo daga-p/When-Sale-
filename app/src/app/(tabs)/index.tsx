@@ -2,7 +2,16 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { buildToday, CATEGORIES, type CalendarEvent, type Category, type Promotion, type Shop } from '@whensale/core';
+import {
+  ALL_ALERTS,
+  alertEvents,
+  buildToday,
+  CATEGORIES,
+  type CalendarEvent,
+  type Category,
+  type Promotion,
+  type Shop,
+} from '@whensale/core';
 import { HalfCard, HeroCard, PromotionRow, SectionHeader } from '@/components/Cards';
 import { Orb } from '@/components/ComingSoon';
 import { Chips, IconButton, Logo, type ChipOption } from '@/components/Controls';
@@ -131,6 +140,7 @@ export default function TodayScreen() {
   const { feed, loading, failed, refresh } = useFeed();
   const followed = useSettings((state) => state.followed);
   const picked = useSettings((state) => state.categories);
+  const alertsSeenAt = useSettings((state) => state.alertsSeenAt);
   const [filter, setFilter] = useState<Filter>('all');
 
   const shops = useMemo(() => new Map<string, Shop>(feed.shops.map((shop) => [shop.id, shop])), [feed.shops]);
@@ -145,6 +155,13 @@ export default function TodayScreen() {
       ),
     [feed, followed, picked, filter, now],
   );
+
+  // The bell carries a dot when something came up at the followed shops since the alerts list was last opened.
+  const unread = useMemo(() => {
+    const weekAgo = now.getTime() - 7 * 86_400_000;
+    const since = new Date(Math.max(alertsSeenAt ? Date.parse(alertsSeenAt) : 0, weekAgo));
+    return alertEvents(feed, new Set(followed), ALL_ALERTS, since, now).length > 0;
+  }, [feed, followed, alertsSeenAt, now]);
 
   // The chosen categories come first in the filter row, the others after.
   const options: ChipOption<Filter>[] = [
@@ -200,7 +217,8 @@ export default function TodayScreen() {
             <IconButton
               icon="bell"
               label={t('alerts')}
-              onPress={() => router.push('/soon')}
+              badge={unread}
+              onPress={() => router.push('/alerts')}
             />
           </View>
         </View>

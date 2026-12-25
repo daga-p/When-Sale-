@@ -1,6 +1,11 @@
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import type { CountryCode, CountryFeed } from '@whensale/core';
+import { DeviceBook } from './alerts/devices';
+import { expoPush } from './alerts/push';
+import { sendAlerts } from './alerts/send';
 import { createEngine } from './engine';
 import { createFeedServer, type ServerStatus } from './server/feeds';
 import { startSchedule } from './server/schedule';
@@ -54,6 +59,31 @@ const status: ServerStatus = {
 };
 let stopping = false;
 
+// The phones that asked for alerts. They are only taken on where they outlive a restart.
+const devices = lastingDir ? new DeviceBook({ file: path.join(dataDir, 'state', 'devices.json') }) : null;
+if (devices) {
+  try {
+    await devices.load();
+  } catch (error) {
+    log(`alerts: the list of phones could not be read (${error instanceof Error ? error.message : String(error)}). Starting with none.`);
+  }
+}
+const push = expoPush({ accessToken: env.EXPO_ACCESS_TOKEN });
+const alertsOn = env.WHENSALE_ALERTS !== 'off';
+const confirmedOnly = env.WHENSALE_ALERTS === 'confirmed';
+log(
+  devices
+    ? `Alerts: ${alertsOn ? `on, for ${confirmedOnly ? 'confirmed promotions only' : 'every promotion in the feed'}` : 'off'}, ${devices.size} phone(s).`
+    : 'Alerts: off, because phones are only taken on with a lasting data folder.',
+);
+const publishedFeed = async (country: CountryCode): Promise<CountryFeed | null> => {
+  try {
+    return JSON.parse(await readFile(path.join(dataDir, 'feed', `${country.toLowerCase()}.json`), 'utf8')) as CountryFeed;
+  } catch {
+    return null;
+  }
+};
+
 // Each turn checks what is due. A shop's website comes up twice a day
 // (WHENSALE_CHECK_HOURS); the turns in between only retire what has ended and
 // pick up new newsletters and the partner feed, which cost little or nothing.
@@ -75,6 +105,11 @@ const schedule = startSchedule({
         },
       });
       status.lastFailed = outcomes.filter((outcome) => !outcome.ok).map((outcome) => outcome.country);
+      if (devices && alertsOn && !stopping) {
+        // Counts only: nothing about a phone is ever written to the log.
+        const report = await sendAlerts({ book: devices, feed: publishedFeed, push, now: new Date(), verifiedOnly: confirmedOnly });
+        if (report.phones > 0 || report.gone > 0) log(`alerts: ${JSON.stringify(report)}`);
+      }
     } finally {
       status.running = false;
       status.lastFinishedAt = new Date().toISOString();
@@ -86,6 +121,7 @@ const schedule = startSchedule({
 const server = createFeedServer({
   feedDir: path.join(dataDir, 'feed'),
   status: () => status,
+  devices: devices ?? undefined,
 });
 // A server that cannot listen is of no use: end, so the host starts it again or reports it.
 server.on('error', (error) => {

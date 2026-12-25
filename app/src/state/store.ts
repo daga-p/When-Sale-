@@ -28,6 +28,8 @@ interface Settings {
   /** The answer to "Did it work?" per promotion. */
   votes: Record<string, 'worked' | 'failed'>;
   alerts: AlertPreferences;
+  /** When the alerts list was last opened. What came up since shows as new. */
+  alertsSeenAt: string | null;
   appearance: Appearance;
   /** The language chosen in Settings. null follows the phone. */
   language: Language | null;
@@ -48,6 +50,7 @@ interface Actions {
   clearReminder(promotionId: string): void;
   vote(promotionId: string, answer: 'worked' | 'failed'): void;
   setAlert(key: keyof AlertPreferences, value: boolean): void;
+  markAlertsSeen(at: Date): void;
   setAppearance(appearance: Appearance): void;
   setLanguage(language: Language | null): void;
   finishOnboarding(): void;
@@ -74,6 +77,7 @@ export const useSettings = create<Settings & Actions>()(
       votes: {},
       // As in the approved design: the two alerts everyone wants are on, the busier one is offered.
       alerts: { saleStarts: true, endingSoon: true, newCode: false },
+      alertsSeenAt: null,
       appearance: 'system',
       language: null,
 
@@ -120,6 +124,7 @@ export const useSettings = create<Settings & Actions>()(
         }),
       vote: (promotionId, answer) => set((state) => ({ votes: { ...state.votes, [promotionId]: answer } })),
       setAlert: (key, value) => set((state) => ({ alerts: { ...state.alerts, [key]: value } })),
+      markAlertsSeen: (at) => set({ alertsSeenAt: at.toISOString() }),
       setAppearance: (appearance) => set({ appearance }),
       setLanguage: (language) => {
         // The words change first, so the screens drawn for the new choice already use them.

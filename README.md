@@ -140,7 +140,8 @@ npm run serve
 One small process does both halves of the job, with nobody attending it:
 
 - Every hour it asks the engine what is due. A shop's website comes up twice a day, or within the hour when the reading of one of its pages failed or stayed unsettled (three tries at most, until the page changes). The hours in between cost little or nothing: they retire what has ended, and pick up new newsletters and the partner feed.
-- It serves what the engine published: `GET /feed/es.json`, `/feed/fr.json`, `/feed/it.json`, `/feed/gb.json` and `/feed/us.json`, which is where the app's `EXPO_PUBLIC_FEED_BASE_URL` points. `GET /health` says whether a run is going and when the last one ended. Nothing else is served, and nothing can be written.
+- It serves what the engine published: `GET /feed/es.json`, `/feed/fr.json`, `/feed/it.json`, `/feed/gb.json` and `/feed/us.json`, which is where the app's `EXPO_PUBLIC_FEED_BASE_URL` points. `GET /health` says whether a run is going and when the last one ended. Nothing else is served.
+- After each hourly turn it sends the alerts that are due, as described under [Alerts](#alerts).
 
 A country is read a few shops at a time, and after each handful its state is saved and its feed published. So a restart in the middle of a run, as happens with every new deployment, costs the reading of a few shops at most, and a country's first promotions are out minutes before its last. A run that fails never takes the feeds offline: the last published feed stays up until the next good run. When the AI reader cannot be used at all, because the key is wrong or revoked or the account is out of credit, the reading stops at the first page and no shop counts as checked, so the next hourly turn picks everything up again once the key works.
 
@@ -151,8 +152,26 @@ The server needs a folder that survives restarts, because its state lives there:
 | `PORT` | The port to listen on. 8080 by default. Most hosts set it. |
 | `WHENSALE_TICK_MINUTES` | How often the server asks the engine what is due. 60 by default, 5 at the least. |
 | `WHENSALE_AI` | `off` keeps the AI reading switched off even when a key is set. |
+| `WHENSALE_ALERTS` | `off` sends no alerts. `confirmed` sends them only for promotions from a partner feed or seen by two sources. Left out, every promotion in the feed can bring one. |
+| `EXPO_ACCESS_TOKEN` | Only needed when "enhanced push security" is switched on for the Expo project. A secret: set it on the host. |
 
 The engine's own settings, in the table further up, apply too. The secrets among them (`ANTHROPIC_API_KEY`, `WHENSALE_IMAP_USER`, `WHENSALE_IMAP_PASSWORD`) are set on the host and never in this repository.
+
+### Alerts
+
+A phone that allows alerts tells the server where to send them: `PUT /devices` with the address Expo's push service gave the app, the country, the language, the time zone, the followed shops and the three switches of the alerts screen. `DELETE /devices` takes it off the list again, and the app sends that by itself when alerts are switched off. That is everything the server knows about a phone. There is no account and no name, the list is never given out, and a phone that has not been heard from for half a year is forgotten. The list is kept in `state/devices.json` in the lasting data folder, so phones are only taken on where there is one.
+
+After each hourly turn the server works out what every phone is owed since it last heard from us:
+
+- **A sale starts**: a promotion of a followed shop went live, or was found already running.
+- **New promo code**: the same, for a promotion that is a code and nothing else.
+- **Ending soon**: a promotion is 24 hours from its end.
+
+The app's alerts list asks the very same question of the feed (`alertEvents` in `packages/core`), so the list and the notifications always agree, and the list works with notifications switched off.
+
+Three rules keep alerts welcome. Nothing is sent between 22:00 and 08:00 by the phone's own clock. A phone hears from us once in three hours at most. And whatever came up in the meantime is told in one notification, not several. News older than a day is let go. Websites are read twice a day and the server looks once an hour, so an alert follows a sale by hours, not minutes.
+
+Notifications go out through [Expo's push service](https://docs.expo.dev/push-notifications/sending-notifications/), which hands them to Apple. A phone that the service reports as gone is taken off the list.
 
 The `Dockerfile` at the root builds the server, without the app. To run it on [Railway](https://railway.com/):
 
