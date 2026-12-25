@@ -14,7 +14,7 @@ export interface FetchResult {
  * A real-browser rendering service can be swapped in for sites that need one.
  */
 export interface Fetcher {
-  get(url: string): Promise<FetchResult>;
+  get(url: string, headers?: Record<string, string>): Promise<FetchResult>;
   postJson(url: string, body: unknown, headers?: Record<string, string>): Promise<FetchResult>;
 }
 

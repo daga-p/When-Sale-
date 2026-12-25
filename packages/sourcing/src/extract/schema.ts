@@ -5,7 +5,9 @@ const category = z.enum(['fashion', 'beauty', 'jewellery', 'accessories', 'home'
 export const extractedPromotionSchema = z.object({
   title: z
     .string()
-    .describe('What the offer applies to, in the page’s own language, at most 60 characters. Example: "Selected make-up".'),
+    .describe(
+      'What the offer applies to, in the page’s own language, at most 60 characters. Leave the discount figure out of it, because the figure is shown beside it: for "Up to 80% off dresses" write "Dresses". For an offer on the whole shop use the page’s own words for that, such as "Everything" or "Todo". Example: "Selected make-up".',
+    ),
   type: z.enum(['sale', 'flash', 'code', 'gift', 'free_delivery', 'multi_buy', 'member', 'student', 'outlet']),
   discountKind: z.enum(['percent', 'amount', 'multi_buy', 'free_delivery', 'gift', 'none']),
   discountValue: z
@@ -34,7 +36,7 @@ export const extractedPromotionSchema = z.object({
   membersOnly: z.boolean(),
   appOnly: z.boolean(),
   alsoInStore: z.boolean(),
-  categories: z.array(category),
+  categories: z.array(category).describe('The kinds of goods the offer covers. Empty when it covers the whole shop.'),
   evidence: z
     .string()
     .describe('A short exact quote from the page that states this offer. Copy it character for character.'),

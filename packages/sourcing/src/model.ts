@@ -70,6 +70,8 @@ export interface PageState {
   promotionKeys: string[];
   /** Reads in a row in which the two AI passes disagreed. */
   disagreements: number;
+  /** The reading rules and the shop's categories at the last read. A page is read again when they change. */
+  rules?: string;
 }
 
 export interface SourceHealth {

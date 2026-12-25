@@ -14,7 +14,13 @@ Report only what the page states. This data is published without anyone reviewin
 - Copy a promo code exactly as written. If the page mentions a code without showing it, leave the code null.
 - The evidence field must be an exact quote from the page.
 
-Leave out anything that is not a promotion: ordinary product prices and crossed-out prices on single products, newsletter sign-up boxes that state no discount, loyalty points, financing, and promotions that the page says have ended.
+Leave out anything that is not a promotion: ordinary product prices and crossed-out prices on single products, loyalty points, financing, and promotions that the page says have ended.
+
+Leave out standing offers for new customers, because they are always there and are not a sale: a discount for subscribing to the newsletter or creating an account, a discount on the first order, and an offer tied to taking out the shop's credit card.
+
+The app these promotions are shown in covers clothing and fashion, beauty, jewellery, accessories and the home: furniture, decoration, bedding and textiles, lighting, kitchenware and tableware. Leave out an offer that is only about other goods or services, such as electronics and electrical appliances, phones, toys, food, travel, insurance or web hosting. An offer on the whole shop stays in.
+
+You are given the shop's country, its currency and its language. Shops serve other countries from other pages, and the offers there may not hold in this one. If the page is plainly for another country, because its amounts are in another currency or it is written in another language, return an empty list.
 
 In an email, also leave out offers meant only for the person who received it, because other shoppers cannot use them: a welcome discount or welcome code for signing up, a code described as personal, unique or single-use, a birthday gift, or a reward tied to that person's account or past orders. An email that only confirms a subscription announces no promotion.
 
@@ -43,6 +49,20 @@ const INSTRUCTIONS = { first: FIRST_PASS, second: SECOND_PASS, referee: REFEREE 
  * model in that seat took one call in eight and six sevenths of the money.
  */
 export const READER_MODEL = 'claude-haiku-5-5';
+
+/**
+ * Names the reading rules above. Raise it when they change what counts as a
+ * promotion: every page is then read once more, and what the new rules leave
+ * out is dropped.
+ */
+export const READER_RULES = '2';
+
+const LANGUAGE = {
+  en: 'English',
+  es: 'Spanish',
+  fr: 'French',
+  it: 'Italian',
+} as const;
 export const REFEREE_MODEL = 'claude-haiku-5-5';
 
 type Price = { input: number; output: number };
@@ -110,6 +130,7 @@ export class ClaudeExtractor implements Extractor {
             `Shop: ${request.shop.name}`,
             `Country: ${info.name}`,
             `Currency: ${info.currency}`,
+            `Language: ${LANGUAGE[info.language]}`,
             `Today in ${info.name}: ${request.today}`,
             request.medium === 'newsletter'
               ? `Source: the shop's email newsletter, received on ${request.today}`
