@@ -37,14 +37,14 @@ export interface RunOptions {
   /** Without an extractor only partner feeds and the calendar are processed. */
   extractor?: Extractor;
   /**
-   * A stronger, dearer reader that settles a page when the two readings differ
-   * or one of them fails. Without it, such a page is simply read again later.
+   * A third reader that settles a page when the two readings differ or one of
+   * them fails. Without it, such a page is simply read again later.
    */
   referee?: Extractor;
   awin?: AwinConfig;
   /** The inbox signed up to the shops' newsletters. Read only when there is an extractor. */
   mailbox?: Mailbox;
-  /** The most the AI reading may cost per day, in US dollars, for all countries together. 10 by default. */
+  /** The most the AI reading may cost per day, in US dollars, for all countries together. 3 by default. */
   dailyBudgetUsd?: number;
   /** What has been spent today so far, by every country. Pass the last run's `budget` back in. */
   budget?: DailyBudget;
@@ -268,7 +268,7 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
   const nowIso = now.toISOString();
   const info = COUNTRY_INFO[country];
   const today = localDate(now, info.timeZone);
-  const budgetCap = options.dailyBudgetUsd ?? 10;
+  const budgetCap = options.dailyBudgetUsd ?? 3;
   const websiteMinutes = options.websiteEveryMinutes ?? WEBSITE_MINUTES;
   const maxShops = options.maxShops ?? Infinity;
   const robots = new RobotsCache(fetcher, options.userAgent ?? DEFAULT_USER_AGENT);
@@ -503,7 +503,9 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
         // Once the referee has ruled, the page is settled until it changes. Without
         // a ruling, a page the readings differ on is read again, up to three times.
         const open = refereed ? 0 : disputed;
-        page.disagreements = unchanged && open > 0 ? page.disagreements + 1 : open > 0 ? 1 : 0;
+        // Counted whether or not the page changed in between: a page that differs on
+        // every visit would otherwise start its three quick tries afresh each hour.
+        page.disagreements = open > 0 ? page.disagreements + 1 : 0;
         page.hash = hash;
         page.promotionKeys = found.map(candidateKey);
       } catch (error) {
@@ -515,7 +517,7 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
         }
         report.sourceFailures += 1;
         failed = true;
-        page.disagreements = unchanged ? page.disagreements + 1 : 1;
+        page.disagreements += 1;
         page.hash = hash;
         for (const key of page.promotionKeys) seen.add(key);
         log(`${shop.id}: reading ${url} failed (${(error as Error).message})`);

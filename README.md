@@ -71,7 +71,7 @@ One run, for each shop that is due (shop websites twice a day, the partner feed 
 1. reads the Awin partner feed, when the Awin details are set;
 2. fetches the shop's sale pages, respecting `robots.txt`, and skips pages that have not changed;
 3. opens the newsletter inbox, when one is set, and takes the emails of the last three days that come from a shop in the directory (see below);
-4. has a small Claude model read each changed page and each new email twice, independently, and keeps what both readings agree on. When they differ, or one fails, a stronger model reads it once more and a promotion is kept when any two of the three readings agree;
+4. has a small Claude model read each changed page and each new email twice, independently, and keeps what both readings agree on. When they differ, or one fails, the page is read a third time and a promotion is kept when any two of the three readings agree;
 5. checks every candidate against fixed rules: the discount, the code and a quote must really be on the page, dates must make sense, and tracking links are never fetched;
 6. publishes what passes, retries what failed, and drops what fails three times;
 7. expires promotions that ended or are no longer seen;
@@ -85,9 +85,9 @@ Settings, as environment variables:
 | --- | --- |
 | `ANTHROPIC_API_KEY` | The AI reading. Without it, run with `--no-ai` and the engine still reads partner feeds and builds the sale calendar. |
 | `AWIN_PUBLISHER_ID`, `AWIN_ACCESS_TOKEN` | The Awin partner feed. Optional until the Awin account exists. |
-| `WHENSALE_DAILY_BUDGET_USD` | The daily cap on AI reading, for all countries together. 10 by default. |
+| `WHENSALE_DAILY_BUDGET_USD` | The daily cap on AI reading, for all countries together. 3 by default. |
 | `WHENSALE_EXTRACT_MODEL` | The Claude model that reads every changed page, twice. `claude-haiku-5-5` by default. |
-| `WHENSALE_REFEREE_MODEL` | The Claude model that settles a page the two readings differ on. `claude-opus-5-6` by default. `none` turns it off. |
+| `WHENSALE_REFEREE_MODEL` | The Claude model that reads a page a third time when the two readings differ. `claude-haiku-5-5` by default, the same small model under its own instructions. A stronger model such as `claude-opus-5-6` is more careful and cost about forty times as much per reading. `none` turns the third reading off. |
 | `WHENSALE_CHECK_HOURS` | How long to leave a shop's website between checks. 12 by default. |
 | `WHENSALE_IMAP_HOST`, `WHENSALE_IMAP_USER`, `WHENSALE_IMAP_PASSWORD` | The newsletter inbox, read over IMAP. Optional. `WHENSALE_IMAP_PORT` (993) and `WHENSALE_IMAP_FOLDER` (`INBOX`) can be set too. |
 | `WHENSALE_EMAIL_DIR` | A folder of saved `.eml` files to read in place of an IMAP inbox. |

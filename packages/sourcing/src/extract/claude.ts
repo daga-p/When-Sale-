@@ -36,9 +36,14 @@ Two earlier readers of this page did not agree on its promotions, and your readi
 
 const INSTRUCTIONS = { first: FIRST_PASS, second: SECOND_PASS, referee: REFEREE };
 
-/** The small model that reads every page, and the stronger one that settles disagreements. */
+/**
+ * The small model that reads every page twice, and the model that reads a page
+ * a third time when the two readings differ. The third reader is the same small
+ * model, under its own instructions: on the server's first days a stronger
+ * model in that seat took one call in eight and six sevenths of the money.
+ */
 export const READER_MODEL = 'claude-haiku-5-5';
-export const REFEREE_MODEL = 'claude-opus-5-6';
+export const REFEREE_MODEL = 'claude-haiku-5-5';
 
 type Price = { input: number; output: number };
 

@@ -62,6 +62,8 @@ function newsletterInbox(env: Environment): Mailbox | undefined {
  * a restart in the middle of a run costs the reading of these few at most.
  */
 const SHOPS_PER_PASS = 5;
+/** The most the AI reading may cost per day, for all countries together, unless a setting says otherwise. */
+const DAILY_BUDGET_USD = 3;
 
 /** A number from a setting. An empty or unreadable value counts as not set. */
 function numberSetting(value: string | undefined, fallback: number): number {
@@ -81,18 +83,15 @@ export function createEngine(options: EngineOptions): Engine {
   const readerModel = env.WHENSALE_EXTRACT_MODEL || READER_MODEL;
   const refereeModel = env.WHENSALE_REFEREE_MODEL || REFEREE_MODEL;
   const extractor = useAi ? new ClaudeExtractor({ model: readerModel }) : undefined;
-  // A referee that is the same model as the reader would add cost and no second opinion.
-  const referee =
-    useAi && refereeModel !== 'none' && refereeModel !== readerModel
-      ? new ClaudeExtractor({ model: refereeModel })
-      : undefined;
+  // The referee reads under its own instructions, so it is a third opinion even when it is the same model.
+  const referee = useAi && refereeModel !== 'none' ? new ClaudeExtractor({ model: refereeModel }) : undefined;
   const mailbox = useAi ? newsletterInbox(env) : undefined;
   const awin =
     env.AWIN_PUBLISHER_ID && env.AWIN_ACCESS_TOKEN
       ? { publisherId: env.AWIN_PUBLISHER_ID, accessToken: env.AWIN_ACCESS_TOKEN }
       : undefined;
   const checkHours = numberSetting(env.WHENSALE_CHECK_HOURS, 12);
-  const dailyBudgetUsd = numberSetting(env.WHENSALE_DAILY_BUDGET_USD, 10);
+  const dailyBudgetUsd = numberSetting(env.WHENSALE_DAILY_BUDGET_USD, DAILY_BUDGET_USD);
 
   // Spending is written down as it happens, one write after the other, so a run
   // that is cut short cannot make the daily cap forget what was already spent.
