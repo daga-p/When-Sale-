@@ -11,6 +11,7 @@ import { countryForRegion, type CountryCode, type Language } from '@whensale/cor
 import { deviceLanguage, deviceRegion } from '@/i18n';
 import { useSettings } from '@/state/store';
 import { AppThemeProvider, useTheme } from '@/theme';
+import { useDealsWidget } from '@/widget/sync';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -66,6 +67,8 @@ export default function RootLayout() {
   useEffect(() => {
     if (ready) void SplashScreen.hideAsync();
   }, [ready]);
+
+  useDealsWidget(settingsReady);
 
   if (!ready) return null;
 
