@@ -5,4 +5,4 @@ export * from './today';
 export * from './calendar';
 export * from './saved';
 export * from './search';
-export { allShops, shopCountByCategory, shopsForCountry, slugify } from './directory/index';
+export { allShops, registrableDomain, shopCountByCategory, shopDomain, shopsForCountry, slugify } from './directory/index';

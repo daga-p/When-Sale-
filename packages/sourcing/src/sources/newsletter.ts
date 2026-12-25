@@ -1,4 +1,4 @@
-import { COUNTRIES, type CountryCode, type Shop } from '@whensale/core';
+import { COUNTRIES, registrableDomain, type CountryCode, type Shop } from '@whensale/core';
 import { htmlToText } from '../html';
 import type { ShopConfig } from '../model';
 import type { NewsletterEmail } from '../ports';
@@ -12,11 +12,7 @@ function domainOf(address: string): string {
   return address.slice(address.lastIndexOf('@') + 1).toLowerCase();
 }
 
-/** "news.shop.co.uk" and "shop.co.uk" are the same sender for this purpose. */
-export function registrableDomain(host: string): string {
-  const parts = host.toLowerCase().split('.');
-  return parts.slice(/\.(co|com|org)\.[a-z]{2}$/.test(host) ? -3 : -2).join('.');
-}
+export { registrableDomain };
 
 /**
  * The country an email was signed up for. Each shop is subscribed with an
