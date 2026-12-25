@@ -44,9 +44,10 @@ const resolver: DnsResolver = async (name) => {
   return [[record]];
 };
 
-async function signed(message: string, signingDomain = 'email.zara.com'): Promise<string> {
+async function signed(message: string, signingDomain = 'email.zara.com', expires?: Date): Promise<string> {
   const { signatures, errors } = await dkimSign(message, {
     signTime: now,
+    ...(expires ? { expires } : {}),
     signatureData: [
       { signingDomain, selector: 's1', privateKey: keys.privateKey.export({ type: 'pkcs8', format: 'pem' }) as string },
     ],
@@ -98,7 +99,7 @@ describe('reading an email', () => {
     expect(await proofOfSender(genuine, 'email.zara.com', resolver)).toBe(true);
     expect(await proofOfSender(UNSIGNED, 'email.zara.com', resolver)).toEqual({ why: 'it carries no valid signature', retry: false });
     expect(await proofOfSender(genuine.replace('hasta 50%"', 'hasta 90%"'), 'email.zara.com', resolver)).toEqual({
-      why: 'the signature of the sender’s domain does not hold',
+      why: 'the signature of the sender’s domain does not hold (body hash did not verify)',
       retry: false,
     });
     // A shop that sends through a mailing company: the company's name is what a person needs to see.
@@ -113,6 +114,24 @@ describe('reading an email', () => {
     });
     const email = await parseEmail(UNSIGNED, now, { resolver });
     expect(email).toMatchObject({ authenticated: false, unproven: { retry: false } });
+  });
+
+  it('judges a signature as of the email’s arrival, so one that has run out since still counts', async () => {
+    // Some shops sign for a few days only. This one ran out a day after it was sent.
+    const shortLived = await signed(UNSIGNED, 'email.zara.com', later(1));
+    const arrived = new Date(now.getTime() + 60_000);
+    const muchLater = later(30);
+    expect(await proofOfSender(shortLived, 'email.zara.com', resolver, arrived)).toBe(true);
+    expect(await proofOfSender(shortLived, 'email.zara.com', resolver, muchLater)).toEqual({
+      why: 'the signature of the sender’s domain does not hold (expired)',
+      retry: false,
+    });
+    expect((await parseEmail(shortLived, arrived, { resolver })).authenticated).toBe(true);
+    // What the email was changed into after signing is named too.
+    expect(await proofOfSender(shortLived.replace('hasta 50%"', 'hasta 90%"'), 'email.zara.com', resolver, arrived)).toEqual({
+      why: 'the signature of the sender’s domain does not hold (body hash did not verify)',
+      retry: false,
+    });
   });
 
   it('reads the country from the end of the address', () => {
