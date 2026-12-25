@@ -1,4 +1,4 @@
-import type { Currency, Discount, Promotion } from './types';
+import type { Currency, Discount, Language, Promotion } from './types';
 
 const HOUR = 3_600_000;
 export const ENDING_SOON_MS = 48 * HOUR;
@@ -48,9 +48,13 @@ export function countdown(ms: number): Countdown {
 
 const SYMBOL: Record<Currency, string> = { EUR: '€', GBP: '£', USD: '$' };
 
-/** "€40", "£25", "$19.50". The symbol goes first in all five launch markets' shop copy. */
-export function formatMoney(value: number, currency: Currency): string {
+/** Languages that write the amount first and a decimal comma: "40 €", "19,50 €". */
+const SYMBOL_LAST: readonly Language[] = ['es', 'fr', 'it'];
+
+/** "€40", "£25", "$19.50" in English. "40 €", "19,50 €" in Spanish, French and Italian. */
+export function formatMoney(value: number, currency: Currency, language: Language = 'en'): string {
   const amount = Number.isInteger(value) ? String(value) : value.toFixed(2);
+  if (SYMBOL_LAST.includes(language)) return `${amount.replace('.', ',')}\u00A0${SYMBOL[currency]}`;
   return `${SYMBOL[currency]}${amount}`;
 }
 
@@ -58,13 +62,13 @@ export function formatMoney(value: number, currency: Currency): string {
  * The big number on a card: "−20%", "−€10", "3 for 2". Returns null for
  * discounts that have no number, which the app words in the user's language.
  */
-export function discountNumeral(discount: Discount | null): string | null {
+export function discountNumeral(discount: Discount | null, language: Language = 'en'): string | null {
   if (!discount) return null;
   switch (discount.kind) {
     case 'percent':
       return `\u2212${discount.value}%`;
     case 'amount':
-      return `\u2212${formatMoney(discount.value, discount.currency)}`;
+      return `\u2212${formatMoney(discount.value, discount.currency, language)}`;
     case 'multi_buy':
       return `${discount.buy}/${discount.pay}`;
     default:

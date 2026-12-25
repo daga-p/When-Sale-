@@ -1,12 +1,13 @@
 import {
   countdown,
   discountNumeral,
-  formatMoney,
+  formatMoney as moneyIn,
   msLeft,
+  type Currency,
   type Discount,
   type Promotion,
 } from '@whensale/core';
-import { localeTag, t, tn } from '@/i18n';
+import { currentLanguage, localeTag, t, tn } from '@/i18n';
 
 const DAY = 86_400_000;
 
@@ -84,6 +85,16 @@ export function endsLabel(promotion: Pick<Promotion, 'endsAt'>, now: Date): stri
   return t('endsIn', { time: `${two(parts.hours)}:${two(parts.minutes)}:${two(parts.seconds)}` });
 }
 
+/** For rows that are not redrawn every second: "Ends in 5 days", "Ends in 6h", "Ends in 12 min". */
+export function endsRowLabel(promotion: Pick<Promotion, 'endsAt'>, now: Date): string | null {
+  const left = msLeft(promotion, now);
+  if (left === null) return null;
+  const parts = countdown(left);
+  if (parts.days >= 1) return t('endsIn', { time: tn('days', parts.days) });
+  if (parts.hours >= 1) return t('endsIn', { time: t('hoursShort', { count: parts.hours }) });
+  return t('endsIn', { time: t('minutesShort', { count: Math.max(1, parts.minutes) }) });
+}
+
 /** The short form for rows: "ends today", "ends Sun", "ends 31 Dec". null when no end was announced. */
 export function endsShortLabel(promotion: Pick<Promotion, 'endsAt'>, now: Date): string | null {
   if (promotion.endsAt === null) return null;
@@ -149,7 +160,7 @@ export function headline(discount: Discount | null): Headline {
     const words = t('offer_multi_buy', { buy: discount.buy, pay: discount.pay });
     return { numeral: words, words };
   }
-  const numeral = discountNumeral(discount);
+  const numeral = discountNumeral(discount, currentLanguage());
   if (numeral) return { numeral, words: numeral };
   if (discount?.kind === 'free_delivery') return { numeral: null, words: t('offer_free_delivery') };
   if (discount?.kind === 'gift') return { numeral: null, words: t('offer_gift') };
@@ -172,4 +183,7 @@ export function offerLine(promotion: Pick<Promotion, 'discount' | 'title'>): str
   return promotion.title ? `${offer} · ${promotion.title}` : offer;
 }
 
-export { formatMoney };
+/** An amount the way the app's language writes it: "£25", "40 €". */
+export function formatMoney(value: number, currency: Currency): string {
+  return moneyIn(value, currency, currentLanguage());
+}

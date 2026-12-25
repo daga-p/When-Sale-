@@ -30,7 +30,7 @@ function Stat({ value, label, pink }: { value: string; label: string; pink?: boo
         minWidth: 0,
         height: 84,
         paddingTop: 14,
-        paddingHorizontal: 14,
+        paddingHorizontal: 12,
         borderRadius: 24,
         backgroundColor: colors.card,
         boxShadow: `0 10px 24px ${colors.shadow}`,
@@ -47,7 +47,15 @@ function Stat({ value, label, pink }: { value: string; label: string; pink?: boo
       >
         {value}
       </Text>
-      <Text weight="semibold" size={12.5} color={colors.secondary} numberOfLines={1} style={{ marginTop: 5 }}>
+      <Text
+        weight="semibold"
+        size={12.5}
+        color={colors.secondary}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
+        style={{ marginTop: 5 }}
+      >
         {label}
       </Text>
     </View>
@@ -111,15 +119,22 @@ function Offer({ promotion, shop, now }: OfferProps) {
         )}
       </View>
       {offer.numeral && (
-        <Text
-          weight="extrabold"
-          size={long ? 24 : 40}
-          tracking={long ? -1 : -2}
-          color={colors.numeral}
-          maxFontSizeMultiplier={1}
-        >
-          {offer.numeral}
-        </Text>
+        <View style={{ alignItems: 'flex-end' }}>
+          {prefix && (
+            <Text weight="bold" size={12} lineHeight={14} color={colors.secondary}>
+              {prefix}
+            </Text>
+          )}
+          <Text
+            weight="extrabold"
+            size={long ? 24 : 40}
+            tracking={long ? -1 : -2}
+            color={colors.numeral}
+            maxFontSizeMultiplier={1}
+          >
+            {offer.numeral}
+          </Text>
+        </View>
       )}
       {upcoming && (
         <Pressable
@@ -187,6 +202,9 @@ export default function ShopScreen() {
     .filter((promotion) => phaseAt(promotion, now) === 'upcoming')
     .sort((a, b) => Date.parse(a.startsAt ?? '') - Date.parse(b.startsAt ?? ''));
   const codes = live.filter(needsCode).length;
+  // The shop's partner link, when one of its live promotions came with one. Otherwise its front page.
+  const partner = live.find((promotion) => promotion.sources.some((source) => source.kind === 'partner_feed'));
+  const link = partner?.url ?? `https://${shop.website}`;
   const next = upcoming[0]?.startsAt;
 
   return (
@@ -309,7 +327,7 @@ export default function ShopScreen() {
           accessibilityLabel={t('shopAt', { shop: shop.name })}
           onPress={() => {
             tap();
-            Linking.openURL(`https://${shop.website}`).catch(() => undefined);
+            Linking.openURL(link).catch(() => undefined);
           }}
           style={{
             marginTop: 24,
@@ -329,6 +347,11 @@ export default function ShopScreen() {
           </Text>
           <Icon name="arrow" size={18} color={brand.action} strokeWidth={2.4} />
         </Pressable>
+        {partner && (
+          <Text size={12.5} lineHeight={18} color={colors.secondary} style={{ marginHorizontal: 20, marginTop: 12 }}>
+            {t('commission')}
+          </Text>
+        )}
       </ScrollView>
     </Screen>
   );

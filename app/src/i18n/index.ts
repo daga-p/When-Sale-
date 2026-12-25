@@ -1,6 +1,7 @@
 import { getLocales } from 'expo-localization';
 import type { Language } from '@whensale/core';
 import { en, type StringKey, type Strings } from './en';
+import { enUS } from './en-us';
 import { es } from './es';
 import { fr } from './fr';
 import { it } from './it';
@@ -54,9 +55,10 @@ function fill(template: string, values?: Values): string {
   );
 }
 
-/** A string in the app's language. */
+/** A string in the app's language. A phone set to the United States gets American spelling. */
 export function t(key: StringKey, values?: Values): string {
-  return fill(STRINGS[language][key] ?? en[key], values);
+  const american = language === 'en' && device.region === 'US' ? enUS[key] : undefined;
+  return fill(american ?? STRINGS[language][key] ?? en[key], values);
 }
 
 type PluralBase = {

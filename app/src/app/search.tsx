@@ -54,6 +54,7 @@ function ResultRow({ promotion, shop, now, upcoming, nameShop, onOpen }: ResultR
   return (
     <OfferRow
       numeral={offer.numeral}
+      qualifier={qualifier(promotion.discount)}
       title={nameShop ? `${shop.name} · ${what}` : what}
       code={upcoming ? null : promotion.code}
       detail={when}

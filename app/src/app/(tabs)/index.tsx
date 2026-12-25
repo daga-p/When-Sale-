@@ -43,6 +43,24 @@ function nextEvent(events: readonly CalendarEvent[], now: Date): CalendarEvent |
   return [...events].filter((event) => event.startsOn > today).sort((a, b) => a.startsOn.localeCompare(b.startsOn))[0] ?? null;
 }
 
+/** Nothing could be loaded and nothing was kept from before: say that, and claim nothing about the shops. */
+function Offline() {
+  const { colors } = useTheme();
+  return (
+    <View style={{ marginTop: 26 }}>
+      <Orb icon="moon" />
+      <View style={{ paddingHorizontal: 36, marginTop: 20 }}>
+        <Text accessibilityRole="header" weight="extrabold" size={30} tracking={-1.1} align="center">
+          {t('offlineTitle')}
+        </Text>
+        <Text size={16} lineHeight={24} color={colors.secondary} align="center" style={{ marginTop: 12 }}>
+          {t('offlineBody')}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
 interface QuietProps {
   followedCount: number;
   event: CalendarEvent | null;
@@ -137,7 +155,7 @@ export default function TodayScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const now = useNow(30_000);
-  const { feed, loading, failed, refresh } = useFeed();
+  const { feed, loading, failed, source, refresh } = useFeed();
   const followed = useSettings((state) => state.followed);
   const picked = useSettings((state) => state.categories);
   const alertsSeenAt = useSettings((state) => state.alertsSeenAt);
@@ -197,18 +215,29 @@ export default function TodayScreen() {
             justifyContent: 'space-between',
           }}
         >
-          <View>
+          {/* The title gives way to the two buttons. A long one ("Aujourd’hui") sends the date to a line of its own. */}
+          <View style={{ flex: 1, minWidth: 0 }}>
             <Logo />
-            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 3 }}>
-              <Text accessibilityRole="header" weight="extrabold" size={42} tracking={-1.5} lineHeight={46}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 10, marginTop: 3 }}>
+              <Text
+                accessibilityRole="header"
+                weight="extrabold"
+                size={42}
+                tracking={-1.5}
+                lineHeight={46}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.6}
+                style={{ maxWidth: '100%' }}
+              >
                 {t('tabToday')}
               </Text>
-              <Text weight="bold" size={13} color={colors.deepPink}>
+              <Text weight="bold" size={13} color={colors.deepPink} numberOfLines={1} style={{ flexShrink: 0 }}>
                 {headerDate(now)}
               </Text>
             </View>
           </View>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ flexDirection: 'row', gap: 8, marginLeft: 8 }}>
             <IconButton
               icon="search"
               label={t('search')}
@@ -227,13 +256,15 @@ export default function TodayScreen() {
           <Chips options={options} selected={filter} onSelect={setFilter} />
         </View>
 
-        {failed && (
+        {failed && source !== 'none' && (
           <Text size={13} color={colors.secondary} style={{ paddingHorizontal: 20, marginTop: 12 }}>
             {t('feedProblem')}
           </Text>
         )}
 
-        {hero ? (
+        {source === 'none' && failed ? (
+          <Offline />
+        ) : hero ? (
           <View style={{ paddingHorizontal: 16, marginTop: 15, gap: 12 }}>
             <HeroCard {...hero} now={now} onPress={() => openPromotion(hero.promotion)} />
             {pairs(live).map(([first, second]) => (

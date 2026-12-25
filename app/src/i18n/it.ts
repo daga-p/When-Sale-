@@ -111,6 +111,10 @@ export const it: Strings = {
   inDays_other: 'tra {count} giorni',
   followMoreShops: 'Segui altri negozi',
   feedProblem: 'Non siamo riusciti ad aggiornare i saldi. Trascina verso il basso per riprovare.',
+  notNow: 'Non ora',
+  searchShopsShort: 'Cerca negozi',
+  offlineTitle: 'Non riusciamo a caricare i saldi',
+  offlineBody: 'Controlla la connessione e trascina verso il basso per riprovare.',
 
   save: 'Salva',
   saved: 'Salvato',

@@ -111,6 +111,10 @@ export const es: Strings = {
   inDays_other: 'en {count} días',
   followMoreShops: 'Seguir más tiendas',
   feedProblem: 'No hemos podido actualizar las rebajas. Desliza hacia abajo para reintentar.',
+  notNow: 'Ahora no',
+  searchShopsShort: 'Buscar tiendas',
+  offlineTitle: 'No podemos cargar las rebajas',
+  offlineBody: 'Comprueba tu conexión y desliza hacia abajo para reintentar.',
 
   save: 'Guardar',
   saved: 'Guardado',

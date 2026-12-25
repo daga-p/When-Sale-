@@ -10,7 +10,7 @@ import { Screen } from '@/components/Surface';
 import { Text } from '@/components/Text';
 import { useFeed } from '@/data/feed';
 import { t } from '@/i18n';
-import { agoLabel, endsLabel, offerLine } from '@/lib/format';
+import { agoLabel, endsRowLabel, offerLine } from '@/lib/format';
 import { useNow } from '@/lib/now';
 import { useSettings } from '@/state/store';
 import { brand, useTheme } from '@/theme';
@@ -34,7 +34,7 @@ interface RowProps {
 function AlertRow({ event, shop, now, fresh }: RowProps) {
   const { colors } = useTheme();
   const { promotion, kind } = event;
-  const ends = endsLabel(promotion, now);
+  const ends = endsRowLabel(promotion, now);
   const line = [promotion.code && kind === 'new_code' ? promotion.code : null, offerLine(promotion), ends]
     .filter(Boolean)
     .join(' · ');

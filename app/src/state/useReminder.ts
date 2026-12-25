@@ -1,8 +1,23 @@
+import { Alert, Linking, Platform } from 'react-native';
 import type { CalendarEvent, Promotion, Shop } from '@whensale/core';
 import { t, tDynamic } from '@/i18n';
 import { offerLine } from '@/lib/format';
 import { cancelReminder, reminderTime, scheduleReminder } from '@/lib/reminders';
 import { useSettings } from './store';
+
+/**
+ * A bell that could not be given a notification goes off again, and says why:
+ * the phone does not let the app send alerts. A browser has no notifications
+ * at all, so there the bell keeps its state.
+ */
+function notScheduled(key: string): void {
+  if (Platform.OS === 'web') return;
+  useSettings.getState().clearReminder(key);
+  Alert.alert(t('alertsOffNote'), undefined, [
+    { text: t('notNow'), style: 'cancel' },
+    { text: t('openPhoneSettings'), onPress: () => void Linking.openSettings().catch(() => undefined) },
+  ]);
+}
 
 /**
  * The bell on a promotion. Turning it on schedules a reminder on the phone:
@@ -20,19 +35,22 @@ export function useReminder(promotion: Promotion, shop: Shop | undefined): { on:
       void cancelReminder(notificationId).catch(() => undefined);
       return;
     }
-    // The bell turns on at once. The notification follows if permission is given.
-    setReminder(promotion.id, null);
     const now = new Date();
     const at = reminderTime(promotion, now);
+    // Nothing left to remind about: no end date, or under an hour to go.
     if (!at) return;
+    // The bell turns on at once. The notification follows if permission is given.
+    setReminder(promotion.id, null);
     const name = shop?.name ?? '';
     const upcoming = promotion.startsAt !== null && Date.parse(promotion.startsAt) > now.getTime();
     const title = t(upcoming ? 'reminderTitleStart' : 'reminderTitleEnd', { shop: name });
     scheduleReminder(at, title, offerLine(promotion), `/promo/${promotion.id}`)
       .then((id) => {
-        if (id && useSettings.getState().reminders[promotion.id] !== undefined) setReminder(promotion.id, id);
+        if (useSettings.getState().reminders[promotion.id] === undefined) return;
+        if (id) setReminder(promotion.id, id);
+        else notScheduled(promotion.id);
       })
-      .catch(() => undefined);
+      .catch(() => notScheduled(promotion.id));
   };
 
   return { on, toggle };
@@ -69,9 +87,11 @@ export function useEventReminder(
     setReminder(key, null);
     scheduleReminder(at, tDynamic(`event_${event.key}`, 'event_generic'), t('eventReminderBody'), '/calendar')
       .then((id) => {
-        if (id && useSettings.getState().reminders[key] !== undefined) setReminder(key, id);
+        if (useSettings.getState().reminders[key] === undefined) return;
+        if (id) setReminder(key, id);
+        else notScheduled(key);
       })
-      .catch(() => undefined);
+      .catch(() => notScheduled(key));
   };
 
   return { on, possible, toggle };
