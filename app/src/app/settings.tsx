@@ -109,11 +109,11 @@ function Row({ icon, label, last, value, onPress, children }: RowProps) {
       >
         <Icon name={icon} size={17} color={colors.deepPink} strokeWidth={2} />
       </View>
-      <Text weight="bold" size={15} tracking={-0.2} numberOfLines={1} style={{ flex: 1, minWidth: 0 }}>
+      <Text weight="bold" size={15} tracking={-0.2} numberOfLines={1} style={{ flex: 1, minWidth: 48 }}>
         {label}
       </Text>
       {value !== undefined && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '55%' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: '66%' }}>
           <Text weight="semibold" size={14} color={colors.secondary} numberOfLines={1} style={{ flexShrink: 1 }}>
             {value}
           </Text>

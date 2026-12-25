@@ -83,9 +83,9 @@ const WORDS: Record<Language, Words> = {
 };
 
 /** "up to −40%", "3 for 2", "Free delivery". The same wording as the app's cards. */
-function offer(discount: Discount | null, words: Words): string {
+function offer(discount: Discount | null, words: Words, language: Language): string {
   if (discount?.kind === 'multi_buy') return words.multiBuy(discount.buy, discount.pay);
-  const numeral = discountNumeral(discount);
+  const numeral = discountNumeral(discount, language);
   if (numeral && (discount?.kind === 'percent' || discount?.kind === 'amount')) {
     if (discount.upTo) return `${words.upTo} ${numeral}`;
     if (discount.extra) return `${words.extra} ${numeral}`;
@@ -135,7 +135,7 @@ export function alertMessage(
   if (events.length === 1) {
     const { kind, promotion } = first;
     const shop = nameOf(promotion.shopId);
-    const what = offer(promotion.discount, words);
+    const what = offer(promotion.discount, words, reader.language);
     const until = promotion.endsAt
       ? words.ends(
           new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: reader.timeZone }).format(

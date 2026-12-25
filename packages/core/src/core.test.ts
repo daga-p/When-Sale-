@@ -5,6 +5,7 @@ import {
   countdown,
   countryForRegion,
   discountNumeral,
+  formatMoney,
   isEndingSoon,
   phaseAt,
   shopCountByCategory,
@@ -94,6 +95,17 @@ describe('promotion timing', () => {
     expect(discountNumeral({ kind: 'percent', value: 40, upTo: true, extra: false })).toBe('−40%');
     expect(discountNumeral({ kind: 'amount', value: 10, currency: 'GBP', upTo: false, extra: false })).toBe('−£10');
     expect(discountNumeral({ kind: 'free_delivery' })).toBeNull();
+  });
+
+  it('writes money the way the language does', () => {
+    expect(formatMoney(40, 'EUR')).toBe('€40');
+    expect(formatMoney(19.5, 'USD', 'en')).toBe('$19.50');
+    expect(formatMoney(40, 'EUR', 'es')).toBe('40\u00A0€');
+    expect(formatMoney(19.5, 'EUR', 'fr')).toBe('19,50\u00A0€');
+    expect(formatMoney(25, 'GBP', 'it')).toBe('25\u00A0£');
+    expect(discountNumeral({ kind: 'amount', value: 35, currency: 'EUR', upTo: false, extra: false }, 'fr')).toBe(
+      '−35\u00A0€',
+    );
   });
 });
 

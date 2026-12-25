@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CATEGORIES, shopCountByCategory, type Category } from '@whensale/core';
 import { PrimaryButton, StepHeader, tap } from '@/components/Controls';
@@ -15,14 +15,17 @@ interface CategoryCardProps {
   category: Category;
   shops: number;
   selected: boolean;
+  /** How high the card is. Under 150 points it is drawn tighter. */
+  height: number;
   onPress: () => void;
 }
 
-function CategoryCard({ category, shops, selected, onPress }: CategoryCardProps) {
+function CategoryCard({ category, shops, selected, height, onPress }: CategoryCardProps) {
   const { colors } = useTheme();
   const text = selected ? brand.white : colors.ink;
+  const compact = height < 150;
   const content = (
-    <View style={{ flex: 1, padding: 18, justifyContent: 'space-between' }}>
+    <View style={{ flex: 1, padding: compact ? 14 : 18, justifyContent: 'space-between' }}>
       <View
         style={[
           {
@@ -46,9 +49,9 @@ function CategoryCard({ category, shops, selected, onPress }: CategoryCardProps)
       </View>
       <View
         style={{
-          width: 56,
-          height: 56,
-          borderRadius: 20,
+          width: compact ? 44 : 56,
+          height: compact ? 44 : 56,
+          borderRadius: compact ? 16 : 20,
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: selected ? 'rgba(255,255,255,0.22)' : colors.blush,
@@ -56,13 +59,14 @@ function CategoryCard({ category, shops, selected, onPress }: CategoryCardProps)
           borderColor: 'rgba(255,255,255,0.5)',
         }}
       >
-        <Icon name={category} size={30} color={selected ? brand.white : colors.deepPink} strokeWidth={1.6} />
+        <Icon name={category} size={compact ? 24 : 30} color={selected ? brand.white : colors.deepPink} strokeWidth={1.6} />
       </View>
       <View>
-        <Text weight="extrabold" size={20} tracking={-0.5} lineHeight={22} color={text}>
-          {t(`categoryLong_${category}`)}
+        {/* A low card has room for one line, so it takes the short name: "Fashion" for "Clothing and fashion". */}
+        <Text weight="extrabold" size={compact ? 18 : 20} tracking={-0.5} lineHeight={22} color={text} numberOfLines={compact ? 1 : 2}>
+          {t(compact ? `category_${category}` : `categoryLong_${category}`)}
         </Text>
-        <Text weight="semibold" size={13} color={selected ? brand.white : colors.secondary} style={{ marginTop: 5 }}>
+        <Text weight="semibold" size={13} color={selected ? brand.white : colors.secondary} style={{ marginTop: compact ? 2 : 5 }}>
           {tn('shopCount', shops)}
         </Text>
       </View>
@@ -78,7 +82,7 @@ function CategoryCard({ category, shops, selected, onPress }: CategoryCardProps)
         tap();
         onPress();
       }}
-      style={({ pressed }) => ({ flex: 1, height: 186, transform: [{ scale: pressed ? 0.98 : 1 }] })}
+      style={({ pressed }) => ({ flex: 1, height, transform: [{ scale: pressed ? 0.98 : 1 }] })}
     >
       {selected ? (
         <PinkSurface style={{ flex: 1, boxShadow: '0 16px 30px rgba(224,5,122,0.3)' }}>
@@ -104,6 +108,12 @@ export default function CategoriesScreen() {
   const finish = useSettings((state) => state.finishOnboarding);
   const counts = shopCountByCategory(country);
   const bottom = Math.max(insets.bottom, 28);
+  // The cards share the room between the heading and the button, so that every row is in view on
+  // a current iPhone. Some 356 points go to the bar, the heading, the counter and the button.
+  const window = useWindowDimensions();
+  const rows = Math.ceil(CATEGORIES.length / 2);
+  const room = window.height - insets.top - bottom - 356 - (rows - 1) * 12;
+  const cardHeight = Math.max(116, Math.min(186, Math.floor(room / rows)));
 
   const skip = () => {
     finish();
@@ -132,6 +142,7 @@ export default function CategoriesScreen() {
                   category={category}
                   shops={counts[category]}
                   selected={selected.includes(category)}
+                  height={cardHeight}
                   onPress={() => toggle(category)}
                 />
               ))}
@@ -139,7 +150,8 @@ export default function CategoriesScreen() {
           ))}
         </View>
       </ScrollView>
-      <BottomFade height={bottom + 140} />
+      {/* Solid behind the counter, so that a card scrolling under it on a small phone does not show through. */}
+      <BottomFade height={bottom + 150} solidFrom={0.3} />
       <View style={{ position: 'absolute', left: 24, right: 24, bottom }}>
         <Text weight="semibold" size={14} color={colors.secondary} align="center" style={{ marginBottom: 14 }}>
           {t('selectedOf', { count: selected.length, total: CATEGORIES.length })}

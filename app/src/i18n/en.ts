@@ -2,7 +2,7 @@
 export const en = {
   appName: 'When Sale?',
 
-  welcomeTitleStart: 'Every sale. The second it ',
+  welcomeTitleStart: 'Every sale. As soon as it ',
   welcomeTitleAccent: 'drops.',
   welcomeBody: 'Sales, promo codes and flash offers from your favourite shops, all in one place.',
   getStarted: 'Get started',
@@ -110,6 +110,10 @@ export const en = {
   inDays_other: 'in {count} days',
   followMoreShops: 'Follow more shops',
   feedProblem: 'We could not refresh the sales just now. Pull down to try again.',
+  notNow: 'Not now',
+  searchShopsShort: 'Search shops',
+  offlineTitle: 'We can’t load the sales',
+  offlineBody: 'Check your connection, then pull down to try again.',
 
   save: 'Save',
   saved: 'Saved',

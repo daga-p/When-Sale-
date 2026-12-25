@@ -96,14 +96,20 @@ export function Screen({ children, sparkle = 160 }: ScreenProps) {
   );
 }
 
+interface BottomFadeProps {
+  height?: number;
+  /** How far down the fade turns solid, from 0 (at its top) to 1. Lower hides more of what scrolls under it. */
+  solidFrom?: number;
+}
+
 /** Fades the list into the ground behind the floating tab bar or a fixed button. */
-export function BottomFade({ height = 110 }: { height?: number }) {
+export function BottomFade({ height = 110, solidFrom = 0.7 }: BottomFadeProps) {
   const { colors } = useTheme();
   return (
     <LinearGradient
       pointerEvents="none"
       colors={[`${colors.groundBottom}00`, colors.groundBottom]}
-      locations={[0, 0.7]}
+      locations={[0, solidFrom]}
       style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height }}
     />
   );

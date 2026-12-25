@@ -21,7 +21,7 @@ import { TAB_BAR_SPACE } from '@/components/TabBar';
 import { Text } from '@/components/Text';
 import { useFeed } from '@/data/feed';
 import { t, tn } from '@/i18n';
-import { endedLabel, endsShortLabel, headline, offerLine, startsLabel } from '@/lib/format';
+import { endedLabel, endsShortLabel, headline, offerLine, qualifier, startsLabel } from '@/lib/format';
 import { useNow } from '@/lib/now';
 import { useSettings } from '@/state/store';
 import { useReminder } from '@/state/useReminder';
@@ -168,6 +168,7 @@ function SavedRow({ promotion, shop, now, bell }: SavedRowProps) {
   return (
     <OfferRow
       numeral={offer.numeral}
+      qualifier={qualifier(promotion.discount)}
       title={shop.name}
       code={upcoming ? null : promotion.code}
       detail={detail}
@@ -196,6 +197,7 @@ function EndedRow({ snapshot, now }: { snapshot: SavedSnapshot; now: Date }) {
   return (
     <OfferRow
       numeral={headline(snapshot.discount).numeral}
+      qualifier={qualifier(snapshot.discount)}
       muted
       title={snapshot.shopName}
       detail={endedLabel(snapshot.endedAt ?? now.toISOString(), now)}

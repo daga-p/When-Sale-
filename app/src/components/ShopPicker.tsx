@@ -185,7 +185,7 @@ export function ShopPicker({ shops, promotions, now, bottomSpace = 0, onOpenShop
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder={tn('searchShops', shops.length)}
+            placeholder={t('searchShopsShort')}
             placeholderTextColor={colors.secondary}
             accessibilityLabel={tn('searchShops', shops.length)}
             autoCorrect={false}

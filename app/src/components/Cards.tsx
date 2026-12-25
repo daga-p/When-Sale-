@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { msLeft, type CalendarEvent, type Promotion, type Shop } from '@whensale/core';
 import { t, tDynamic } from '@/i18n';
-import { dayAndMonth, endsLabel, headline, offerLine, qualifier, startsLabel } from '@/lib/format';
+import { dayAndMonth, endsLabel, endsRowLabel, headline, offerLine, qualifier, startsLabel } from '@/lib/format';
 import { useNow } from '@/lib/now';
 import { useEventReminder, useReminder } from '@/state/useReminder';
 import { brand, useTheme } from '@/theme';
@@ -137,6 +137,7 @@ export function HeroCard({ promotion, shop, now, onPress }: CardProps) {
 export function HalfCard({ promotion, shop, now, onPress }: CardProps) {
   const { colors } = useTheme();
   const { numeral, words } = headline(promotion.discount);
+  const prefix = qualifier(promotion.discount);
   const left = msLeft(promotion, now);
   const urgent = left !== null && left < DAY;
   const ends = endsLabel(promotion, now);
@@ -193,11 +194,16 @@ export function HalfCard({ promotion, shop, now, onPress }: CardProps) {
       <View style={{ flex: 1, padding: 16, gap: 10, justifyContent: 'space-between' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <ShopAvatar id={shop.id} name={shop.name} size={30} tone={urgent ? 'ink' : 'auto'} />
-          <Text weight="extrabold" size={14} color={text} numberOfLines={1} style={{ flex: 1 }}>
+          <Text weight="extrabold" size={14} lineHeight={17} color={text} numberOfLines={2} style={{ flex: 1 }}>
             {shop.name}
           </Text>
         </View>
         <View>
+          {prefix && (
+            <Text weight="bold" size={12.5} lineHeight={15} color={urgent ? brand.ink : colors.secondary}>
+              {prefix}
+            </Text>
+          )}
           <Text
             weight="extrabold"
             size={numeral ? 50 : 24}
@@ -239,7 +245,7 @@ export function PromotionRow({ promotion, shop, now, onPress, bell }: RowProps) 
   const { colors } = useTheme();
   const reminder = useReminder(promotion, shop);
   const upcoming = promotion.startsAt !== null && Date.parse(promotion.startsAt) > now.getTime();
-  const when = upcoming ? startsLabel(promotion.startsAt!, now) : endsLabel(promotion, now);
+  const when = upcoming ? startsLabel(promotion.startsAt!, now) : endsRowLabel(promotion, now);
   const line = when ? `${offerLine(promotion)} · ${when}` : offerLine(promotion);
   return (
     <Pressable
@@ -389,6 +395,8 @@ export function EventCard({ event, now }: { event: CalendarEvent; now: Date }) {
 interface OfferRowProps {
   /** The big figure: "−20%", "3 for 2". null when the offer has no number. */
   numeral: string | null;
+  /** The small word over the figure: "up to", "extra". */
+  qualifier?: string | null;
   /** Greyed, for a promotion that has ended. */
   muted?: boolean;
   title: string;
@@ -402,7 +410,17 @@ interface OfferRowProps {
 }
 
 /** A promotion as a row that leads with its number: in Saved and in search results. */
-export function OfferRow({ numeral, muted, title, code, detail, accessibilityLabel, onPress, action }: OfferRowProps) {
+export function OfferRow({
+  numeral,
+  qualifier: prefix,
+  muted,
+  title,
+  code,
+  detail,
+  accessibilityLabel,
+  onPress,
+  action,
+}: OfferRowProps) {
   const { colors } = useTheme();
   const long = (numeral?.length ?? 0) > 4;
   const row: ViewStyle = {
@@ -420,6 +438,11 @@ export function OfferRow({ numeral, muted, title, code, detail, accessibilityLab
   const content = (
     <>
       <View style={{ minWidth: 88 }}>
+        {numeral && prefix && (
+          <Text weight="bold" size={12} lineHeight={14} color={colors.secondary}>
+            {prefix}
+          </Text>
+        )}
         {numeral ? (
           <Text
             weight="extrabold"

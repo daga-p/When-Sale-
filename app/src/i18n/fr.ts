@@ -111,6 +111,10 @@ export const fr: Strings = {
   inDays_other: 'dans {count} jours',
   followMoreShops: 'Suivre plus de boutiques',
   feedProblem: 'Impossible d’actualiser les promos pour l’instant. Tirez vers le bas pour réessayer.',
+  notNow: 'Pas maintenant',
+  searchShopsShort: 'Rechercher',
+  offlineTitle: 'Impossible de charger les promos',
+  offlineBody: 'Vérifiez votre connexion, puis tirez vers le bas pour réessayer.',
 
   save: 'Enregistrer',
   saved: 'Enregistré',

@@ -18,7 +18,10 @@ const KINDS: { key: keyof AlertPreferences; icon: IconName; title: StringKey; hi
   { key: 'newCode', icon: 'tag', title: 'alertNewCode', hint: 'alertNewCodeHint' },
 ];
 
-/** What an alert will look like, before the phone asks for permission. */
+/**
+ * What an alert will look like, before the phone asks for permission. The card
+ * may grow by a line or two in the longer languages: there is room under it.
+ */
 function ExampleAlert() {
   return (
     <View style={{ height: 150, marginTop: 14 }}>
@@ -43,14 +46,14 @@ function ExampleAlert() {
           <Image source={require('@/assets/images/logo-mark.png')} style={{ width: 44, height: 44, borderRadius: 12 }} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-              <Text weight="extrabold" size={14.5} tracking={-0.2} color={brand.ink} numberOfLines={1} style={{ flex: 1 }} maxFontSizeMultiplier={1.1}>
+              <Text weight="extrabold" size={14.5} tracking={-0.2} color={brand.ink} numberOfLines={2} style={{ flex: 1 }} maxFontSizeMultiplier={1.1}>
                 {t('sampleAlertTitle')}
               </Text>
               <Text weight="semibold" size={12} color={brand.secondary} maxFontSizeMultiplier={1.1}>
                 {t('now')}
               </Text>
             </View>
-            <Text size={13.5} lineHeight={18} color={brand.secondary} numberOfLines={2} style={{ marginTop: 2 }} maxFontSizeMultiplier={1.1}>
+            <Text size={13.5} lineHeight={18} color={brand.secondary} numberOfLines={3} style={{ marginTop: 2 }} maxFontSizeMultiplier={1.1}>
               {t('sampleAlertBody')}
             </Text>
           </View>

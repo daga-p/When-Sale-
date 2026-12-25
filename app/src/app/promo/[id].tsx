@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Linking, Platform, Pressable, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { countdown, formatMoney, msLeft, snapshotOf, type Promotion, type Shop } from '@whensale/core';
+import { countdown, msLeft, phaseAt, snapshotOf, type Promotion, type Shop } from '@whensale/core';
 import { Orb } from '@/components/ComingSoon';
 import { IconButton, PrimaryButton, ShopAvatar, tap } from '@/components/Controls';
 import { Icon } from '@/components/Icon';
@@ -14,8 +14,9 @@ import { Text } from '@/components/Text';
 import { useFeed } from '@/data/feed';
 import { t } from '@/i18n';
 import type { StringKey } from '@/i18n/en';
-import { checkedLabel, headline, longDate, offerLine, qualifier } from '@/lib/format';
+import { checkedLabel, formatMoney, headline, longDate, offerLine, qualifier } from '@/lib/format';
 import { useNow } from '@/lib/now';
+import { reminderTime } from '@/lib/reminder-time';
 import { useSettings } from '@/state/store';
 import { useReminder } from '@/state/useReminder';
 import { brand, useTheme } from '@/theme';
@@ -188,9 +189,14 @@ function Found({ promotion, shop }: { promotion: Promotion; shop: Shop }) {
     return () => clearTimeout(timer);
   }, [copied]);
 
+  // A promotion can end while its page is open, or still be in a feed that was saved earlier.
+  if (phaseAt(promotion, now) === 'ended') return <Gone />;
+
   const { numeral, words } = headline(promotion.discount);
   const prefix = qualifier(promotion.discount);
   const upcoming = promotion.startsAt !== null && Date.parse(promotion.startsAt) > now.getTime();
+  // The bell is left out when there is nothing to remind about: no end date, or under an hour to go.
+  const canRemind = reminder.on || reminderTime(promotion, now) !== null;
   const viaPartner = promotion.sources.some((source) => source.kind === 'partner_feed');
   const rows = details(promotion);
 
@@ -469,16 +475,18 @@ function Found({ promotion, shop }: { promotion: Promotion; shop: Shop }) {
           onPress={() => void Linking.openURL(promotion.url).catch(() => undefined)}
           style={{ flex: 1 }}
         />
-        <IconButton
-          icon="bell"
-          label={t(upcoming ? 'remindAtStart' : 'remindBeforeEnd')}
-          size={58}
-          iconColor={reminder.on ? brand.white : undefined}
-          iconFill={reminder.on ? brand.white : 'none'}
-          accessibilityState={{ selected: reminder.on }}
-          onPress={reminder.toggle}
-          style={reminder.on ? { backgroundColor: brand.action } : undefined}
-        />
+        {canRemind && (
+          <IconButton
+            icon="bell"
+            label={t(upcoming ? 'remindAtStart' : 'remindBeforeEnd')}
+            size={58}
+            iconColor={reminder.on ? brand.white : undefined}
+            iconFill={reminder.on ? brand.white : 'none'}
+            accessibilityState={{ selected: reminder.on }}
+            onPress={reminder.toggle}
+            style={reminder.on ? { backgroundColor: brand.action } : undefined}
+          />
+        )}
       </View>
     </Screen>
   );
