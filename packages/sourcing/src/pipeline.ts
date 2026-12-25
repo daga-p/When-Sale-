@@ -553,11 +553,12 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
     // Emails that are not a shop's newsletter may be private, so nothing about
     // them is logged or kept: no sender, no subject, and only a hash of the id.
     const unread: Record<string, number> = {};
+    let waiting = 0;
     for (const email of inbox) {
       if (readerDown || options.shouldStop?.()) break;
-      // The "2" sets these marks apart from older ones, which were also given to
-      // emails whose check had only failed for the moment.
-      const mark = sha256(`2:${email.id}`).slice(0, 16);
+      // The number sets these marks apart from older ones, which were also given to
+      // emails whose check had only failed for the moment, or was made as of the wrong day.
+      const mark = sha256(`3:${email.id}`).slice(0, 16);
       const signedUpFor = countryOfRecipients(email.to);
       // Another country's run deals with its own emails.
       if (signedUpFor && signedUpFor !== country) continue;
@@ -579,7 +580,10 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
         continue;
       }
       // Left for a later run when the budget is nearly spent.
-      if (!mayRead(shop)) continue;
+      if (!mayRead(shop)) {
+        waiting += 1;
+        continue;
+      }
 
       const text = emailToText(email);
       const home = `https://${shop.website}`;
@@ -608,6 +612,7 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
       }
     }
     for (const [why, count] of Object.entries(unread)) log(`newsletters: left ${count} email(s) unread (${why})`);
+    if (waiting > 0) log(`newsletters: left ${waiting} email(s) for a later run (today's reading budget is spent)`);
   }
 
   // 4. Candidates that failed a passing check earlier and are due another try.

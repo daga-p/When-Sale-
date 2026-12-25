@@ -123,7 +123,8 @@ export default function CategoriesScreen() {
           {t('categoriesBody')}
         </Text>
         <View style={{ marginTop: 24, gap: 12, marginHorizontal: -4 }}>
-          {[CATEGORIES.slice(0, 2), CATEGORIES.slice(2, 4)].map((row) => (
+          {/* Two to a row. With an odd number the last card takes the whole width. */}
+          {CATEGORIES.flatMap((_, index) => (index % 2 === 0 ? [CATEGORIES.slice(index, index + 2)] : [])).map((row) => (
             <View key={row.join()} style={{ flexDirection: 'row', gap: 12 }}>
               {row.map((category) => (
                 <CategoryCard

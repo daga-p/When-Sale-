@@ -137,6 +137,14 @@ const ICONS = {
       <Path d="M10.500 13.500h3" />
     </>
   ),
+  // A table lamp, for the home category. A house would read as a "home" tab.
+  home: (
+    <>
+      <Path d="M8.500 4h7l3 8.500h-13L8.500 4z" />
+      <Path d="M12 12.500V20" />
+      <Path d="M8.500 20h7" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof ICONS;

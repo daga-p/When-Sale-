@@ -34,6 +34,26 @@
         {
           "color": "#E0057A"
         }
+      ],
+      [
+        "expo-widgets",
+        {
+          "widgets": [
+            {
+              "name": "DealsWidget",
+              "displayName": "Today’s best sales",
+              "description": "The best live sales from the shops you follow.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "systemLarge"
+                ],
+                "initialLayout": "src/widget/DealsWidget.tsx"
+              }
+            }
+          ]
+        }
       ]
     ],
     "experiments": {

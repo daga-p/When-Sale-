@@ -1,6 +1,6 @@
 # When Sale?
 
-An iPhone app that collects sales, promo codes and flash offers from fashion, beauty, jewellery and accessories shops, with a calendar of upcoming sales and alerts when a followed shop starts one. It launches in Spain, France, Italy, the United Kingdom and the United States.
+An iPhone app that collects sales, promo codes and flash offers from fashion, beauty, jewellery, accessories and home shops, with a calendar of upcoming sales and alerts when a followed shop starts one. It launches in Spain, France, Italy, the United Kingdom and the United States.
 
 The service is built to run without a daily team: promotions are found, checked, published and expired automatically.
 
@@ -59,6 +59,23 @@ Where things are:
 All motion is decoration, and it stops when Reduce Motion is on.
 
 To send a new version to TestFlight, open the repository's Actions tab, pick "iPhone build", press "Run workflow" and choose `production`. [EAS Build](https://docs.expo.dev/build/introduction/) builds it in Expo's cloud and passes it on to App Store Connect, and it shows up in TestFlight some minutes after the build ends. The build number goes up by itself. The Apple signing and the App Store Connect key were set up once with `npx testflight` and are kept on the Expo account. No Mac is needed.
+
+### The home screen widget
+
+The app has a widget for the iPhone home screen in three sizes: today's best sales from the shops you follow, the strongest first, with every shop's best promotion ahead of a second one from any shop. It is built with [expo-widgets](https://docs.expo.dev/versions/latest/sdk/widgets/) and lives in `app/src/widget`.
+
+A widget cannot fetch anything and cannot run the app's code. So whenever the feed is loaded, or a shop is followed or unfollowed, the app works out the coming week for it: what to show now, at each midnight, and each time a promotion of a followed shop starts or ends. After a week without the app being opened, the widget asks to be opened instead of showing promotions nobody has checked. Tapping a row opens that promotion.
+
+`DealsWidget.tsx` is handed to the widget as text and runs there alone, so its function can use nothing from outside its own body. What it shows is chosen by `bestDeals` and `widgetMoments` in `packages/core`, which are tested.
+
+The widget is a second program inside the app, and Apple signs it separately. The first build that contains it has to be started by hand on a Mac, so that the signing for the widget can be made:
+
+```
+cd app
+npx eas-cli@latest build --platform ios --profile production --auto-submit
+```
+
+After that one build, new versions go to TestFlight from the Actions tab as before. To see the widget in the Simulator, make the native project again first: `npx expo prebuild --platform ios --clean`, then `npx expo run:ios`.
 
 ## The sourcing engine
 
@@ -181,6 +198,7 @@ docker run --rm -p 8080:8080 -v whensale-data:/data -e WHENSALE_DATA_DIR=/data w
 
 - `docs/index.html` is the home page.
 - `docs/privacy/`, `docs/terms/` and `docs/support/` hold the other pages.
+- `docs/es/`, `docs/fr/` and `docs/it/` hold the Spanish, French and Italian versions of the privacy policy and terms. They follow the English pages section by section, so a change to one language needs the same change in the other three.
 - `docs/assets/site.css` holds every style. The colours and fonts at the top of that file follow the app's design.
 - `docs/assets/fonts/` holds Plus Jakarta Sans, used under the SIL Open Font License (see `OFL.txt` there).
 
