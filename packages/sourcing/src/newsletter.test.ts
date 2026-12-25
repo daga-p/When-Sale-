@@ -114,6 +114,12 @@ describe('reading an email', () => {
     expect(shopOfSender('news@email.zara', spain)).toBeUndefined();
   });
 
+  it('knows a brand that sends from a domain of another name, and a country domain with two endings', () => {
+    expect(shopOfSender('info@communication.sephora-info.com', spain)?.id).toBe('sephora-es');
+    expect(shopOfSender('info@sephora-info.com.example', spain)).toBeUndefined();
+    expect(shopOfSender('info@service-mail.zalando.co.uk', shopsForCountry('GB'))?.id).toBe('zalando-gb');
+  });
+
   it('reads saved .eml files from a folder', async () => {
     const folder = await mkdtemp(path.join(tmpdir(), 'whensale-mail-'));
     await writeFile(path.join(folder, 'one.eml'), await signed(UNSIGNED));
