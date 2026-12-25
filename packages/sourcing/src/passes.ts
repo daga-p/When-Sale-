@@ -21,6 +21,7 @@ function addUp(sum: RunReport | undefined, pass: RunReport): RunReport {
     pagesFetched: sum.pagesFetched + pass.pagesFetched,
     pagesUnchanged: sum.pagesUnchanged + pass.pagesUnchanged,
     pagesBlockedByRobots: sum.pagesBlockedByRobots + pass.pagesBlockedByRobots,
+    emailsFound: sum.emailsFound + pass.emailsFound,
     emailsRead: sum.emailsRead + pass.emailsRead,
     emailsSkipped: sum.emailsSkipped + pass.emailsSkipped,
     sourceFailures: sum.sourceFailures + pass.sourceFailures,
