@@ -162,6 +162,7 @@ export const es: Strings = {
   reminderTitleStart: 'Empiezan las rebajas de {shop}',
   reminderTitleEnd: 'Las rebajas de {shop} terminan pronto',
   shareText: '{shop}: {offer}',
+  shareFoundIn: 'Visto en la app When Sale?',
 
   comingTitle: 'Muy pronto',
   alertsWeek: 'Los últimos 7 días en tus tiendas',

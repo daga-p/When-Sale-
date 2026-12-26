@@ -16,10 +16,14 @@ import { t } from '@/i18n';
 import type { StringKey } from '@/i18n/en';
 import { checkedLabel, formatMoney, headline, longDate, offerLine, qualifier } from '@/lib/format';
 import { useNow } from '@/lib/now';
+import { goodMoment } from '@/lib/rating';
 import { reminderTime } from '@/lib/reminder-time';
 import { useSettings } from '@/state/store';
 import { useReminder } from '@/state/useReminder';
 import { brand, useTheme } from '@/theme';
+
+/** Where a shared offer sends people who do not have the app yet. */
+const SITE = 'https://whensale.net';
 
 const two = (value: number) => String(value).padStart(2, '0');
 
@@ -205,11 +209,14 @@ function Found({ promotion, shop }: { promotion: Promotion; shop: Shop }) {
     await Clipboard.setStringAsync(promotion.code);
     if (Platform.OS !== 'web') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setCopied(true);
+    goodMoment();
   };
 
   const share = () => {
-    const message = t('shareText', { shop: shop.name, offer: offerLine(promotion) });
-    Share.share({ message: promotion.code ? `${message} · ${promotion.code}` : message }).catch(() => undefined);
+    const offer = t('shareText', { shop: shop.name, offer: offerLine(promotion) });
+    // The offer, then where it was found, so whoever gets it can find the app too.
+    const message = `${promotion.code ? `${offer} · ${promotion.code}` : offer}\n\n${t('shareFoundIn')}\n${SITE}`;
+    Share.share({ message }).catch(() => undefined);
   };
 
   return (
@@ -254,7 +261,10 @@ function Found({ promotion, shop }: { promotion: Promotion; shop: Shop }) {
                 iconColor={brand.action}
                 iconFill={saved ? brand.hotPink : 'none'}
                 accessibilityState={{ selected: saved }}
-                onPress={() => toggleSaved(snapshotOf(promotion, shop.name, now))}
+                onPress={() => {
+                  toggleSaved(snapshotOf(promotion, shop.name, now));
+                  if (!saved) goodMoment();
+                }}
               />
               <IconButton icon="share" label={t('share')} tone="glass" onPress={share} />
             </View>
@@ -434,6 +444,7 @@ function Found({ promotion, shop }: { promotion: Promotion; shop: Shop }) {
                     onPress={() => {
                       tap();
                       castVote(promotion.id, answer);
+                      if (answer === 'worked' && vote !== 'worked') goodMoment();
                     }}
                     style={{
                       height: 36,
