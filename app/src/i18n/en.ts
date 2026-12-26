@@ -74,6 +74,7 @@ export const en = {
   search: 'Search',
   alerts: 'Alerts',
   forYou: 'For you',
+  bestToday: 'Today’s best',
   liveNow: 'Live now',
   upTo: 'up to',
   extra: 'extra',

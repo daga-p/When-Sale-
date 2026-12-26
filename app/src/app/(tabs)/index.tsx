@@ -19,6 +19,7 @@ import { Icon } from '@/components/Icon';
 import { BottomFade, Screen } from '@/components/Surface';
 import { TAB_BAR_SPACE } from '@/components/TabBar';
 import { Text } from '@/components/Text';
+import { Peeking } from '@/components/Unicorn';
 import { useFeed } from '@/data/feed';
 import { t, tDynamic, tn } from '@/i18n';
 import { daysUntil, headerDate, weekdayDayMonth } from '@/lib/format';
@@ -265,8 +266,10 @@ export default function TodayScreen() {
         {source === 'none' && failed ? (
           <Offline />
         ) : hero ? (
-          <View style={{ paddingHorizontal: 16, marginTop: 15, gap: 12 }}>
-            <HeroCard {...hero} now={now} onPress={() => openPromotion(hero.promotion)} />
+          <View style={{ paddingHorizontal: 16, gap: 12 }}>
+            <Peeking label={t('bestToday')}>
+              <HeroCard {...hero} now={now} onPress={() => openPromotion(hero.promotion)} />
+            </Peeking>
             {pairs(live).map(([first, second]) => (
               <View key={first.promotion.id} style={{ flexDirection: 'row', gap: 12 }}>
                 <HalfCard {...first} now={now} onPress={() => openPromotion(first.promotion)} />

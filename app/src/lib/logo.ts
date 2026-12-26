@@ -119,6 +119,15 @@ const TEMPLATE = CHOSEN === 'off' ? '' : CHOSEN;
 /** Sent with each request for a logo. A logo service wants to know which site or app embeds it. */
 export const LOGO_HEADERS = { Referer: 'https://whensale.net/' };
 
+/**
+ * Shops that live under a sister brand's address, and the domain their own
+ * logo is known by. Without this, Old Navy would wear Gap's logo.
+ */
+export const OWN_LOGO_DOMAINS: Readonly<Record<string, string>> = {
+  'old-navy-us': 'oldnavy.com',
+  'banana-republic-us': 'bananarepublic.com',
+};
+
 let domains: Map<string, string> | undefined;
 
 export interface ShopLogoSource {
@@ -139,7 +148,7 @@ export function logoFor(
   odd: Readonly<Record<string, OddLogo>> = template === BRANDFETCH ? ODD_LOGOS : {},
 ): ShopLogoSource | null {
   if (!template) return null;
-  domains ??= new Map(allShops().map((shop) => [shop.id, shopDomain(shop)]));
+  domains ??= new Map(allShops().map((shop) => [shop.id, OWN_LOGO_DOMAINS[shop.id] ?? shopDomain(shop)]));
   const domain = domains.get(shopId);
   if (!domain) return null;
   const other = odd[domain];

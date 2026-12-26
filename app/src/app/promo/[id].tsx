@@ -11,6 +11,7 @@ import { Icon } from '@/components/Icon';
 import { Twinkle } from '@/components/Sparkle';
 import { BottomFade, PinkFill, Screen } from '@/components/Surface';
 import { Text } from '@/components/Text';
+import { UnicornPeek, peekRise } from '@/components/Unicorn';
 import { useFeed } from '@/data/feed';
 import { t } from '@/i18n';
 import type { StringKey } from '@/i18n/en';
@@ -321,6 +322,13 @@ function Found({ promotion, shop }: { promotion: Promotion; shop: Shop }) {
             )}
           </View>
         </View>
+
+        {/* The unicorn looks over the card that lies across the foot of the pink. */}
+        {(promotion.code || promotion.codeRequired === false) && (
+          <View style={{ height: 0 }}>
+            <UnicornPeek size={104} right={24} style={{ top: -40 - peekRise(104) }} />
+          </View>
+        )}
 
         {promotion.code ? (
           <Card

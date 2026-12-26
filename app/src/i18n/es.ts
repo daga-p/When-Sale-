@@ -75,6 +75,7 @@ export const es: Strings = {
   search: 'Buscar',
   alerts: 'Avisos',
   forYou: 'Para ti',
+  bestToday: 'Lo mejor de hoy',
   liveNow: 'En vivo',
   upTo: 'hasta',
   extra: 'extra',

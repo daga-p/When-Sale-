@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { allShops, shopDomain } from '@whensale/core';
-import { BRANDFETCH, logoFor, logoUrl, ODD_LOGOS } from './logo';
+import { BRANDFETCH, logoFor, logoUrl, ODD_LOGOS, OWN_LOGO_DOMAINS } from './logo';
 
 describe('shop logos', () => {
   it('fills a shop’s domain, id and size into the address', () => {
@@ -32,6 +32,25 @@ describe('shop logos', () => {
       zoom: 1,
     });
     expect(logoFor('zara-es', 44, BRANDFETCH, odd)?.zoom).toBe(1);
+  });
+
+  it('gives a shop under a sister brand’s address its own logo', () => {
+    expect(logoUrl('gap-us', 44, 'https://logos.example/{domain}')).toBe('https://logos.example/gap.com');
+    expect(logoUrl('old-navy-us', 44, 'https://logos.example/{domain}')).toBe('https://logos.example/oldnavy.com');
+    expect(logoUrl('banana-republic-us', 44, 'https://logos.example/{domain}')).toBe(
+      'https://logos.example/bananarepublic.com',
+    );
+    const ids = new Set(allShops().map((shop) => shop.id));
+    expect(Object.keys(OWN_LOGO_DOMAINS).filter((id) => !ids.has(id))).toEqual([]);
+
+    // No two different shops of a country may end up asking for the same logo.
+    const asked = new Map<string, string>();
+    for (const shop of allShops()) {
+      const url = logoUrl(shop.id, 44, 'https://logos.example/{domain}')!;
+      const key = `${shop.country}|${url}`;
+      expect(asked.get(key) ?? shop.name, key).toBe(shop.name);
+      asked.set(key, shop.name);
+    }
   });
 
   it('lists only shops of the directory, and draws none so large that it would be cut', () => {
