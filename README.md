@@ -85,7 +85,7 @@ After that one build, new versions go to TestFlight from the Actions tab as befo
 npm run source -- --country ES --shops 10
 ```
 
-One run, for each shop that is due (shop websites twice a day, the partner feed hourly):
+One run, for each shop that is due (shop websites once a day, the partner feed hourly):
 
 1. reads the Awin partner feed, when the Awin details are set;
 2. fetches the shop's sale pages, respecting `robots.txt`, and skips pages that have not changed;
@@ -107,7 +107,7 @@ Settings, as environment variables:
 | `WHENSALE_DAILY_BUDGET_USD` | The daily cap on AI reading, for all countries together. 3 by default. |
 | `WHENSALE_EXTRACT_MODEL` | The Claude model that reads every changed page, twice. `claude-haiku-5-5` by default. |
 | `WHENSALE_REFEREE_MODEL` | The Claude model that reads a page a third time when the two readings differ. `claude-haiku-5-5` by default, the same small model under its own instructions. A stronger model such as `claude-opus-5-6` is more careful and cost about forty times as much per reading. `none` turns the third reading off. |
-| `WHENSALE_CHECK_HOURS` | How long to leave a shop's website between checks. 12 by default. |
+| `WHENSALE_CHECK_HOURS` | How long to leave a shop's website between checks. 24 by default. |
 | `WHENSALE_IMAP_HOST`, `WHENSALE_IMAP_USER`, `WHENSALE_IMAP_PASSWORD` | The newsletter inbox, read over IMAP. Optional. `WHENSALE_IMAP_PORT` (993) and `WHENSALE_IMAP_FOLDER` (`INBOX`) can be set too. |
 | `WHENSALE_EMAIL_DIR` | A folder of saved `.eml` files to read in place of an IMAP inbox. |
 | `WHENSALE_DATA_DIR` | Where feeds and state are written. `.sourcing-data` by default. The server has no default: see below. |
@@ -141,7 +141,7 @@ npm run serve
 
 One small process does both halves of the job, with nobody attending it:
 
-- Every hour it asks the engine what is due. A shop's website comes up twice a day, or within the hour when the reading of one of its pages failed or stayed unsettled (three tries at most, until the page changes). The hours in between cost little or nothing: they retire what has ended, and pick up new newsletters and the partner feed.
+- Every hour it asks the engine what is due. A shop's website comes up once a day, or within the hour when the reading of one of its pages failed or stayed unsettled (three tries at most, until the page changes). The hours in between cost little or nothing: they retire what has ended, and pick up new newsletters and the partner feed.
 - It serves what the engine published: `GET /feed/es.json`, `/feed/fr.json`, `/feed/it.json`, `/feed/gb.json` and `/feed/us.json`, which is where the app's `EXPO_PUBLIC_FEED_BASE_URL` points. `GET /health` says whether a run is going and when the last one ended. Nothing else is served.
 - After each hourly turn it sends the alerts that are due, as described under [Alerts](#alerts).
 
@@ -171,7 +171,7 @@ After each hourly turn the server works out what every phone is owed since it la
 
 The app's alerts list asks the very same question of the feed (`alertEvents` in `packages/core`), so the list and the notifications always agree, and the list works with notifications switched off.
 
-Three rules keep alerts welcome. Nothing is sent between 22:00 and 08:00 by the phone's own clock. A phone hears from us once in three hours at most. And whatever came up in the meantime is told in one notification, not several. News older than a day is let go. Websites are read twice a day and the server looks once an hour, so an alert follows a sale by hours, not minutes.
+Three rules keep alerts welcome. Nothing is sent between 22:00 and 08:00 by the phone's own clock. A phone hears from us once in three hours at most. And whatever came up in the meantime is told in one notification, not several. News older than a day is let go. Websites are read once a day and the server looks once an hour, so an alert follows a sale by hours, not minutes.
 
 Notifications go out through [Expo's push service](https://docs.expo.dev/push-notifications/sending-notifications/), which hands them to Apple. A phone that the service reports as gone is taken off the list.
 

@@ -48,7 +48,7 @@ export interface RunOptions {
   dailyBudgetUsd?: number;
   /** What has been spent today so far, by every country. Pass the last run's `budget` back in. */
   budget?: DailyBudget;
-  /** How long to leave a shop's website between checks. 12 hours by default. */
+  /** How long to leave a shop's website between checks. A day by default. */
   websiteEveryMinutes?: number;
   userAgent?: string;
   /** Check every shop now, whatever the schedule says. */
@@ -73,8 +73,8 @@ export interface RunResult {
   report: RunReport;
 }
 
-/** Shop websites are read twice a day: each changed page costs an AI reading. */
-const WEBSITE_MINUTES = 12 * 60;
+/** Shop websites are read once a day: each changed page costs an AI reading. */
+const WEBSITE_MINUTES = 24 * 60;
 /** The partner feed costs nothing to read, so it is read hourly. */
 const PARTNER_FEED_MINUTES = 60;
 /** A candidate that failed a passing check waits this long, times the number of tries. */
@@ -120,7 +120,7 @@ function isDue(state: CountryState, shopId: string, kind: SourceKind, minutes: n
 /**
  * True while one of the shop's pages waits for another reading: the last one
  * failed, or the two readers differed and nobody settled it. Such a shop is
- * looked at again within the hour and not half a day later, so a fault that
+ * looked at again within the hour and not a day later, so a fault that
  * passes (a busy service, a key put right) does not leave a shop empty all day.
  * A page is given up after three tries, until it changes.
  */

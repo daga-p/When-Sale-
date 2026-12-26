@@ -38,7 +38,7 @@ describe('a reader that cannot be used at all', () => {
     expect(broken.state.pages[SEPHORA]?.hash).toBeNull();
     expect(broken.feed.shops.some((shop) => shop.limitedCoverage)).toBe(false);
 
-    // With the key put right, the very next run reads everything. Nothing waits half a day.
+    // With the key put right, the very next run reads everything. Nothing waits a day.
     const mended = await run({ extractor: new FakeExtractor(() => [extracted()]), state: broken.state, now: later(60) });
     expect(mended.report).toMatchObject({ readerUnavailable: false, shopsChecked: 2, aiCalls: 4 });
     expect(mended.feed.promotions).toHaveLength(2);
@@ -48,9 +48,9 @@ describe('a reader that cannot be used at all', () => {
     const good = await run({ extractor: new FakeExtractor(() => [extracted()]) });
     expect(good.feed.promotions).toHaveLength(2);
 
-    // Half a day later the pages have changed and the key has stopped working.
+    // A day later the pages have changed and the key has stopped working.
     const changed = new FakeFetcher({ [SEPHORA]: '<h1>30% off everything</h1>', [ZARA]: '<h1>30% off everything</h1>' });
-    const broken = await run({ fetcher: changed, extractor: wrongKey(), state: good.state, now: later(12 * 60) });
+    const broken = await run({ fetcher: changed, extractor: wrongKey(), state: good.state, now: later(24 * 60) });
     expect(broken.report.readerUnavailable).toBe(true);
     expect(broken.report.expired).toBe(0);
     expect(broken.feed.promotions).toHaveLength(2);

@@ -426,14 +426,14 @@ describe('the unattended run', () => {
     expect(france.report).toMatchObject({ aiCalls: 0, budgetExhausted: true });
   });
 
-  it('reads a shop website twice a day unless told otherwise', async () => {
+  it('reads a shop website once a day unless told otherwise', async () => {
     const fetcher = new FakeFetcher({ [HOME]: '<h1>20% off everything</h1>' });
     const extractor = new FakeExtractor(() => [extracted()]);
     const first = await run({ fetcher, extractor, websiteEveryMinutes: undefined });
-    const afterSixHours = await run({ fetcher, extractor, websiteEveryMinutes: undefined, state: first.state, now: later(6 * 60) });
-    expect(afterSixHours.report.shopsChecked).toBe(0);
-    const afterTwelveHours = await run({ fetcher, extractor, websiteEveryMinutes: undefined, state: afterSixHours.state, now: later(12 * 60) });
-    expect(afterTwelveHours.report.shopsChecked).toBe(1);
+    const afterTwelveHours = await run({ fetcher, extractor, websiteEveryMinutes: undefined, state: first.state, now: later(12 * 60) });
+    expect(afterTwelveHours.report.shopsChecked).toBe(0);
+    const afterADay = await run({ fetcher, extractor, websiteEveryMinutes: undefined, state: afterTwelveHours.state, now: later(24 * 60) });
+    expect(afterADay.report.shopsChecked).toBe(1);
   });
 
   describe('with a referee', () => {
