@@ -326,7 +326,7 @@ function Found({ promotion, shop }: { promotion: Promotion; shop: Shop }) {
         {/* The unicorn looks over the card that lies across the foot of the pink. */}
         {(promotion.code || promotion.codeRequired === false) && (
           <View style={{ height: 0 }}>
-            <UnicornPeek size={104} right={24} style={{ top: -40 - peekRise(104) }} />
+            <UnicornPeek size={118} right={2} glow={false} style={{ top: -40 - peekRise(118) }} />
           </View>
         )}
 

@@ -19,7 +19,7 @@ import { Icon } from '@/components/Icon';
 import { BottomFade, Screen } from '@/components/Surface';
 import { TAB_BAR_SPACE } from '@/components/TabBar';
 import { Text } from '@/components/Text';
-import { Peeking } from '@/components/Unicorn';
+import { Peeking, UnicornSpot } from '@/components/Unicorn';
 import { useFeed } from '@/data/feed';
 import { t, tDynamic, tn } from '@/i18n';
 import { daysUntil, headerDate, weekdayDayMonth } from '@/lib/format';
@@ -276,7 +276,10 @@ export default function TodayScreen() {
                 {second ? (
                   <HalfCard {...second} now={now} onPress={() => openPromotion(second.promotion)} />
                 ) : (
-                  <View style={{ flex: 1 }} />
+                  // An odd number of tiles leaves one place free, and the unicorn takes it.
+                  <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+                    <UnicornSpot size={112} />
+                  </View>
                 )}
               </View>
             ))}
