@@ -7,12 +7,13 @@ import { Icon, type IconName } from './Icon';
 import { Floaty, Sweep, Twinkle } from './Sparkle';
 import { PinkFill, Screen } from './Surface';
 import { Text } from './Text';
+import { Unicorn } from './Unicorn';
 
 interface OrbProps {
   icon: IconName;
 }
 
-/** The glitter ball that carries an empty state's icon. */
+/** The glitter ball of an empty state: the unicorn stands in it, and a small badge carries the state's icon. */
 export function Orb({ icon }: OrbProps) {
   return (
     <View style={{ height: 170, alignItems: 'center' }}>
@@ -28,12 +29,26 @@ export function Orb({ icon }: OrbProps) {
             boxShadow: '0 24px 48px rgba(224,5,122,0.35), inset 0 2px 0 rgba(255,255,255,0.35)',
           }}
         >
-          <View style={{ flex: 1, borderRadius: 80, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ flex: 1, borderRadius: 80, overflow: 'hidden' }}>
             <PinkFill />
             <Sweep left="66%" width="22%" strength={0.25} />
-            <View>
-              <Icon name={icon} size={66} color={brand.white} strokeWidth={1.7} />
-            </View>
+          </View>
+          <Unicorn size={150} style={{ position: 'absolute', left: 4, top: 12 }} />
+          <View
+            style={{
+              position: 'absolute',
+              right: -6,
+              bottom: 2,
+              width: 50,
+              height: 50,
+              borderRadius: 25,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: brand.white,
+              boxShadow: '0 8px 18px rgba(120,0,60,0.28)',
+            }}
+          >
+            <Icon name={icon} size={24} color={brand.action} strokeWidth={2.2} />
           </View>
         </Floaty>
         <Twinkle left={9} top={14} size={22} phase={0.4} color={brand.hotPink} />

@@ -92,9 +92,9 @@ export function HeroCard({ promotion, shop, now, onPress }: CardProps) {
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10 }}>
             <Text
               weight="extrabold"
-              size={numeral ? 84 : 40}
-              tracking={numeral ? -4.2 : -1.4}
-              lineHeight={numeral ? 82 : 44}
+              size={numeral ? 62 : 36}
+              tracking={numeral ? -3 : -1.2}
+              lineHeight={numeral ? 64 : 40}
               color={brand.white}
               tabular
               numberOfLines={numeral ? 1 : 2}
@@ -206,9 +206,9 @@ export function HalfCard({ promotion, shop, now, onPress }: CardProps) {
           )}
           <Text
             weight="extrabold"
-            size={numeral ? 50 : 24}
-            tracking={numeral ? -2.5 : -0.7}
-            lineHeight={numeral ? 50 : 27}
+            size={numeral ? 36 : 22}
+            tracking={numeral ? -1.6 : -0.6}
+            lineHeight={numeral ? 40 : 26}
             color={urgent ? brand.ink : colors.numeral}
             tabular
             numberOfLines={numeral ? 1 : 2}
