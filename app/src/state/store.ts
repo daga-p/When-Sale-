@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Category, CountryCode, Language, SavedSnapshot } from '@whensale/core';
 import { setLanguage as speak } from '@/i18n';
+import type { Praise } from '@/lib/rating-time';
 
 export type Appearance = 'system' | 'light' | 'dark';
 
@@ -33,6 +34,8 @@ interface Settings {
   appearance: Appearance;
   /** The language chosen in Settings. null follows the phone. */
   language: Language | null;
+  /** What decides when a rating is asked for. Kept on the phone, like everything here. */
+  praise: Praise;
 }
 
 interface Actions {
@@ -53,6 +56,8 @@ interface Actions {
   markAlertsSeen(at: Date): void;
   setAppearance(appearance: Appearance): void;
   setLanguage(language: Language | null): void;
+  noteGoodMoment(at: Date): void;
+  noteRatingAsked(at: Date): void;
   finishOnboarding(): void;
 }
 
@@ -80,6 +85,7 @@ export const useSettings = create<Settings & Actions>()(
       alertsSeenAt: null,
       appearance: 'system',
       language: null,
+      praise: { moments: 0, firstAt: null, askedAt: null },
 
       // Shops belong to one country, so follows start again when the country changes.
       setCountry: (country) =>
@@ -131,6 +137,15 @@ export const useSettings = create<Settings & Actions>()(
         speak(language);
         set({ language });
       },
+      noteGoodMoment: (at) =>
+        set((state) => ({
+          praise: {
+            ...state.praise,
+            moments: state.praise.moments + 1,
+            firstAt: state.praise.firstAt ?? at.toISOString(),
+          },
+        })),
+      noteRatingAsked: (at) => set((state) => ({ praise: { ...state.praise, askedAt: at.toISOString() } })),
       finishOnboarding: () => set({ onboarded: true }),
     }),
     {

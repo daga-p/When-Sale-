@@ -161,6 +161,7 @@ export const en = {
   reminderTitleStart: '{shop} sale starts now',
   reminderTitleEnd: '{shop} sale ends soon',
   shareText: '{shop}: {offer}',
+  shareFoundIn: 'Found in the When Sale? app',
 
   comingTitle: 'Coming next',
   alertsWeek: 'The last 7 days at your shops',

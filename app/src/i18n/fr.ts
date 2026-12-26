@@ -162,6 +162,7 @@ export const fr: Strings = {
   reminderTitleStart: 'La promo {shop} commence',
   reminderTitleEnd: 'La promo {shop} se termine bientôt',
   shareText: '{shop} : {offer}',
+  shareFoundIn: 'Vu dans l’appli When Sale?',
 
   comingTitle: 'Bientôt disponible',
   alertsWeek: 'Les 7 derniers jours dans vos boutiques',
