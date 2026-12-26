@@ -166,6 +166,21 @@ export function buildToday(
   };
 }
 
+/**
+ * The biggest offers running in the country right now, one per shop: what the
+ * search screen shows before anything is typed. Between equals the
+ * better-known shop comes first.
+ */
+export function biggestOffers(feed: Pick<CountryFeed, 'promotions' | 'shops'>, now: Date, limit: number): ShopOffers[] {
+  const rank = new Map(feed.shops.map((shop) => [shop.id, shop.rank]));
+  const running = feed.promotions.filter(
+    (promotion) => visible(promotion) && !promotion.mayNotWork && phaseAt(promotion, now) === 'live',
+  );
+  return groupByShop(running)
+    .sort((a, b) => byWeight(a.best, b.best) || (rank.get(a.shopId) ?? 999) - (rank.get(b.shopId) ?? 999))
+    .slice(0, limit);
+}
+
 export type ShopStatus =
   | { kind: 'live' }
   | { kind: 'new_codes'; count: number }

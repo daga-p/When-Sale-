@@ -39,7 +39,7 @@ export default function ShopsStep() {
       >
         {t('shopsTitle')}
       </Text>
-      <ShopPicker shops={feed.shops} promotions={feed.promotions} now={now} bottomSpace={bottom + 90} />
+      <ShopPicker shops={feed.shops} promotions={feed.promotions} now={now} bottomSpace={bottom + 90} quickFollow={10} />
       <BottomFade height={bottom + 100} />
       <View style={{ position: 'absolute', left: 24, right: 24, bottom }}>
         <PrimaryButton

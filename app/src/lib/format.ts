@@ -1,5 +1,7 @@
 import {
   countdown,
+  dateOfDay,
+  dayOf,
   discountNumeral,
   formatMoney as moneyIn,
   msLeft,
@@ -152,6 +154,14 @@ export function agoLabel(iso: string, now: Date): string {
   const hours = Math.floor(minutes / 60);
   if (hours < 48) return t('ago', { time: t('hoursShort', { count: hours }) });
   return t('ago', { time: t('daysShort', { count: Math.floor(hours / 24) }) });
+}
+
+/** The day something came up: "Today", "Yesterday", "Thu 24 December". */
+export function dayInWords(day: string, now: Date): string {
+  const days = Math.round((dateOfDay(dayOf(now)).getTime() - dateOfDay(day).getTime()) / DAY);
+  if (days <= 0) return t('dayToday');
+  if (days === 1) return t('dayYesterday');
+  return weekdayDayMonth(day);
 }
 
 /** "Checked 2h ago" */

@@ -2,15 +2,16 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ALL_ALERTS, alertEvents, type AlertEvent, type Shop } from '@whensale/core';
+import { ALL_ALERTS, alertEvents, groupAlerts, type AlertEvent, type AlertGroup, type Shop } from '@whensale/core';
 import { Orb } from '@/components/ComingSoon';
 import { IconButton, PrimaryButton, ShopAvatar } from '@/components/Controls';
 import { Icon, type IconName } from '@/components/Icon';
 import { Screen } from '@/components/Surface';
 import { Text } from '@/components/Text';
 import { useFeed } from '@/data/feed';
-import { t } from '@/i18n';
-import { agoLabel, endsRowLabel, offerLine } from '@/lib/format';
+import { t, tn } from '@/i18n';
+import type { StringKey } from '@/i18n/en';
+import { dayInWords, endsRowLabel, offerLine } from '@/lib/format';
 import { useNow } from '@/lib/now';
 import { shopsWithAlerts, useSettings } from '@/state/store';
 import { brand, useTheme } from '@/theme';
@@ -24,26 +25,50 @@ const KIND_ICON: Record<AlertEvent['kind'], IconName> = {
   ending_soon: 'clock',
 };
 
+/**
+ * What one alert is called. "Sale started" is kept for an offer with a figure
+ * to its name: free delivery, a gift or "3 for 2" is a new offer, not a sale.
+ */
+function kindLabel({ kind, promotion }: AlertEvent): StringKey {
+  if (kind !== 'sale_started') return `alertKind_${kind}`;
+  const figure = promotion.discount?.kind === 'percent' || promotion.discount?.kind === 'amount';
+  return figure ? 'alertKind_sale_started' : 'alertKind_new_offer';
+}
+
 interface RowProps {
-  event: AlertEvent;
+  group: AlertGroup;
   shop: Shop;
   now: Date;
   fresh: boolean;
 }
 
-function AlertRow({ event, shop, now, fresh }: RowProps) {
+/** One shop on one day: its one alert, or how many there were with the first of them. */
+function AlertRow({ group, shop, now, fresh }: RowProps) {
   const { colors } = useTheme();
-  const { promotion, kind } = event;
-  const ends = endsRowLabel(promotion, now);
-  const line = [promotion.code && kind === 'new_code' ? promotion.code : null, offerLine(promotion), ends]
+  const [first] = group.events;
+  const several = group.events.length > 1;
+  const { promotion, kind } = first;
+  const label = several
+    ? tn(group.ending ? 'endingOffers' : 'newOffers', group.events.length)
+    : t(kindLabel(first));
+  const line = [
+    promotion.code && kind === 'new_code' ? promotion.code : null,
+    offerLine(promotion),
+    several ? tn('moreOffers', group.events.length - 1) : endsRowLabel(promotion, now),
+  ]
     .filter(Boolean)
     .join(' · ');
-  const label = t(`alertKind_${kind}`);
+  // The feed says when an offer was found, not the hour it began, so the row names the day.
+  const day = dayInWords(group.day, now);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${label}, ${shop.name}, ${line}`}
-      onPress={() => router.push({ pathname: '/promo/[id]', params: { id: promotion.id } })}
+      accessibilityLabel={`${shop.name}, ${label}, ${day}, ${line}`}
+      onPress={() =>
+        several
+          ? router.push({ pathname: '/shop/[id]', params: { id: shop.id } })
+          : router.push({ pathname: '/promo/[id]', params: { id: promotion.id } })
+      }
       style={({ pressed }) => ({
         minHeight: 76,
         paddingVertical: 12,
@@ -60,7 +85,12 @@ function AlertRow({ event, shop, now, fresh }: RowProps) {
       <ShopAvatar id={shop.id} name={shop.name} size={44} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-          <Icon name={KIND_ICON[kind]} size={12} color={colors.deepPink} strokeWidth={2.4} />
+          <Icon
+            name={several && !group.ending ? 'sparkle' : KIND_ICON[kind]}
+            size={12}
+            color={colors.deepPink}
+            strokeWidth={2.4}
+          />
           <Text
             weight="bold"
             size={11.5}
@@ -72,7 +102,7 @@ function AlertRow({ event, shop, now, fresh }: RowProps) {
             {label.toUpperCase()}
           </Text>
           <Text size={11.5} color={colors.secondary}>
-            · {agoLabel(event.at, now)}
+            · {day}
           </Text>
         </View>
         <Text weight="bold" size={15.5} tracking={-0.2} numberOfLines={1} style={{ marginTop: 2 }}>
@@ -131,21 +161,22 @@ export default function AlertsScreen() {
   const { fresh, earlier } = useMemo(() => {
     const shops = new Map(feed.shops.map((shop) => [shop.id, shop]));
     const since = new Date(now.getTime() - ALERTS_DAYS * 86_400_000);
-    const rows = alertEvents(feed, new Set(shopsWithAlerts(followed, muted)), ALL_ALERTS, since, now).flatMap((event) => {
-      const shop = shops.get(event.promotion.shopId);
-      return shop ? [{ event, shop }] : [];
+    const events = alertEvents(feed, new Set(shopsWithAlerts(followed, muted)), ALL_ALERTS, since, now);
+    const rows = groupAlerts(events).flatMap((group) => {
+      const shop = shops.get(group.shopId);
+      return shop ? [{ group, shop }] : [];
     });
     return {
-      fresh: rows.filter((row) => !seenBefore || row.event.at > seenBefore),
-      earlier: rows.filter((row) => seenBefore && row.event.at <= seenBefore),
+      fresh: rows.filter((row) => !seenBefore || row.group.at > seenBefore),
+      earlier: rows.filter((row) => seenBefore && row.group.at <= seenBefore),
     };
   }, [feed, followed, muted, now, seenBefore]);
 
   const empty = fresh.length === 0 && earlier.length === 0;
   const list = (rows: typeof fresh, isFresh: boolean) => (
     <View style={{ gap: 10 }}>
-      {rows.map(({ event, shop }) => (
-        <AlertRow key={`${event.kind}:${event.promotion.id}`} event={event} shop={shop} now={now} fresh={isFresh} />
+      {rows.map(({ group, shop }) => (
+        <AlertRow key={`${group.shopId}:${group.day}:${group.ending}`} group={group} shop={shop} now={now} fresh={isFresh} />
       ))}
     </View>
   );

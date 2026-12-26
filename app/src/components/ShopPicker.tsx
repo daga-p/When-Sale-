@@ -141,30 +141,54 @@ interface ShopPickerProps {
   bottomSpace?: number;
   /** Opens a shop's own page when its row is tapped. */
   onOpenShop?: (shop: Shop) => void;
+  /** Adds "Following" as the first filter, once a shop of this country is followed. */
+  followingFilter?: boolean;
+  /** Offers to follow this many of the top shops of the list in one tap. For the first choice of shops. */
+  quickFollow?: number;
 }
 
+type Filter = Category | 'following';
+
 /** Search, country, category filters and the list of shops to follow. */
-export function ShopPicker({ shops, promotions, now, bottomSpace = 0, onOpenShop }: ShopPickerProps) {
+export function ShopPicker({
+  shops,
+  promotions,
+  now,
+  bottomSpace = 0,
+  onOpenShop,
+  followingFilter = false,
+  quickFollow = 0,
+}: ShopPickerProps) {
   const { colors } = useTheme();
   const country = useSettings((state) => state.country) ?? 'GB';
   const setCountry = useSettings((state) => state.setCountry);
   const picked = useSettings((state) => state.categories);
   const followed = useSettings((state) => state.followed);
   const toggleFollow = useSettings((state) => state.toggleFollow);
+  const followAll = useSettings((state) => state.followAll);
 
-  const [category, setCategory] = useState<Category>(
-    () => CATEGORIES.find((entry) => picked.includes(entry)) ?? 'fashion',
-  );
+  const firstCategory = CATEGORIES.find((entry) => picked.includes(entry)) ?? 'fashion';
+  const [chosen, setChosen] = useState<Filter>(firstCategory);
   const [query, setQuery] = useState('');
   const [choosingCountry, setChoosingCountry] = useState(false);
+
+  const followedHere = useMemo(() => shops.filter((shop) => followed.includes(shop.id)).length, [shops, followed]);
+  // The "Following" filter goes away with its last shop, and the list falls back to a category.
+  const offerFollowing = followingFilter && followedHere > 0;
+  const filter: Filter = chosen === 'following' && !offerFollowing ? firstCategory : chosen;
 
   const visible = useMemo(() => {
     const wanted = plain(query.trim());
     // A search looks through every category. Without one, the chip decides.
-    return wanted
-      ? shops.filter((shop) => plain(shop.name).includes(wanted))
-      : shops.filter((shop) => shop.categories.includes(category));
-  }, [shops, query, category]);
+    if (wanted) return shops.filter((shop) => plain(shop.name).includes(wanted));
+    return filter === 'following'
+      ? shops.filter((shop) => followed.includes(shop.id))
+      : shops.filter((shop) => shop.categories.includes(filter));
+  }, [shops, query, filter, followed]);
+
+  // The first shops of the list that are not followed yet, for the one-tap start.
+  const top = quickFollow > 0 && !query.trim() ? visible.slice(0, quickFollow) : [];
+  const topToFollow = top.filter((shop) => !followed.includes(shop.id)).map((shop) => shop.id);
 
   return (
     <View style={{ flex: 1 }}>
@@ -219,11 +243,16 @@ export function ShopPicker({ shops, promotions, now, bottomSpace = 0, onOpenShop
       </View>
 
       <View style={{ marginTop: 12 }}>
-        <Chips
-          options={CATEGORIES.map((entry) => ({ value: entry, label: t(`category_${entry}`) }))}
-          selected={category}
+        <Chips<Filter>
+          options={[
+            ...(offerFollowing
+              ? [{ value: 'following' as const, label: t('followingCount', { count: followedHere }) }]
+              : []),
+            ...CATEGORIES.map((entry) => ({ value: entry, label: t(`category_${entry}`) })),
+          ]}
+          selected={filter}
           onSelect={(value) => {
-            setCategory(value);
+            setChosen(value);
             setQuery('');
           }}
         />
@@ -257,6 +286,34 @@ export function ShopPicker({ shops, promotions, now, bottomSpace = 0, onOpenShop
               onOpen={onOpenShop ? () => onOpenShop(item) : undefined}
             />
           )}
+          ListHeaderComponent={
+            topToFollow.length > 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={tn('followTop', top.length)}
+                accessibilityHint={t('followTopHint')}
+                onPress={() => followAll(topToFollow)}
+                style={({ pressed }) => ({
+                  marginTop: 12,
+                  marginBottom: 4,
+                  minHeight: 52,
+                  paddingHorizontal: 16,
+                  borderRadius: 26,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 10,
+                  backgroundColor: colors.blush,
+                  opacity: pressed ? 0.8 : 1,
+                })}
+              >
+                <Icon name="sparkle" size={18} color={colors.deepPink} strokeWidth={2.2} />
+                <Text weight="bold" size={15.5} color={colors.deepPink} style={{ flex: 1 }}>
+                  {tn('followTop', top.length)}
+                </Text>
+                <Icon name="plus" size={18} color={colors.deepPink} strokeWidth={2.4} />
+              </Pressable>
+            ) : undefined
+          }
           ListEmptyComponent={
             <Text size={15} color={colors.secondary} align="center" style={{ paddingVertical: 40, paddingHorizontal: 20 }}>
               {t('noShopsFound', { query: query.trim() })}

@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Linking, Platform, Pressable, ScrollView, TextInput, View, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { searchFeed, type Promotion, type SearchFilter, type Shop } from '@whensale/core';
+import { biggestOffers, searchFeed, type Promotion, type SearchFilter, type Shop } from '@whensale/core';
 import { OfferRow, SectionHeader } from '@/components/Cards';
 import { Chips, IconButton, tap, type ChipOption } from '@/components/Controls';
 import { Icon } from '@/components/Icon';
@@ -22,6 +22,9 @@ import { brand, fonts, useTheme } from '@/theme';
  * The value is valid there but missing from the phone's style types.
  */
 const WEB_NO_OUTLINE = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null;
+
+/** How many shops and how many offers are shown before anything is typed. */
+const IDEAS = 5;
 
 /** Where shop suggestions go. */
 const CONTACT = 'hello@whensale.net';
@@ -138,6 +141,56 @@ export default function SearchScreen() {
   const only = results.shops.length === 1 ? results.shops[0]!.id : null;
   const nameShop = !(only !== null && [...live, ...upcoming].every((item) => item.shop.id === only));
 
+  // Before anything is typed: somewhere to start. The best-known shops, and the biggest offers running.
+  const ideas = useMemo(() => {
+    if (typed.length > 0) return { shops: [], offers: [] };
+    return {
+      shops: filter === 'all' || filter === 'shops' ? [...feed.shops].sort((a, b) => a.rank - b.rank).slice(0, IDEAS) : [],
+      offers:
+        filter === 'shops'
+          ? []
+          : biggestOffers(feed, now, 40)
+              .filter((group) => filter !== 'codes' || group.best.code)
+              .slice(0, IDEAS)
+              .flatMap((group) => {
+                const shop = shops.get(group.shopId);
+                return shop ? [{ promotion: group.best, shop }] : [];
+              }),
+    };
+  }, [feed, filter, now, shops, typed]);
+
+  const shopList = (list: readonly Shop[], remember: boolean) => (
+    <View
+      style={{
+        marginHorizontal: 16,
+        paddingVertical: 4,
+        paddingHorizontal: 16,
+        borderRadius: 28,
+        backgroundColor: colors.card,
+        boxShadow: `0 10px 24px ${colors.shadow}`,
+      }}
+    >
+      {list.map((shop, index) => (
+        <ShopRow
+          key={shop.id}
+          shop={shop}
+          promotions={feed.promotions}
+          now={now}
+          following={followed.includes(shop.id)}
+          onToggle={() => {
+            if (remember) addRecentSearch(typed);
+            toggleFollow(shop.id);
+          }}
+          last={index === list.length - 1}
+          onOpen={() => {
+            if (remember) addRecentSearch(typed);
+            router.push({ pathname: '/shop/[id]', params: { id: shop.id } });
+          }}
+        />
+      ))}
+    </View>
+  );
+
   const open = (promotion: Promotion) => {
     addRecentSearch(typed);
     router.push({ pathname: '/promo/[id]', params: { id: promotion.id } });
@@ -229,9 +282,37 @@ export default function SearchScreen() {
         contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}
       >
         {typed.length === 0 ? (
-          <Text size={15} lineHeight={22} color={colors.secondary} style={{ paddingHorizontal: 20, marginTop: 22 }}>
-            {t('searchHint')}
-          </Text>
+          ideas.shops.length === 0 && ideas.offers.length === 0 ? (
+            <Text size={15} lineHeight={22} color={colors.secondary} style={{ paddingHorizontal: 20, marginTop: 22 }}>
+              {t('searchHint')}
+            </Text>
+          ) : (
+            <>
+              {ideas.offers.length > 0 && (
+                <>
+                  <SectionHeader title={t('searchBiggest')} />
+                  <View style={{ paddingHorizontal: 16, gap: 8 }}>
+                    {ideas.offers.map((item) => (
+                      <ResultRow
+                        key={item.promotion.id}
+                        {...item}
+                        now={now}
+                        upcoming={false}
+                        nameShop
+                        onOpen={() => router.push({ pathname: '/promo/[id]', params: { id: item.promotion.id } })}
+                      />
+                    ))}
+                  </View>
+                </>
+              )}
+              {ideas.shops.length > 0 && (
+                <>
+                  <SectionHeader title={t('searchPopularShops')} />
+                  {shopList(ideas.shops, false)}
+                </>
+              )}
+            </>
+          )
         ) : nothing ? (
           <Text size={15} lineHeight={22} color={colors.secondary} style={{ paddingHorizontal: 20, marginTop: 22 }}>
             {t('noResults', { query: typed })}
@@ -241,35 +322,7 @@ export default function SearchScreen() {
             {results.shops.length > 0 && (
               <>
                 <SectionHeader title={t('tabShops')} />
-                <View
-                  style={{
-                    marginHorizontal: 16,
-                    paddingVertical: 4,
-                    paddingHorizontal: 16,
-                    borderRadius: 28,
-                    backgroundColor: colors.card,
-                    boxShadow: `0 10px 24px ${colors.shadow}`,
-                  }}
-                >
-                  {results.shops.map((shop, index) => (
-                    <ShopRow
-                      key={shop.id}
-                      shop={shop}
-                      promotions={feed.promotions}
-                      now={now}
-                      following={followed.includes(shop.id)}
-                      onToggle={() => {
-                        addRecentSearch(typed);
-                        toggleFollow(shop.id);
-                      }}
-                      last={index === results.shops.length - 1}
-                      onOpen={() => {
-                        addRecentSearch(typed);
-                        router.push({ pathname: '/shop/[id]', params: { id: shop.id } });
-                      }}
-                    />
-                  ))}
-                </View>
+                {shopList(results.shops, true)}
               </>
             )}
             {live.length > 0 && (

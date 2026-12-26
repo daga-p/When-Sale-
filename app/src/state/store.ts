@@ -44,6 +44,8 @@ interface Actions {
   setCountry(country: CountryCode): void;
   toggleCategory(category: Category): void;
   toggleFollow(shopId: string): void;
+  /** Follows these shops too; the ones already followed stay as they are. */
+  followAll(shopIds: readonly string[]): void;
   /** Switches the alerts of one followed shop off, or back on. */
   toggleShopAlerts(shopId: string): void;
   /** Saves a promotion, or removes it when it is saved already. */
@@ -107,6 +109,8 @@ export const useSettings = create<Settings & Actions>()(
           followed: toggled(state.followed, shopId),
           mutedShops: state.mutedShops.filter((id) => id !== shopId),
         })),
+      followAll: (shopIds) =>
+        set((state) => ({ followed: [...state.followed, ...shopIds.filter((id) => !state.followed.includes(id))] })),
       toggleShopAlerts: (shopId) => set((state) => ({ mutedShops: toggled(state.mutedShops, shopId) })),
       toggleSaved: (snapshot) =>
         set((state) => {
