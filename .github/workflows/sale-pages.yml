@@ -1,0 +1,42 @@
+name: Sale calendar pages
+
+# Rebuilds the sale calendar pages of whensale.net from the live feeds and
+# commits them when something changed. The site is served from docs/ on main.
+
+on:
+  schedule:
+    # 05:40 UTC: after midnight in every launch country, New York included.
+    - cron: '40 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sale-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/site/build-sales-pages.mjs
+      - name: Commit the pages that changed
+        run: |
+          git add docs
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Refresh the sale calendar pages"
+          git push origin HEAD:main

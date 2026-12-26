@@ -254,6 +254,23 @@ details .a p + p { margin-top: .8em; }
 .notfound p { margin: 16px auto 28px; max-width: 40ch; font-weight: 600; }
 .notfound .button { background: var(--white); color: var(--ink); }
 
+/* ---------- Sale calendar pages ---------- */
+.sales .dates td:first-child { color: var(--ink); font-weight: 800; }
+.sales .dates td:last-child { white-space: nowrap; }
+.get { background: var(--blush); border-radius: 24px; padding: 24px; margin: 2em 0; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
+.prose .get h2 { font-size: 1.3rem; margin: 0; }
+.prose .get p { margin: 0; }
+.get .soon { margin-top: 4px; }
+.shop-offers { border-top: 1px solid var(--line); padding: 18px 0 4px; scroll-margin-top: 20px; }
+.prose .shop-offers h3 { margin: 0 0 .6em; }
+.prose .offers { list-style: none; padding: 0; margin: 0 0 1em; display: flex; flex-direction: column; gap: 12px; }
+.prose .offers li { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); gap: 2px 14px; align-items: baseline; margin: 0; }
+.offers .pct { color: var(--hot-deep); font-weight: 800; }
+.offers .meta { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: .88rem; color: var(--ink-soft); }
+.offers .meta i { font-style: normal; color: var(--bubblegum); }
+.offers .code { align-self: center; font-size: .82rem; padding: 3px 10px; }
+.prose .more { font-size: .9rem; color: var(--ink-soft); margin: -.3em 0 1em; }
+
 /* ---------- Smaller screens ---------- */
 @media (max-width: 900px) {
   .band > .twinkle { display: none; }
@@ -275,6 +292,8 @@ details .a p + p { margin-top: .8em; }
   tr { display: block; padding: 12px 0; border-top: 1px solid var(--line); }
   tbody tr:first-child { border-top: 0; }
   td { display: block; padding: 2px 0; border: 0; }
+  .prose .offers li { grid-template-columns: 1fr; }
+  .offers .meta { grid-column: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
