@@ -8,7 +8,7 @@ import { AppState, Platform } from 'react-native';
 import type { CountryCode, Language } from '@whensale/core';
 import { BASE_URL, USE_SAMPLE } from '@/data/feed';
 import { currentLanguage } from '@/i18n';
-import { useSettings, type AlertPreferences } from '@/state/store';
+import { shopsWithAlerts, useSettings, type AlertPreferences } from '@/state/store';
 
 /**
  * Alerts from the server. The phone tells the server where to send them, in
@@ -83,6 +83,7 @@ async function pushToken(): Promise<string | null> {
 export interface Wishes {
   country: CountryCode;
   language: Language;
+  /** The shops to hear about: the followed ones whose alerts are on. */
   followed: readonly string[];
   alerts: AlertPreferences;
 }
@@ -133,13 +134,15 @@ export function syncAlerts(wishes: Wishes): Promise<void> {
 export function useAlertsSync(ready: boolean): void {
   const country = useSettings((state) => state.country);
   const followed = useSettings((state) => state.followed);
+  const muted = useSettings((state) => state.mutedShops);
   const alerts = useSettings((state) => state.alerts);
   const chosenLanguage = useSettings((state) => state.language);
   const onboarded = useSettings((state) => state.onboarded);
 
   useEffect(() => {
     if (!ready || !onboarded || !country) return;
-    const sync = () => void syncAlerts({ country, language: currentLanguage(), followed, alerts });
+    const sync = () =>
+      void syncAlerts({ country, language: currentLanguage(), followed: shopsWithAlerts(followed, muted), alerts });
     // A moment's wait, so following five shops in a row is told once.
     const timer = setTimeout(sync, 2_000);
     // Coming back from the phone's settings may have changed the permission.
@@ -150,7 +153,7 @@ export function useAlertsSync(ready: boolean): void {
       clearTimeout(timer);
       listener.remove();
     };
-  }, [ready, onboarded, country, followed, alerts, chosenLanguage]);
+  }, [ready, onboarded, country, followed, muted, alerts, chosenLanguage]);
 }
 
 /** Opens the page an alert or a reminder points to when it is tapped. */

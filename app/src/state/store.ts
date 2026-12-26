@@ -19,6 +19,8 @@ interface Settings {
   country: CountryCode | null;
   categories: Category[];
   followed: string[];
+  /** Followed shops whose alerts were switched off on the shop's own page. */
+  mutedShops: string[];
   saved: string[];
   /** What is kept about each saved promotion, so it can still be shown after it ends. */
   savedInfo: Record<string, SavedSnapshot>;
@@ -42,6 +44,8 @@ interface Actions {
   setCountry(country: CountryCode): void;
   toggleCategory(category: Category): void;
   toggleFollow(shopId: string): void;
+  /** Switches the alerts of one followed shop off, or back on. */
+  toggleShopAlerts(shopId: string): void;
   /** Saves a promotion, or removes it when it is saved already. */
   toggleSaved(snapshot: SavedSnapshot): void;
   removeSaved(promotionIds: readonly string[]): void;
@@ -61,6 +65,11 @@ interface Actions {
   finishOnboarding(): void;
 }
 
+/** The followed shops that may send alerts: all of them but the ones switched off on their own page. */
+export function shopsWithAlerts(followed: readonly string[], muted: readonly string[]): string[] {
+  return muted.length === 0 ? [...followed] : followed.filter((id) => !muted.includes(id));
+}
+
 /** How many recent searches are kept. */
 const RECENT_SEARCHES = 6;
 
@@ -75,6 +84,7 @@ export const useSettings = create<Settings & Actions>()(
       country: null,
       categories: [],
       followed: [],
+      mutedShops: [],
       saved: [],
       savedInfo: {},
       recentSearches: [],
@@ -89,9 +99,15 @@ export const useSettings = create<Settings & Actions>()(
 
       // Shops belong to one country, so follows start again when the country changes.
       setCountry: (country) =>
-        set((state) => (state.country === country ? state : { country, followed: [] })),
+        set((state) => (state.country === country ? state : { country, followed: [], mutedShops: [] })),
       toggleCategory: (category) => set((state) => ({ categories: toggled(state.categories, category) })),
-      toggleFollow: (shopId) => set((state) => ({ followed: toggled(state.followed, shopId) })),
+      // A shop that is followed afresh starts with its alerts on.
+      toggleFollow: (shopId) =>
+        set((state) => ({
+          followed: toggled(state.followed, shopId),
+          mutedShops: state.mutedShops.filter((id) => id !== shopId),
+        })),
+      toggleShopAlerts: (shopId) => set((state) => ({ mutedShops: toggled(state.mutedShops, shopId) })),
       toggleSaved: (snapshot) =>
         set((state) => {
           const { [snapshot.id]: _known, ...others } = state.savedInfo;
