@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Shop logo check</title>
+<style>
+  body { font: 14px/1.4 -apple-system, system-ui, sans-serif; margin: 24px; color: #2a0f20; background: #fff5f9; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p { margin: 4px 0 12px; max-width: 760px; }
+  #summary { font-weight: 600; }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+  .card { background: #fff; border-radius: 14px; padding: 10px 12px; border: 2px solid transparent; }
+  .card.odd { border-color: #e0057a; }
+  .card.none { border-color: #999; }
+  .name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .domain, .note { font-size: 11px; color: #7a5a6b; }
+  .marks { display: flex; gap: 12px; margin-top: 8px; align-items: flex-end; }
+  .mark { text-align: center; font-size: 10px; color: #7a5a6b; }
+  .disc { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; background: #fff; border: 1px solid rgba(42,15,32,0.12); display: flex; align-items: center; justify-content: center; margin-bottom: 3px; }
+  .disc img.cover { width: 100%; height: 100%; object-fit: cover; }
+  .disc img.contain { width: 66%; height: 66%; object-fit: contain; }
+  .disc.letter { color: #fff; font-weight: 800; font-size: 26px; border: 0; }
+  .disc.gone { background: repeating-linear-gradient(45deg, #eee, #eee 6px, #fff 6px, #fff 12px); }
+  pre { background: #fff; padding: 12px; border-radius: 12px; white-space: pre-wrap; word-break: break-all; font-size: 11px; }
+</style>
+</head>
+<body>
+<h1>Shop logo check</h1>
+<p>Each shop as the app draws it (first circle: the service's icon, filling the circle), then the service's symbol with a margin, then the letter the app falls back to. A pink frame marks an icon that looks like a name on a white square or that the circle cuts into. A grey frame marks a shop the service has no icon for. This page is a temporary tool and is not linked from the site.</p>
+<p id="summary">Loading…</p>
+<div id="grid"></div>
+<h2>Results</h2>
+<pre id="results">pending</pre>
+<script>
+const ID = '1idTqT_HsUMhBww5A2A';
+const SHOPS = [["stories.com","& Other Stories"],["24s.com","24S"],["abbottlyon.com","Abbott Lyon"],["abercrombie.com","Abercrombie & Fitch"],["accessorize.com","Accessorize"],["agatha.fr","Agatha"],["ae.com","American Eagle"],["anthropologie.com","Anthropologie"],["aristocrazy.com","Aristocrazy"],["aritzia.com","Aritzia"],["asos.com","ASOS"],["astridandmiyu.com","Astrid & Miyu"],["ba-sh.com","ba&sh"],["banak.com","Banak Importa"],["banak.fr","Banak Importa"],["baublebar.com","BaubleBar"],["beautybay.com","Beauty Bay"],["bedbathandbeyond.com","Bed Bath & Beyond"],["benetton.com","Benetton"],["bershka.com","Bershka"],["bimbaylola.com","Bimba y Lola"],["blancheporte.fr","Blancheporte"],["bloomingdales.com","Bloomingdale’s"],["bluenile.com","Blue Nile"],["bluemercury.com","Bluemercury"],["bluespirit.com","Bluespirit"],["bonprix.it","Bonprix"],["boohoo.com","Boohoo"],["boots.com","Boots"],["brosway.com","Brosway"],["but.fr","But"],["c-and-a.com","C&A"],["caleffionline.it","Caleffi"],["calzedonia.com","Calzedonia"],["camif.fr","Camif"],["camper.com","Camper"],["carpisa.it","Carpisa"],["catbirdnyc.com","Catbird"],["cb2.com","CB2"],["charleskeith.co.uk","Charles & Keith"],["charlottetilbury.com","Charlotte Tilbury"],["cleor.com","Cléor"],["coach.com","Coach"],["coccinelle.com","Coccinelle"],["coincasa.it","Coincasa"],["collistar.it","Collistar"],["conforama.es","Conforama"],["conforama.fr","Conforama"],["cortefiel.com","Cortefiel"],["cos.com","COS"],["coxandcox.co.uk","Cox & Cox"],["crateandbarrel.com","Crate & Barrel"],["cultbeauty.co.uk","Cult Beauty"],["cuyana.com","Cuyana"],["dagnedover.com","Dagne Dover"],["dalfilo.com","Dalfilo"],["debenhams.com","Debenhams"],["dermstore.com","Dermstore"],["desigual.com","Desigual"],["dodo.it","Dodo"],["douglas.es","Douglas"],["douglas.it","Douglas"],["druni.es","Druni"],["dsw.com","DSW"],["dunelondon.com","Dune London"],["dunelm.com","Dunelm"],["dusk.com","Dusk"],["elfcosmetics.com","e.l.f."],["elcorteingles.es","El Corte Inglés"],["ernestjones.co.uk","Ernest Jones"],["etam.com","Etam"],["farfetch.com","Farfetch"],["fashionnova.com","Fashion Nova"],["fentybeauty.com","Fenty Beauty"],["freepeople.com","Free People"],["freshlycosmetics.com","Freshly Cosmetics"],["furla.com","Furla"],["galerieslafayette.com","Galeries Lafayette"],["gap.com","Gap"],["gasbijoux.com","Gas Bijoux"],["gemo.fr","Gémo"],["geox.com","Geox"],["gifi.fr","Gifi"],["glossier.com","Glossier"],["gorjana.com","Gorjana"],["hsamuel.co.uk","H.Samuel"],["hm.com","H&M"],["habitat.co.uk","Habitat"],["hawkersco.com","Hawkers"],["histoiredor.com","Histoire d’Or"],["ikea.com","IKEA"],["intimissimi.com","Intimissimi"],["jcrew.com","J.Crew"],["jcpenney.com","JCPenney"],["jimmyfairly.com","Jimmy Fairly"],["johnlewis.com","John Lewis"],["jonak.fr","Jonak"],["jysk.es","JYSK"],["jysk.fr","JYSK"],["jysk.it","JYSK"],["kasanova.com","Kasanova"],["katespade.com","Kate Spade"],["kavehome.com","Kave Home"],["kenayhome.com","Kenay Home"],["kendrascott.com","Kendra Scott"],["kiabi.es","Kiabi"],["kiabi.com","Kiabi"],["kiabi.it","Kiabi"],["kiehls.com","Kiehl’s"],["kikocosmetics.com","Kiko Milano"],["kohls.com","Kohl’s"],["krackonline.com","Krack"],["kurtgeiger.com","Kurt Geiger"],["loccitane.com","L’Occitane"],["laredoute.es","La Redoute"],["laredoute.fr","La Redoute"],["laredoute.it","La Redoute"],["laredoute.co.uk","La Redoute"],["lakeland.co.uk","Lakeland"],["lancaster.com","Lancaster"],["letanneur.com","Le Tanneur"],["lefties.com","Lefties"],["lesnereides.com","Les Néréides"],["liujo.com","Liu Jo"],["longchamp.com","Longchamp"],["lookfantastic.es","LookFantastic"],["lookfantastic.fr","LookFantastic"],["lookfantastic.it","LookFantastic"],["lookfantastic.com","LookFantastic"],["luisaviaroma.com","Luisaviaroma"],["lululemon.com","Lululemon"],["lush.com","Lush"],["macys.com","Macy’s"],["madewell.com","Madewell"],["maisonsdumonde.com","Maisons du Monde"],["maje.com","Maje"],["majorica.com","Majorica"],["mango.com","Mango"],["maquillalia.com","Maquillalia"],["marionnaud.fr","Marionnaud"],["marionnaud.it","Marionnaud"],["marksandspencer.com","Marks & Spencer"],["marypaz.com","Marypaz"],["massimodutti.com","Massimo Dutti"],["matalan.co.uk","Matalan"],["maty.com","Maty"],["mejuri.com","Mejuri"],["michaelkors.co.uk","Michael Kors"],["michaelkors.com","Michael Kors"],["minelli.fr","Minelli"],["misako.com","Misako"],["missoma.com","Missoma"],["mondoconv.it","Mondo Convenienza"],["monicavinader.com","Monica Vinader"],["morellato.com","Morellato"],["motivi.com","Motivi"],["mulberry.com","Mulberry"],["muymucho.es","Muy Mucho"],["mytheresa.com","Mytheresa"],["natureetdecouvertes.com","Nature & Découvertes"],["net-a-porter.com","Net-a-Porter"],["newlook.com","New Look"],["next.co.uk","Next"],["nocibe.fr","Nocibé"],["nordstrom.com","Nordstrom"],["nordstromrack.com","Nordstrom Rack"],["notino.es","Notino"],["notino.fr","Notino"],["notino.it","Notino"],["notino.co.uk","Notino"],["obag.eu","O bag"],["office.co.uk","Office"],["ohmycream.com","Oh My Cream"],["oliverbonas.com","Oliver Bonas"],["ovs.it","OVS"],["oysho.com","Oysho"],["pandora.net","Pandora"],["parfois.com","Parfois"],["pdpaola.com","PDPAOLA"],["pinalli.it","Pinalli"],["pinko.com","Pinko"],["polene-paris.com","Polène"],["potterybarn.com","Pottery Barn"],["prettylittlething.com","PrettyLittleThing"],["primadonnacollection.com","Primadonna Collection"],["primor.eu","Primor"],["printemps.com","Printemps"],["promod.fr","Promod"],["pullandbear.com","Pull&Bear"],["radley.co.uk","Radley"],["rarebeauty.com","Rare Beauty"],["revolve.com","Revolve"],["rituals.com","Rituals"],["riverisland.com","River Island"],["rockettstgeorge.co.uk","Rockett St George"],["sandro-paris.com","Sandro"],["sarenza.com","Sarenza"],["scalperscompany.com","Scalpers"],["scarpescarpe.it","Scarpe&Scarpe"],["schuh.co.uk","Schuh"],["selfridges.com","Selfridges"],["sephora.es","Sephora"],["sephora.fr","Sephora"],["sephora.it","Sephora"],["sephora.co.uk","Sephora"],["sephora.com","Sephora"],["sezane.com","Sézane"],["shopbop.com","Shopbop"],["showroomprive.com","Showroomprivé"],["singularu.com","Singularu"],["sklum.com","Sklum"],["spacenk.com","Space NK"],["spartoo.com","Spartoo"],["myspringfield.com","Springfield"],["stevemadden.com","Steve Madden"],["stradivarius.com","Stradivarius"],["stroilioro.com","Stroili"],["sunglasshut.com","Sunglass Hut"],["superdrug.com","Superdrug"],["swarovski.com","Swarovski"],["tartecosmetics.com","Tarte"],["terranovastyle.com","Terranova"],["tezenis.com","Tezenis"],["thebodyshop.com","The Body Shop"],["theoutnet.com","The Outnet"],["theperfumeshop.com","The Perfume Shop"],["therange.co.uk","The Range"],["thewhitecompany.com","The White Company"],["tiffany.co.uk","Tiffany & Co."],["tiffany.com","Tiffany & Co."],["tkmaxx.com","TK Maxx"],["toryburch.com","Tory Burch"],["tous.com","Tous"],["typology.com","Typology"],["ulta.com","Ulta Beauty"],["uniqlo.com","Uniqlo"],["unode50.com","Uno de 50"],["urbanoutfitters.com","Urban Outfitters"],["veepee.es","Veepee"],["veepee.fr","Veepee"],["veepee.it","Veepee"],["veralab.it","Veralab"],["very.co.uk","Very"],["victoriassecret.com","Victoria’s Secret"],["wayfair.co.uk","Wayfair"],["wayfair.com","Wayfair"],["westelm.com","West Elm"],["westwing.es","Westwing"],["westwing.fr","Westwing"],["westwing.it","Westwing"],["williams-sonoma.com","Williams Sonoma"],["womensecret.com","Women’secret"],["worldmarket.com","World Market"],["wyconcosmetics.com","Wycon"],["yoox.com","Yoox"],["yves-rocher.fr","Yves Rocher"],["zalando.es","Zalando"],["zalando.fr","Zalando"],["zalando.it","Zalando"],["zalando.co.uk","Zalando"],["zappos.com","Zappos"],["zara.com","Zara"],["zarahome.com","Zara Home"]];
+const TINTS = ['#2a0f20', '#e0057a', '#ff7ab0', '#b0126a', '#7a3cff'];
+const url = (domain, mark) => 'https://cdn.brandfetch.io/domain/' + encodeURIComponent(domain) + '/w/256/h/256/fallback/404/' + mark + '.png?c=' + ID;
+
+/** Loads an image, readable by script where the service allows it. Resolves null when there is none. */
+function load(src) {
+  return new Promise((resolve) => {
+    const attempt = (cors) => {
+      const img = new Image();
+      if (cors) img.crossOrigin = 'anonymous';
+      img.onload = () => resolve({ img, readable: cors });
+      img.onerror = () => (cors ? attempt(false) : resolve(null));
+      img.src = src;
+    };
+    attempt(true);
+  });
+}
+
+/** Draws the image as the app does (filling a circle) and measures what is in it. Null when the pixels cannot be read. */
+function measure(img) {
+  const N = 64, R = N / 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = N;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, N, N);
+  const scale = Math.max(N / img.naturalWidth, N / img.naturalHeight);
+  const w = img.naturalWidth * scale, h = img.naturalHeight * scale;
+  ctx.drawImage(img, (N - w) / 2, (N - h) / 2, w, h);
+  let data;
+  try { data = ctx.getImageData(0, 0, N, N).data; } catch { return null; }
+  const at = (x, y) => { const i = (y * N + x) * 4; return [data[i], data[i + 1], data[i + 2]]; };
+  const far = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
+  const corners = [at(1, 1), at(N - 2, 1), at(1, N - 2), at(N - 2, N - 2)];
+  const ground = corners[0];
+  const even = corners.every((corner) => far(corner, ground) < 40);
+  const white = ground.every((value) => value > 236);
+  let minX = N, maxX = -1, minY = N, maxY = -1, inside = 0, outside = 0;
+  for (let y = 0; y < N; y += 1) for (let x = 0; x < N; x += 1) {
+    if (far(at(x, y), ground) < 60) continue;
+    minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+    if (Math.hypot(x + 0.5 - R, y + 0.5 - R) <= R) inside += 1; else outside += 1;
+  }
+  const total = inside + outside;
+  return {
+    ground: !even ? 'mixed' : white ? 'white' : 'colour',
+    wide: total ? +((maxX - minX + 1) / N).toFixed(2) : 0,
+    high: total ? +((maxY - minY + 1) / N).toFixed(2) : 0,
+    cut: total ? +(outside / total).toFixed(2) : 0,
+    fill: +(inside / (Math.PI * R * R)).toFixed(2),
+    ratio: +(img.naturalWidth / img.naturalHeight).toFixed(2),
+  };
+}
+
+function verdict(m) {
+  if (!m) return 'unread';
+  if (m.ground !== 'white') return 'fills';
+  if (m.cut > 0.03) return 'cut';
+  if (m.high < 0.42 && m.wide > 0.6) return 'name-on-white';
+  if (Math.max(m.wide, m.high) < 0.5) return 'small';
+  return 'mark-on-white';
+}
+
+const el = (tag, cls, text) => { const node = document.createElement(tag); if (cls) node.className = cls; if (text !== undefined) node.textContent = text; return node; };
+const disc = (label, child, cls) => { const mark = el('div', 'mark'); const circle = el('div', 'disc' + (cls ? ' ' + cls : '')); if (child) circle.append(child); mark.append(circle, document.createTextNode(label)); return { mark, circle }; };
+
+async function one([domain, name], index) {
+  const [icon, symbol] = await Promise.all([load(url(domain, 'icon')), load(url(domain, 'symbol'))]);
+  const m = icon ? measure(icon.img) : null;
+  const sm = symbol ? measure(symbol.img) : null;
+  const v = icon ? verdict(m) : 'no-icon';
+  const card = el('div', 'card' + (v === 'no-icon' ? ' none' : v === 'cut' || v === 'name-on-white' || v === 'small' ? ' odd' : ''));
+  card.dataset.order = v === 'cut' || v === 'name-on-white' || v === 'small' ? 0 : v === 'no-icon' ? 1 : v === 'unread' ? 2 : v === 'mark-on-white' ? 3 : 4;
+  card.append(el('div', 'name', name), el('div', 'domain', domain));
+  const marks = el('div', 'marks');
+  if (icon) { icon.img.className = 'cover'; marks.append(disc('icon', icon.img).mark); } else marks.append(disc('no icon', null, 'gone').mark);
+  if (symbol) { symbol.img.className = 'contain'; marks.append(disc('symbol', symbol.img).mark); } else marks.append(disc('no symbol', null, 'gone').mark);
+  const letter = disc('letter', document.createTextNode((name.replace(/^[^\p{L}\p{N}]+/u, '').charAt(0) || '?').toUpperCase()), 'letter');
+  letter.circle.style.background = TINTS[index % TINTS.length];
+  marks.append(letter.mark);
+  card.append(marks, el('div', 'note', v + (m ? ' · ' + m.ground + ' ' + m.wide + 'x' + m.high + ' cut ' + m.cut : '')));
+  const short = (x) => (x ? [x.ground[0], x.wide, x.high, x.cut, x.fill, x.ratio].join(',') : icon && !x ? '?' : '-');
+  return { card, line: [domain, v, icon ? short(m) : '-', symbol ? (sm ? short(sm) : '?') : '-'].join('|'), v };
+}
+
+(async () => {
+  const grid = document.getElementById('grid');
+  const done = [];
+  const queue = SHOPS.map((shop, index) => [shop, index]);
+  const worker = async () => { while (queue.length) { const [shop, index] = queue.shift(); done.push(await one(shop, index)); document.getElementById('summary').textContent = 'Loading… ' + done.length + ' of ' + SHOPS.length; } };
+  await Promise.all(Array.from({ length: 8 }, worker));
+  done.sort((a, b) => a.card.dataset.order - b.card.dataset.order || a.line.localeCompare(b.line));
+  for (const each of done) grid.append(each.card);
+  const count = {};
+  for (const each of done) count[each.v] = (count[each.v] || 0) + 1;
+  document.getElementById('summary').textContent = 'Done: ' + SHOPS.length + ' shops. ' + Object.entries(count).map(([key, value]) => value + ' ' + key).join(', ') + '.';
+  document.getElementById('results').textContent = 'domain|verdict|icon: ground,wide,high,cut,fill,ratio|symbol: same\n' + done.map((each) => each.line).join('\n');
+  document.title = 'Shop logo check: done';
+})();
+</script>
+</body>
+</html>

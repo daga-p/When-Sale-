@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /logo-check/
 
 Sitemap: https://whensale.net/sitemap.xml
