@@ -4,6 +4,7 @@ export * from './promotion';
 export * from './alerts';
 export * from './today';
 export * from './calendar';
+export * from './history';
 export * from './saved';
 export * from './search';
 export * from './widget';

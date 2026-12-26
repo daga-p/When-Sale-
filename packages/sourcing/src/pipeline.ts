@@ -11,6 +11,7 @@ import {
 import { candidateFromExtraction, candidateKey } from './candidates';
 import { agree, union } from './extract/agree';
 import { ExtractionFailed, READER_RULES, ReaderUnavailable } from './extract/claude';
+import { shopHistories } from './history';
 import { findSalePages, htmlToText } from './html';
 import { DEFAULT_USER_AGENT } from './http';
 import type {
@@ -286,6 +287,7 @@ export function buildFeed(state: CountryState, shops: Shop[], now: Date): Countr
     .filter((promotion) => promotion.status === 'live' || promotion.status === 'upcoming')
     .map(toPublic)
     .sort((a, b) => a.id.localeCompare(b.id));
+  const histories = shopHistories(Object.values(state.promotions), now);
   return {
     version: 1,
     country: state.country,
@@ -293,7 +295,8 @@ export function buildFeed(state: CountryState, shops: Shop[], now: Date): Countr
     shops: shops.map((shop) => {
       const health = Object.values(state.health[shop.id] ?? {});
       const limited = health.some((source) => source.consecutiveFailures >= UNHEALTHY_AFTER);
-      return limited ? { ...shop, limitedCoverage: true } : shop;
+      const history = histories.get(shop.id);
+      return { ...shop, ...(limited && { limitedCoverage: true }), ...(history && { history }) };
     }),
     promotions,
     events: state.events,

@@ -50,6 +50,22 @@ export interface Shop {
   rank: number;
   /** True when at least one source could not be read and coverage is thinner than usual. */
   limitedCoverage?: boolean;
+  /** What has been seen of the shop's sales so far. Absent until its first promotion is recorded. */
+  history?: ShopHistory;
+}
+
+/**
+ * A shop's sales over the year, from what the sourcing engine itself saw.
+ * It starts empty and fills in month by month: nothing in it is a guess.
+ */
+export interface ShopHistory {
+  /** The day the shop's first promotion was recorded: YYYY-MM-DD. */
+  since: string;
+  /**
+   * Twelve numbers, January first: the biggest percentage off that was seen
+   * running in that month, in any year. 0 for a month with none.
+   */
+  biggest: number[];
 }
 
 /**

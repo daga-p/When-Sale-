@@ -12,7 +12,7 @@ import { useFeed } from '@/data/feed';
 import { t } from '@/i18n';
 import { agoLabel, endsRowLabel, offerLine } from '@/lib/format';
 import { useNow } from '@/lib/now';
-import { useSettings } from '@/state/store';
+import { shopsWithAlerts, useSettings } from '@/state/store';
 import { brand, useTheme } from '@/theme';
 
 /** How far back the list looks. */
@@ -119,6 +119,7 @@ export default function AlertsScreen() {
   const now = useNow();
   const { feed } = useFeed();
   const followed = useSettings((state) => state.followed);
+  const muted = useSettings((state) => state.mutedShops);
   const markAlertsSeen = useSettings((state) => state.markAlertsSeen);
   // What was new when the list was opened stays marked while it is open.
   const [seenBefore] = useState(() => useSettings.getState().alertsSeenAt);
@@ -130,7 +131,7 @@ export default function AlertsScreen() {
   const { fresh, earlier } = useMemo(() => {
     const shops = new Map(feed.shops.map((shop) => [shop.id, shop]));
     const since = new Date(now.getTime() - ALERTS_DAYS * 86_400_000);
-    const rows = alertEvents(feed, new Set(followed), ALL_ALERTS, since, now).flatMap((event) => {
+    const rows = alertEvents(feed, new Set(shopsWithAlerts(followed, muted)), ALL_ALERTS, since, now).flatMap((event) => {
       const shop = shops.get(event.promotion.shopId);
       return shop ? [{ event, shop }] : [];
     });
@@ -138,7 +139,7 @@ export default function AlertsScreen() {
       fresh: rows.filter((row) => !seenBefore || row.event.at > seenBefore),
       earlier: rows.filter((row) => seenBefore && row.event.at <= seenBefore),
     };
-  }, [feed, followed, now, seenBefore]);
+  }, [feed, followed, muted, now, seenBefore]);
 
   const empty = fresh.length === 0 && earlier.length === 0;
   const list = (rows: typeof fresh, isFresh: boolean) => (

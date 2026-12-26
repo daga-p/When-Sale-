@@ -133,5 +133,17 @@ export function sampleFeed(country: CountryCode, now = new Date()): CountryFeed 
     { id: `sample-winter-${year}`, country, key: 'winter_sales', kind: 'expected', startsOn: `${year}-01-07`, endsOn: `${year}-02-28` },
   ];
 
-  return { version: 1, country, generatedAt: now.toISOString(), shops, promotions, events };
+  // A made-up year for the shops with sample promotions, so the shop page's chart has something to show.
+  const years = [
+    [50, 30, 0, 0, 20, 40, 50, 0, 0, 0, 40, 40],
+    [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 30],
+  ];
+  const watched = [...used];
+  const withHistory = shops.map((shop) => {
+    const place = watched.indexOf(shop.id);
+    const biggest = place < 0 ? undefined : years[place % 3];
+    return biggest ? { ...shop, history: { since: at(-(place === 0 ? 300 : 5) * DAY).slice(0, 10), biggest } } : shop;
+  });
+
+  return { version: 1, country, generatedAt: now.toISOString(), shops: withHistory, promotions, events };
 }

@@ -1,15 +1,16 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { needsCode, phaseAt, type Promotion, type Shop } from '@whensale/core';
+import { biggestSeen, discountNumeral, needsCode, phaseAt, type Promotion, type Shop } from '@whensale/core';
 import { SectionHeader } from '@/components/Cards';
 import { IconButton, Logo, Pill, ShopAvatar, tap } from '@/components/Controls';
 import { Icon } from '@/components/Icon';
+import { SaleYear } from '@/components/SaleYear';
 import { Holo, Twinkle } from '@/components/Sparkle';
 import { PinkFill, Screen } from '@/components/Surface';
 import { Text } from '@/components/Text';
 import { useFeed } from '@/data/feed';
-import { t } from '@/i18n';
+import { currentLanguage, t } from '@/i18n';
 import { endsLabel, endsShortLabel, headline, offerLine, qualifier, shortDate, startsLabel } from '@/lib/format';
 import { useNow } from '@/lib/now';
 import { useSettings } from '@/state/store';
@@ -28,6 +29,8 @@ function Stat({ value, label, pink }: { value: string; label: string; pink?: boo
       style={{
         flex: 1,
         minWidth: 0,
+        // One box alone does not stretch across the page.
+        maxWidth: 150,
         height: 84,
         paddingTop: 14,
         paddingHorizontal: 12,
@@ -75,13 +78,17 @@ function Offer({ promotion, shop, now }: OfferProps) {
   const upcoming = phaseAt(promotion, now) === 'upcoming';
   const offer = headline(promotion.discount);
   const prefix = qualifier(promotion.discount);
-  const words = promotion.title || (prefix ? `${prefix} ${offer.words}` : offer.words);
+  // Without a figure, the row leads with what the offer is ("Free delivery") and the shop's own words follow.
+  const words = offer.numeral
+    ? promotion.title || (prefix ? `${prefix} ${offer.words}` : offer.words)
+    : offer.words;
+  const own = !offer.numeral && promotion.title && promotion.title !== offer.words ? promotion.title : null;
   const code = upcoming ? null : promotion.code;
   // Beside a code there is only room for the short form: "ends Sun".
   const ends = code ? endsShortLabel(promotion, now) : endsLabel(promotion, now);
   const when = upcoming ? (promotion.startsAt ? startsLabel(promotion.startsAt, now) : null) : ends;
   const inStore = promotion.channels.includes('store') ? t('channel_store') : null;
-  const detail = [when, inStore].filter(Boolean).join(' · ');
+  const detail = [own, when, inStore].filter(Boolean).join(' · ');
   const long = (offer.numeral?.length ?? 0) > 4;
   return (
     <Pressable
@@ -102,7 +109,7 @@ function Offer({ promotion, shop, now }: OfferProps) {
       })}
     >
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text weight="extrabold" size={17} tracking={-0.4} numberOfLines={1}>
+        <Text weight="extrabold" size={17} lineHeight={21} tracking={-0.4} numberOfLines={2}>
           {words}
         </Text>
         {(code || detail.length > 0) && (
@@ -112,7 +119,7 @@ function Offer({ promotion, shop, now }: OfferProps) {
                 {code}
               </Pill>
             )}
-            <Text size={13} color={colors.secondary} numberOfLines={1} style={{ flexShrink: 1 }}>
+            <Text size={13} lineHeight={17} color={colors.secondary} numberOfLines={code ? 1 : 2} style={{ flexShrink: 1 }}>
               {detail}
             </Text>
           </View>
@@ -190,6 +197,11 @@ export default function ShopScreen() {
   const { feed } = useFeed();
   const following = useSettings((state) => state.followed.includes(id));
   const toggleFollow = useSettings((state) => state.toggleFollow);
+  const muted = useSettings((state) => state.mutedShops.includes(id));
+  const toggleShopAlerts = useSettings((state) => state.toggleShopAlerts);
+  // With all three kinds switched off in Settings there is nothing a shop could send.
+  const anyAlert = useSettings((state) => state.alerts.saleStarts || state.alerts.endingSoon || state.alerts.newCode);
+  const alertsOn = following && anyAlert && !muted;
 
   const shop = feed.shops.find((entry) => entry.id === id);
   if (!shop) return <Missing />;
@@ -206,6 +218,7 @@ export default function ShopScreen() {
   const partner = live.find((promotion) => promotion.sources.some((source) => source.kind === 'partner_feed'));
   const link = partner?.url ?? `https://${shop.website}`;
   const next = upcoming[0]?.startsAt;
+  const top = biggestSeen(shop.history);
 
   return (
     <Screen sparkle={0}>
@@ -256,7 +269,7 @@ export default function ShopScreen() {
                 </Text>
               </View>
             </View>
-            <View style={{ flexDirection: 'row', marginTop: 16 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 }}>
               <Pressable
                 accessibilityRole="switch"
                 accessibilityLabel={`${t('follow')} ${shop.name}`}
@@ -281,14 +294,58 @@ export default function ShopScreen() {
                   {t(following ? 'following' : 'follow')}
                 </Text>
               </Pressable>
+              {following && (
+                <Pressable
+                  accessibilityRole="switch"
+                  accessibilityLabel={t('shopAlertsFor', { shop: shop.name })}
+                  accessibilityState={{ checked: alertsOn }}
+                  onPress={() => {
+                    tap();
+                    // Every kind is off: the switches in Settings come first.
+                    if (anyAlert) toggleShopAlerts(shop.id);
+                    else router.push('/settings');
+                  }}
+                  style={{
+                    height: 42,
+                    paddingLeft: 12,
+                    paddingRight: 16,
+                    borderRadius: 21,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 6,
+                    backgroundColor: alertsOn ? brand.white : 'rgba(255,255,255,0.22)',
+                    borderWidth: 1,
+                    borderColor: alertsOn ? brand.white : 'rgba(255,255,255,0.55)',
+                  }}
+                >
+                  <Icon
+                    name={alertsOn ? 'bell' : 'bellOff'}
+                    size={17}
+                    color={alertsOn ? brand.deep : brand.white}
+                    fill={alertsOn ? brand.deep : 'none'}
+                    strokeWidth={2.2}
+                  />
+                  <Text weight="extrabold" size={14} color={alertsOn ? brand.deep : brand.white}>
+                    {t(alertsOn ? 'shopAlertsOn' : 'shopAlertsOff')}
+                  </Text>
+                </Pressable>
+              )}
             </View>
           </View>
         </View>
 
         <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 16, marginTop: -OVERLAP }}>
+          {/* Only the boxes that have something to say: "Next sale –" and "Promo codes 0" told nobody anything. */}
           <Stat value={String(live.length)} label={t('liveNow')} />
-          <Stat value={next ? shortDate(next) : '–'} label={t('nextSale')} />
-          <Stat value={String(codes)} label={t('promoCodes')} pink={codes > 0} />
+          {next && <Stat value={shortDate(next)} label={t('nextSale')} />}
+          {codes > 0 && <Stat value={String(codes)} label={t('promoCodes')} pink />}
+          {top > 0 && (
+            <Stat
+              value={discountNumeral({ kind: 'percent', value: top, upTo: false, extra: false }, currentLanguage()) ?? `${top}%`}
+              label={t('shopBiggest')}
+              pink={codes === 0}
+            />
+          )}
         </View>
 
         {live.length > 0 && (
@@ -322,6 +379,8 @@ export default function ShopScreen() {
           </View>
         )}
 
+        <SaleYear shop={shop} events={feed.events} now={now} />
+
         <Pressable
           accessibilityRole="link"
           accessibilityLabel={t('shopAt', { shop: shop.name })}
@@ -330,7 +389,7 @@ export default function ShopScreen() {
             Linking.openURL(link).catch(() => undefined);
           }}
           style={{
-            marginTop: 24,
+            marginTop: 16,
             marginHorizontal: 16,
             height: 54,
             borderRadius: 27,

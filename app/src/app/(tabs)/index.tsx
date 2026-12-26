@@ -24,7 +24,7 @@ import { useFeed } from '@/data/feed';
 import { t, tDynamic, tn } from '@/i18n';
 import { daysUntil, headerDate, weekdayDayMonth } from '@/lib/format';
 import { useNow } from '@/lib/now';
-import { useSettings } from '@/state/store';
+import { shopsWithAlerts, useSettings } from '@/state/store';
 import { brand, useTheme } from '@/theme';
 
 type Filter = 'all' | Category;
@@ -158,6 +158,7 @@ export default function TodayScreen() {
   const now = useNow(30_000);
   const { feed, loading, failed, source, refresh } = useFeed();
   const followed = useSettings((state) => state.followed);
+  const muted = useSettings((state) => state.mutedShops);
   const picked = useSettings((state) => state.categories);
   const alertsSeenAt = useSettings((state) => state.alertsSeenAt);
   const [filter, setFilter] = useState<Filter>('all');
@@ -179,8 +180,8 @@ export default function TodayScreen() {
   const unread = useMemo(() => {
     const weekAgo = now.getTime() - 7 * 86_400_000;
     const since = new Date(Math.max(alertsSeenAt ? Date.parse(alertsSeenAt) : 0, weekAgo));
-    return alertEvents(feed, new Set(followed), ALL_ALERTS, since, now).length > 0;
-  }, [feed, followed, alertsSeenAt, now]);
+    return alertEvents(feed, new Set(shopsWithAlerts(followed, muted)), ALL_ALERTS, since, now).length > 0;
+  }, [feed, followed, muted, alertsSeenAt, now]);
 
   // The chosen categories come first in the filter row, the others after.
   const options: ChipOption<Filter>[] = [

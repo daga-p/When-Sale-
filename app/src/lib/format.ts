@@ -46,6 +46,22 @@ export function fullDate(day: string): string {
   return capitalised(format(new Date(`${day}T12:00:00`), { weekday: 'long', day: 'numeric', month: 'long' }));
 }
 
+/** "22 December 2026", for a bare calendar day. */
+export function dayMonthYear(day: string): string {
+  return format(new Date(`${day}T12:00:00`), { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+/** The twelve months as one letter each, January first: "J F M A M J J A S O N D". */
+export function monthInitials(): string[] {
+  const narrow = new Intl.DateTimeFormat(localeTag(), { month: 'narrow' });
+  return Array.from({ length: 12 }, (_, month) => narrow.format(new Date(2027, month, 15, 12)).toUpperCase());
+}
+
+/** "January", for a month counted from 0. */
+export function monthName(month: number): string {
+  return capitalised(format(new Date(2027, month, 15, 12), { month: 'long' }));
+}
+
 /** "January 2027" */
 export function monthTitle(year: number, month: number): string {
   return capitalised(format(new Date(year, month - 1, 15, 12), { month: 'long', year: 'numeric' }));
