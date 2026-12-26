@@ -1,10 +1,26 @@
 import { discountWeight, isEndingSoon, isNewCode, phaseAt } from './promotion';
 import type { Category, CountryFeed, Promotion } from './types';
 
+/** How the shops' tiles are ordered: what ends first, the biggest discount, or what was found last. */
+export type TodaySort = 'ending' | 'biggest' | 'newest';
+
 export interface TodayFilter {
   /** null means "For you": every followed shop, plus suggestions in the chosen categories. */
   category: Category | null;
   minPercent?: number;
+  /** Left out, the tiles come as before: what ends within days first, then the biggest. */
+  sort?: TodaySort;
+}
+
+/** Everything one shop has live, told as one tile: its best offer and a count of the rest. */
+export interface ShopOffers {
+  shopId: string;
+  /** The offer the tile shows: the shop's biggest one. */
+  best: Promotion;
+  /** How many other live offers the shop has. */
+  more: number;
+  /** One of those others is free delivery, which the tile says in words. */
+  freeDelivery: boolean;
 }
 
 export interface TodaySections {
@@ -14,11 +30,24 @@ export interface TodaySections {
   live: Promotion[];
   startingSoon: Promotion[];
   newCodes: Promotion[];
-  /** Live promotions from shops that are not followed. Shown apart and labelled. */
+  /**
+   * From shops that are not followed: each shop's biggest live offer, the
+   * biggest first. Shown apart and labelled, or in place of the followed
+   * shops' tiles when those have nothing on.
+   */
   popular: Promotion[];
+  /** The followed shops with something live, one entry each. The first is the hero's shop. */
+  shops: ShopOffers[];
+  /** The same for shops that are not followed, in the order of `popular`. */
+  suggested: ShopOffers[];
   /** How many followed shops have something live. */
   liveShopCount: number;
+  /** How many live offers those shops have between them. */
+  liveOfferCount: number;
 }
+
+/** How many shops are suggested at most. */
+const SUGGESTIONS = 8;
 
 function visible(promotion: Promotion): boolean {
   return promotion.status === 'live' || promotion.status === 'upcoming';
@@ -56,6 +85,35 @@ function byEndThenWeight(now: Date) {
   };
 }
 
+function byWeight(a: Promotion, b: Promotion): number {
+  return discountWeight(b.discount) - discountWeight(a.discount);
+}
+
+function order(sort: TodaySort | undefined, now: Date): (a: Promotion, b: Promotion) => number {
+  if (sort === 'biggest') return byWeight;
+  if (sort === 'newest') return (a, b) => Date.parse(b.firstSeenAt) - Date.parse(a.firstSeenAt) || byWeight(a, b);
+  return byEndThenWeight(now);
+}
+
+/** Gathers live promotions by shop, in the order the shops first appear. */
+function groupByShop(promotions: readonly Promotion[]): ShopOffers[] {
+  const groups = new Map<string, Promotion[]>();
+  for (const promotion of promotions) {
+    const group = groups.get(promotion.shopId);
+    if (group) group.push(promotion);
+    else groups.set(promotion.shopId, [promotion]);
+  }
+  return [...groups].map(([shopId, own]) => {
+    const best = [...own].sort(byWeight)[0]!;
+    return {
+      shopId,
+      best,
+      more: own.length - 1,
+      freeDelivery: own.some((promotion) => promotion !== best && promotion.discount?.kind === 'free_delivery'),
+    };
+  });
+}
+
 /** Arranges one country's feed into the sections of the Today screen. */
 export function buildToday(
   feed: Pick<CountryFeed, 'promotions' | 'shops'>,
@@ -73,9 +131,15 @@ export function buildToday(
   }
 
   const liveMine = mine.filter((promotion) => phaseAt(promotion, now) === 'live');
-  const hero =
-    [...liveMine].sort((a, b) => discountWeight(b.discount) - discountWeight(a.discount))[0] ?? null;
-  const live = liveMine.filter((promotion) => promotion !== hero).sort(byEndThenWeight(now));
+  const hero = [...liveMine].sort(byWeight)[0] ?? null;
+  const live = liveMine.filter((promotion) => promotion !== hero).sort(order(filter.sort, now));
+
+  // One tile per shop. The hero's shop leads, and the others follow in the order of their best offers.
+  const groups = groupByShop(liveMine);
+  const first = groups.filter((group) => group.best === hero);
+  const rest = groups
+    .filter((group) => group.best !== hero)
+    .sort((a, b) => order(filter.sort, now)(a.best, b.best));
 
   const startingSoon = mine
     .filter((promotion) => phaseAt(promotion, now) === 'upcoming')
@@ -83,19 +147,22 @@ export function buildToday(
 
   const newCodes = liveMine.filter((promotion) => isNewCode(promotion, now));
 
+  // Suggestions: the biggest offers elsewhere, one per shop. Between equals the better-known shop comes first.
   const rank = new Map(feed.shops.map((shop) => [shop.id, shop.rank]));
-  const popular = others
-    .filter((promotion) => phaseAt(promotion, now) === 'live' && promotion.verified)
-    .sort((a, b) => (rank.get(a.shopId) ?? 999) - (rank.get(b.shopId) ?? 999))
-    .slice(0, 8);
+  const suggested = groupByShop(others.filter((promotion) => phaseAt(promotion, now) === 'live'))
+    .sort((a, b) => byWeight(a.best, b.best) || (rank.get(a.shopId) ?? 999) - (rank.get(b.shopId) ?? 999))
+    .slice(0, SUGGESTIONS);
 
   return {
     hero,
     live,
     startingSoon,
     newCodes,
-    popular,
-    liveShopCount: new Set(liveMine.map((promotion) => promotion.shopId)).size,
+    popular: suggested.map((group) => group.best),
+    shops: [...first, ...rest],
+    suggested,
+    liveShopCount: groups.length,
+    liveOfferCount: liveMine.length,
   };
 }
 

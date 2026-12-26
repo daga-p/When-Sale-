@@ -17,6 +17,7 @@ import {
   type Month,
   type Promotion,
   type Shop,
+  endingSoon,
 } from '@whensale/core';
 import { EventCard } from '@/components/Cards';
 import { Orb } from '@/components/ComingSoon';
@@ -29,7 +30,7 @@ import { TAB_BAR_SPACE } from '@/components/TabBar';
 import { Text } from '@/components/Text';
 import { useFeed } from '@/data/feed';
 import { t, tn } from '@/i18n';
-import { daysUntil, fullDate, headline, qualifier } from '@/lib/format';
+import { daysUntil, endsRowLabel, fullDate, headline, qualifier } from '@/lib/format';
 import { useNow } from '@/lib/now';
 import { useSettings } from '@/state/store';
 import { useReminder } from '@/state/useReminder';
@@ -41,12 +42,14 @@ type View_ = 'month' | 'list';
 const MONTHS_AHEAD = 12;
 /** The list view stops after this many days with something on them. */
 const LIST_DAYS = 40;
+/** How many promotions "Ending soon" names at most. */
+const ENDING_SHOWN = 8;
 
 function Segmented({ value, onChange }: { value: View_; onChange: (value: View_) => void }) {
   const { colors } = useTheme();
   const options: { value: View_; label: string }[] = [
-    { value: 'month', label: t('viewMonth') },
     { value: 'list', label: t('viewList') },
+    { value: 'month', label: t('viewMonth') },
   ];
   return (
     <View
@@ -86,16 +89,20 @@ interface PromotionCardProps {
   promotion: Promotion;
   shop: Shop;
   now: Date;
+  /** Say when it ends, after what it is. */
+  ends?: boolean;
 }
 
 /** A promotion on the day it starts: the shop, what is on offer, and the number in pink. */
-function PromotionCard({ promotion, shop, now }: PromotionCardProps) {
+function PromotionCard({ promotion, shop, now, ends }: PromotionCardProps) {
   const { colors } = useTheme();
   const reminder = useReminder(promotion, shop);
   const upcoming = promotion.startsAt !== null && Date.parse(promotion.startsAt) > now.getTime();
   const offer = headline(promotion.discount);
   const prefix = qualifier(promotion.discount);
-  const words = promotion.title || (prefix ? `${prefix} ${offer.words}` : offer.words);
+  const what = promotion.title || (prefix ? `${prefix} ${offer.words}` : offer.words);
+  const until = ends ? endsRowLabel(promotion, now) : null;
+  const words = until ? `${what} · ${until}` : what;
   return (
     <Pressable
       accessibilityRole="button"
@@ -119,7 +126,7 @@ function PromotionCard({ promotion, shop, now }: PromotionCardProps) {
         <Text weight="extrabold" size={16} tracking={-0.3} numberOfLines={1}>
           {shop.name}
         </Text>
-        <Text size={13} color={colors.secondary} numberOfLines={1} style={{ marginTop: 2 }}>
+        <Text size={13} lineHeight={17} color={colors.secondary} numberOfLines={2} style={{ marginTop: 2 }}>
           {words}
         </Text>
       </View>
@@ -172,9 +179,11 @@ interface DayItemsProps {
   promotions: readonly Promotion[];
   shops: ReadonlyMap<string, Shop>;
   now: Date;
+  /** Each promotion says when it ends. */
+  ends?: boolean;
 }
 
-function DayItems({ events, promotions, shops, now }: DayItemsProps) {
+function DayItems({ events, promotions, shops, now, ends }: DayItemsProps) {
   return (
     <View style={{ paddingHorizontal: 16, gap: 10 }}>
       {events.map((event) => (
@@ -182,7 +191,7 @@ function DayItems({ events, promotions, shops, now }: DayItemsProps) {
       ))}
       {promotions.map((promotion) => {
         const shop = shops.get(promotion.shopId);
-        return shop ? <PromotionCard key={promotion.id} promotion={promotion} shop={shop} now={now} /> : null;
+        return shop ? <PromotionCard key={promotion.id} promotion={promotion} shop={shop} now={now} ends={ends} /> : null;
       })}
     </View>
   );
@@ -202,11 +211,12 @@ function DayHeading({ title, note }: { title: string; note?: string }) {
         gap: 12,
       }}
     >
-      <Text accessibilityRole="header" weight="extrabold" size={20} tracking={-0.6} numberOfLines={1} style={{ flexShrink: 1 }}>
+      {/* A long date ("Saturday 26 December") takes a second line before it is ever cut. */}
+      <Text accessibilityRole="header" weight="extrabold" size={20} lineHeight={24} tracking={-0.6} numberOfLines={2} style={{ flex: 1 }}>
         {title}
       </Text>
       {note && (
-        <Text weight="semibold" size={13} color={colors.secondary}>
+        <Text weight="semibold" size={13} color={colors.secondary} numberOfLines={1} style={{ flexShrink: 0 }}>
           {note}
         </Text>
       )}
@@ -231,7 +241,8 @@ export default function CalendarScreen() {
   const setCountry = useSettings((state) => state.setCountry);
 
   const today = dayOf(now);
-  const [view, setView] = useState<View_>('month');
+  // The list comes first: what ends soon and which seasons are next. The month grid is the second view.
+  const [view, setView] = useState<View_>('list');
   const [selected, setSelected] = useState<Day>(today);
   const [month, setMonth] = useState<Month>(() => monthOf(today));
   const [choosingCountry, setChoosingCountry] = useState(false);
@@ -266,6 +277,7 @@ export default function CalendarScreen() {
 
   const upcomingDays = calendar.startDays.filter((entry) => entry >= today).slice(0, LIST_DAYS);
   const runningToday = calendarDay(calendar, today).running;
+  const closing = useMemo(() => endingSoon(feed, new Set(followed), now).slice(0, ENDING_SHOWN), [feed, followed, now]);
 
   return (
     <Screen>
@@ -373,7 +385,7 @@ export default function CalendarScreen() {
               <DayItems events={dayEvents} promotions={day.promotions} shops={shops} now={now} />
             )}
           </>
-        ) : upcomingDays.length === 0 && runningToday.length === 0 ? (
+        ) : upcomingDays.length === 0 && runningToday.length === 0 && closing.length === 0 ? (
           <View style={{ marginTop: 40 }}>
             <Orb icon="calendar" />
             <Text size={16} lineHeight={24} color={colors.secondary} align="center" style={{ marginTop: 20, paddingHorizontal: 36 }}>
@@ -382,6 +394,12 @@ export default function CalendarScreen() {
           </View>
         ) : (
           <>
+            {closing.length > 0 && (
+              <>
+                <DayHeading title={t('calendarEndingSoon')} />
+                <DayItems events={[]} promotions={closing} shops={shops} now={now} ends />
+              </>
+            )}
             {runningToday.length > 0 && (
               <>
                 <DayHeading title={t('onNow')} />

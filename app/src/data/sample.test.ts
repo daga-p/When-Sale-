@@ -19,7 +19,9 @@ describe('sample feed', () => {
       const followed = new Set(feed.promotions.slice(0, 5).map((promotion) => promotion.shopId));
       const today = buildToday(feed, followed, new Set(), { category: null }, now);
       expect(today.hero).not.toBeNull();
-      expect(today.live.length).toBe(2);
+      // Zara, Sephora and Mango have something on: three tiles, however many offers each has.
+      expect(today.shops.length).toBe(3);
+      expect(today.shops[0]!.more).toBeGreaterThan(0);
       expect(today.startingSoon.length).toBe(2);
       expect(today.popular.length).toBeGreaterThan(0);
     });

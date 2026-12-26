@@ -128,6 +128,30 @@ export function sampleFeed(country: CountryCode, now = new Date()): CountryFeed 
     endsAt: at(5 * DAY),
   });
 
+  // More from the first two shops, so that a shop's tile has a rest to count.
+  const again = (index: number) => shops.find((shop) => shop.id === promotions[index]?.shopId) ?? null;
+  add(again(0), {
+    type: 'sale',
+    title: 'Knitwear',
+    discount: { kind: 'percent', value: 20, upTo: false, extra: false },
+    startsAt: at(-2 * DAY),
+    endsAt: null,
+  });
+  add(again(0), {
+    type: 'free_delivery',
+    title: 'On orders over 50',
+    discount: { kind: 'free_delivery' },
+    startsAt: at(-9 * DAY),
+    endsAt: null,
+  });
+  add(again(1), {
+    type: 'gift',
+    title: 'Mini mascara with any order',
+    discount: { kind: 'gift' },
+    startsAt: at(-3 * DAY),
+    endsAt: at(4 * DAY),
+  });
+
   const year = now.getUTCMonth() === 0 && now.getUTCDate() < 7 ? now.getUTCFullYear() : now.getUTCFullYear() + 1;
   const events: CalendarEvent[] = [
     { id: `sample-winter-${year}`, country, key: 'winter_sales', kind: 'expected', startsOn: `${year}-01-07`, endsOn: `${year}-02-28` },

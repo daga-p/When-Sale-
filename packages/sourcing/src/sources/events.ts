@@ -103,6 +103,10 @@ function eventsForYear(country: CountryCode, year: number): CalendarEvent[] {
       events.push(event('ES', 'singles_day', 'fixed', utcDate(year, 11, 11)));
       break;
     case 'GB':
+      // Britain has no regulated sale seasons. Shops keep to habit: reductions run on from Boxing Day through
+      // January, and summer sales open around the third week of June, each shop on its own day.
+      events.push(event('GB', 'january_sales', 'expected', utcDate(year, 1, 1), utcDate(year, 1, 31)));
+      events.push(event('GB', 'summer_sales', 'expected', nthWeekday(year, 6, 6, 3)));
       events.push(event('GB', 'boxing_day_sales', 'fixed', utcDate(year, 12, 26)));
       break;
     case 'US':
