@@ -283,6 +283,8 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
   const today = localDate(now, info.timeZone);
   const budgetCap = options.dailyBudgetUsd ?? 3;
   const websiteMinutes = options.websiteEveryMinutes ?? WEBSITE_MINUTES;
+  // A promotion its shop no longer shows goes after about a day: at the second daily look, or the third of more frequent ones.
+  const websiteMisses = websiteMinutes >= 24 * 60 ? 2 : 3;
   const maxShops = options.maxShops ?? Infinity;
   const robots = new RobotsCache(fetcher, options.userAgent ?? DEFAULT_USER_AGENT);
   const shopById = new Map(shops.map((shop) => [shop.id, shop]));
@@ -715,10 +717,10 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
         kind === 'partner_feed' ? partnerChecked : kind === 'website' ? websiteChecked.has(promotion.shopId) : false,
       );
       if (allSourcesChecked) promotion.misses += 1;
-      if (ruledOut.has(promotion.key) && kinds.every((kind) => kind === 'website')) promotion.misses = 3;
+      if (ruledOut.has(promotion.key) && kinds.every((kind) => kind === 'website')) promotion.misses = websiteMisses;
     }
     const gone =
-      promotion.misses >= (promotion.sources.some((s) => s.kind === 'partner_feed') ? 2 : 3) ||
+      promotion.misses >= (promotion.sources.some((s) => s.kind === 'partner_feed') ? 2 : websiteMisses) ||
       // Held to today's rules on every run, so what an earlier version of them let through does not stay.
       (promotion.sources.every((s) => s.kind !== 'partner_feed') && faultOf(promotion) !== null);
     // An email cannot be checked again like a page, so an offer it gave no end date for is shown for a week.

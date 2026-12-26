@@ -346,6 +346,29 @@ describe('the unattended run', () => {
     expect(second.report.expired).toBe(1);
   });
 
+  it('retires a promotion the shop no longer shows after about a day', async () => {
+    const shown = new FakeFetcher({ [HOME]: '<h1>20% off everything</h1>' });
+    const gone = new FakeFetcher({ [HOME]: '<h1>The new collection</h1>' });
+    const reads = new FakeExtractor(() => [extracted()]);
+    const nothing = new FakeExtractor(() => []);
+
+    // Looked at once a day, it goes at the second look that does not show it.
+    const daily = { websiteEveryMinutes: 24 * 60 };
+    let state = (await run({ ...daily, fetcher: shown, extractor: reads })).state;
+    const dayOne = await run({ ...daily, fetcher: gone, extractor: nothing, state, now: later(24 * 60) });
+    expect(dayOne.feed.promotions).toHaveLength(1);
+    const dayTwo = await run({ ...daily, fetcher: gone, extractor: nothing, state: dayOne.state, now: later(48 * 60) });
+    expect(dayTwo.feed.promotions).toEqual([]);
+
+    // Looked at more often, it takes a third look.
+    state = (await run({ fetcher: shown, extractor: reads })).state;
+    state = (await run({ fetcher: gone, extractor: nothing, state, now: later(15) })).state;
+    const secondLook = await run({ fetcher: gone, extractor: nothing, state, now: later(30) });
+    expect(secondLook.feed.promotions).toHaveLength(1);
+    const thirdLook = await run({ fetcher: gone, extractor: nothing, state: secondLook.state, now: later(45) });
+    expect(thirdLook.feed.promotions).toEqual([]);
+  });
+
   it('files a promotion under the categories of its latest reading', async () => {
     const fetcher = new FakeFetcher({ [HOME]: '<h1>20% off everything</h1>' });
     const first = await run({
