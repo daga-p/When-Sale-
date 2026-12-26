@@ -13,7 +13,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { t } from '@/i18n';
-import { LOGO_HEADERS, logoFor, logoIsMissing, noteMissingLogo, type LogoMark } from '@/lib/logo';
+import { LOGO_HEADERS, logoFor, logoIsMissing, noteMissingLogo } from '@/lib/logo';
 import { avatarTints, brand, useTheme } from '@/theme';
 import { Icon, Star, type IconName } from './Icon';
 import { Glitter, Sweep } from './Sparkle';
@@ -193,7 +193,7 @@ interface ShopAvatarProps {
 }
 
 /** The shop's logo once it has loaded. Until then, and for a shop without one, nothing: the initial shows. */
-function ShopLogo({ url, mark, size }: { url: string; mark: LogoMark; size: number }) {
+function ShopLogo({ url, zoom, size }: { url: string; zoom: number; size: number }) {
   const [state, setState] = useState<'loading' | 'loaded' | 'missing'>(logoIsMissing(url) ? 'missing' : 'loading');
   if (state === 'missing') return null;
   return (
@@ -215,15 +215,15 @@ function ShopLogo({ url, mark, size }: { url: string; mark: LogoMark; size: numb
     >
       <Image
         source={{ uri: url, headers: LOGO_HEADERS }}
-        // An icon is a square made to fill the circle. A symbol is a bare mark, so it keeps its shape and some room.
-        resizeMode={mark === 'symbol' ? 'contain' : 'cover'}
+        resizeMode="cover"
         accessibilityIgnoresInvertColors
         onLoad={() => setState('loaded')}
         onError={() => {
           noteMissingLogo(url);
           setState('missing');
         }}
-        style={mark === 'symbol' ? { width: '64%', height: '64%' } : { width: '100%', height: '100%' }}
+        // An icon is a square made to fill the circle. A small mark on a white square is drawn larger, from its middle.
+        style={{ width: '100%', height: '100%', transform: [{ scale: zoom }] }}
       />
     </View>
   );
@@ -261,7 +261,7 @@ export function ShopAvatar({ id, name, size = 44, tone = 'auto' }: ShopAvatarPro
         {initial}
       </Text>
       {/* The key starts the logo afresh when a recycled row gets another shop. */}
-      {logo && <ShopLogo key={logo.url} url={logo.url} mark={logo.mark} size={size} />}
+      {logo && <ShopLogo key={logo.url} url={logo.url} zoom={logo.zoom} size={size} />}
     </View>
   );
 }
