@@ -9,7 +9,7 @@ const shop = shopsForCountry('ES')[0]!;
 const request = {
   shop,
   url: `https://${shop.website}`,
-  text: 'Winter sale. 20% off everything until 31 December 2026. Free returns.',
+  text: 'Rebajas de invierno. 20% de descuento en todo hasta el 31 de diciembre de 2026. Devoluciones gratis.',
   today: '2026-12-26',
 };
 // A clock that runs ahead, so that every question about the batch is really asked.
