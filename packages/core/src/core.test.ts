@@ -147,6 +147,48 @@ describe('today', () => {
     expect(today.popular).toEqual([]);
   });
 
+  it('tells each followed shop as one tile, with its best offer and a count of the rest', () => {
+    const more = [
+      ...promotions,
+      promo({ id: 'zara-small', shopId: 'zara-es', discount: { kind: 'percent', value: 15, upTo: false, extra: false } }),
+      promo({ id: 'zara-delivery', shopId: 'zara-es', discount: { kind: 'free_delivery' } }),
+      promo({ id: 'mango-delivery', shopId: 'mango-es', discount: { kind: 'free_delivery' } }),
+    ];
+    const today = buildToday({ shops, promotions: more }, followed, categories, { category: null }, now);
+    expect(today.shops.map((group) => [group.shopId, group.best.id, group.more, group.freeDelivery])).toEqual([
+      ['zara-es', 'zara', 2, true],
+      ['mango-es', 'mango', 1, true],
+      ['sephora-es', 'sephora', 0, false],
+    ]);
+    expect(today.liveShopCount).toBe(3);
+    expect(today.liveOfferCount).toBe(6);
+  });
+
+  it('orders the tiles as asked, and keeps the biggest sale first', () => {
+    const dated = [
+      promo({ id: 'zara', shopId: 'zara-es', discount: { kind: 'percent', value: 40, upTo: true, extra: false } }),
+      promo({ id: 'mango', shopId: 'mango-es', discount: { kind: 'percent', value: 20, upTo: false, extra: false }, firstSeenAt: '2026-12-21T08:00:00Z' }),
+      promo({ id: 'sephora', shopId: 'sephora-es', discount: { kind: 'percent', value: 30, upTo: false, extra: false }, firstSeenAt: '2026-12-01T08:00:00Z' }),
+    ];
+    const tiles = (sort: 'biggest' | 'newest') =>
+      buildToday({ shops, promotions: dated }, followed, categories, { category: null, sort }, now).shops.map((group) => group.shopId);
+    expect(tiles('biggest')).toEqual(['zara-es', 'sephora-es', 'mango-es']);
+    expect(tiles('newest')).toEqual(['zara-es', 'mango-es', 'sephora-es']);
+  });
+
+  it('suggests the biggest offers elsewhere, one per shop, checked by a person or not', () => {
+    const elsewhere = [
+      promo({ id: 'druni-small', shopId: 'druni-es', categories: ['beauty'], discount: { kind: 'percent', value: 10, upTo: false, extra: false } }),
+      promo({ id: 'druni-big', shopId: 'druni-es', categories: ['beauty'], verified: false, discount: { kind: 'percent', value: 50, upTo: true, extra: false } }),
+      promo({ id: 'primor', shopId: 'primor-es', categories: ['beauty'], verified: false, discount: { kind: 'percent', value: 30, upTo: false, extra: false } }),
+    ];
+    const today = buildToday({ shops, promotions: elsewhere }, new Set(), categories, { category: null }, now);
+    expect(today.hero).toBeNull();
+    expect(today.shops).toEqual([]);
+    expect(today.popular.map((p) => p.id)).toEqual(['druni-big', 'primor']);
+    expect(today.suggested.map((group) => group.more)).toEqual([1, 0]);
+  });
+
   it('summarises a shop in one line', () => {
     expect(shopStatus('zara-es', promotions, now)).toEqual({ kind: 'live' });
     expect(shopStatus('sephora-es', promotions, now)).toEqual({ kind: 'new_codes', count: 1 });

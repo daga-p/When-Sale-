@@ -6,6 +6,7 @@ import {
   calendarDay,
   dayMarks,
   dayOf,
+  endingSoon,
   monthGrid,
   needsCode,
   nextStartDay,
@@ -142,5 +143,28 @@ describe('the sale calendar', () => {
     expect(needsCode(promo({ id: 'x', shopId: 's' }))).toBe(false);
     expect(needsCode(promo({ id: 'x', shopId: 's', code: 'A' }))).toBe(true);
     expect(needsCode(promo({ id: 'x', shopId: 's', type: 'code' }))).toBe(true);
+  });
+});
+
+describe('ending soon', () => {
+  const now = new Date('2026-12-26T12:00:00Z');
+  const live = (id: string, shopId: string, endsAt: string | null, more: Partial<Promotion> = {}) =>
+    promo({ id, shopId, status: 'live', startsAt: '2026-12-20T00:00:00Z', endsAt, ...more });
+  const promotions = [
+    live('later', 'zara-es', '2026-12-31T22:00:00Z'),
+    live('tonight', 'mango-es', '2026-12-26T22:00:00Z'),
+    live('open', 'zara-es', null),
+    live('far', 'zara-es', '2027-01-20T22:00:00Z'),
+    live('over', 'zara-es', '2026-12-25T22:00:00Z'),
+    live('other', 'druni-es', '2026-12-27T22:00:00Z'),
+    promo({ id: 'upcoming', shopId: 'zara-es', startsAt: '2026-12-28T00:00:00Z', endsAt: '2026-12-30T00:00:00Z' }),
+  ];
+
+  it('names what ends within a week, the soonest first, and nothing without an end date', () => {
+    expect(endingSoon({ promotions }, new Set(), now).map((p) => p.id)).toEqual(['tonight', 'other', 'later']);
+  });
+
+  it('keeps to the followed shops when any are followed', () => {
+    expect(endingSoon({ promotions }, new Set(['zara-es']), now).map((p) => p.id)).toEqual(['later']);
   });
 });

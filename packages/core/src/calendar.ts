@@ -163,6 +163,32 @@ export function buildCalendar(
   return { days, startDays: [...starts].sort() };
 }
 
+/** How far ahead the calendar's "Ending soon" looks. */
+export const ENDING_SOON_DAYS = 7;
+
+/**
+ * Live promotions that end within a week, the soonest first: the dated part
+ * of what is on now. From the followed shops when any are followed, as the
+ * rest of the calendar.
+ */
+export function endingSoon(
+  feed: Pick<CountryFeed, 'promotions'>,
+  followed: ReadonlySet<string>,
+  now: Date,
+): Promotion[] {
+  const from = now.getTime();
+  const until = from + ENDING_SOON_DAYS * 86_400_000;
+  return feed.promotions
+    .filter((promotion) => {
+      if (promotion.status !== 'live' || promotion.endsAt === null) return false;
+      if (followed.size > 0 && !followed.has(promotion.shopId)) return false;
+      if (promotion.startsAt !== null && Date.parse(promotion.startsAt) > from) return false;
+      const end = Date.parse(promotion.endsAt);
+      return end > from && end <= until;
+    })
+    .sort((a, b) => Date.parse(a.endsAt!) - Date.parse(b.endsAt!));
+}
+
 /** The first day on or after the given one on which something begins. */
 export function nextStartDay(calendar: SaleCalendar, from: Day): Day | null {
   return calendar.startDays.find((day) => day >= from) ?? null;

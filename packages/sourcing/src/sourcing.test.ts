@@ -136,6 +136,10 @@ describe('calendar', () => {
     expect(events.find((e) => e.startsOn >= '2026-12-22')).toMatchObject({ key: 'winter_sales', startsOn: '2027-01-07', kind: 'expected' });
     expect(events.map((e) => e.startsOn)).toEqual(events.map((e) => e.startsOn).sort());
     expect(calendarEvents('FR', now).find((e) => e.key === 'winter_sales')).toMatchObject({ kind: 'official', startsOn: '2027-01-06', endsOn: '2027-02-02' });
+    // Britain has no fixed seasons: January and summer are shown as expected, so the year is not empty after Boxing Day.
+    const british = calendarEvents('GB', now);
+    expect(british.find((e) => e.key === 'january_sales')).toMatchObject({ kind: 'expected', startsOn: '2027-01-01', endsOn: '2027-01-31' });
+    expect(british.find((e) => e.key === 'summer_sales')).toMatchObject({ kind: 'expected', startsOn: '2027-06-19' });
   });
 });
 
