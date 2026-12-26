@@ -92,7 +92,7 @@ export function createEngine(options: EngineOptions): Engine {
     env.AWIN_PUBLISHER_ID && env.AWIN_ACCESS_TOKEN
       ? { publisherId: env.AWIN_PUBLISHER_ID, accessToken: env.AWIN_ACCESS_TOKEN }
       : undefined;
-  const checkHours = numberSetting(env.WHENSALE_CHECK_HOURS, 12);
+  const checkHours = numberSetting(env.WHENSALE_CHECK_HOURS, 24);
   const dailyBudgetUsd = numberSetting(env.WHENSALE_DAILY_BUDGET_USD, DAILY_BUDGET_USD);
 
   // Spending is written down as it happens, one write after the other, so a run

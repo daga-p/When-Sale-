@@ -20,7 +20,7 @@ function run(overrides: Partial<Parameters<typeof runCountry>[0]> = {}) {
 }
 
 describe('a page whose reading failed', () => {
-  it('is read again within the hour, not half a day later', async () => {
+  it('is read again within the hour, not a day later', async () => {
     const failed = await run({ extractor: busy() });
     expect(failed.report).toMatchObject({ shopsChecked: 1, sourceFailures: 1 });
     expect(failed.feed.promotions).toHaveLength(0);
@@ -33,7 +33,7 @@ describe('a page whose reading failed', () => {
     expect(mended.report).toMatchObject({ shopsChecked: 1, aiCalls: 2, published: 1 });
     expect(mended.feed.promotions).toHaveLength(1);
 
-    // Settled, so the shop is back to twice a day.
+    // Settled, so the shop is back to once a day.
     const settled = await run({ extractor: working(), state: mended.state, now: later(120) });
     expect(settled.report.shopsChecked).toBe(0);
   });
@@ -50,9 +50,9 @@ describe('a page whose reading failed', () => {
     expect(fourth.report.shopsChecked).toBe(0);
     expect(extractor.calls).toHaveLength(0);
 
-    // Half a day after the last try the shop is due as usual, and a changed page is read afresh.
+    // A day after the last try the shop is due as usual, and a changed page is read afresh.
     const changed = new FakeFetcher({ 'https://sephora.es': '<h1>20% off everything, this week only</h1>' });
-    const afresh = await run({ extractor: working(), fetcher: changed, state: third.state, now: later(120 + 12 * 60) });
+    const afresh = await run({ extractor: working(), fetcher: changed, state: third.state, now: later(120 + 24 * 60) });
     expect(afresh.report).toMatchObject({ shopsChecked: 1, published: 1 });
   });
 
@@ -81,11 +81,11 @@ describe('a page whose reading failed', () => {
       expect(extractor.calls).toHaveLength(0);
     }
 
-    // Half a day after the last try the shop has its usual turn, and one turn only.
+    // A day after the last try the shop has its usual turn, and one turn only.
     visit(99);
-    const usual = await run({ fetcher, extractor: split(), state, now: later(120 + 12 * 60) });
+    const usual = await run({ fetcher, extractor: split(), state, now: later(120 + 24 * 60) });
     expect(usual.report).toMatchObject({ shopsChecked: 1, aiCalls: 2 });
-    const hourLater = await run({ fetcher, extractor: split(), state: usual.state, now: later(180 + 12 * 60) });
+    const hourLater = await run({ fetcher, extractor: split(), state: usual.state, now: later(180 + 24 * 60) });
     expect(hourLater.report.shopsChecked).toBe(0);
   });
 });

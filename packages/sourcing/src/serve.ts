@@ -84,7 +84,7 @@ const publishedFeed = async (country: CountryCode): Promise<CountryFeed | null> 
   }
 };
 
-// Each turn checks what is due. A shop's website comes up twice a day
+// Each turn checks what is due. A shop's website comes up once a day
 // (WHENSALE_CHECK_HOURS); the turns in between only retire what has ended and
 // pick up new newsletters and the partner feed, which cost little or nothing.
 const schedule = startSchedule({

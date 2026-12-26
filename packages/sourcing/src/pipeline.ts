@@ -48,7 +48,7 @@ export interface RunOptions {
   dailyBudgetUsd?: number;
   /** What has been spent today so far, by every country. Pass the last run's `budget` back in. */
   budget?: DailyBudget;
-  /** How long to leave a shop's website between checks. 12 hours by default. */
+  /** How long to leave a shop's website between checks. A day by default. */
   websiteEveryMinutes?: number;
   userAgent?: string;
   /** Check every shop now, whatever the schedule says. */
@@ -73,8 +73,8 @@ export interface RunResult {
   report: RunReport;
 }
 
-/** Shop websites are read twice a day: each changed page costs an AI reading. */
-const WEBSITE_MINUTES = 12 * 60;
+/** Shop websites are read once a day: each changed page costs an AI reading. */
+const WEBSITE_MINUTES = 24 * 60;
 /** The partner feed costs nothing to read, so it is read hourly. */
 const PARTNER_FEED_MINUTES = 60;
 /** A candidate that failed a passing check waits this long, times the number of tries. */
@@ -120,7 +120,7 @@ function isDue(state: CountryState, shopId: string, kind: SourceKind, minutes: n
 /**
  * True while one of the shop's pages waits for another reading: the last one
  * failed, or the two readers differed and nobody settled it. Such a shop is
- * looked at again within the hour and not half a day later, so a fault that
+ * looked at again within the hour and not a day later, so a fault that
  * passes (a busy service, a key put right) does not leave a shop empty all day.
  * A page is given up after three tries, until it changes.
  */
@@ -283,6 +283,8 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
   const today = localDate(now, info.timeZone);
   const budgetCap = options.dailyBudgetUsd ?? 3;
   const websiteMinutes = options.websiteEveryMinutes ?? WEBSITE_MINUTES;
+  // A promotion its shop no longer shows goes after about a day: at the second daily look, or the third of more frequent ones.
+  const websiteMisses = websiteMinutes >= 24 * 60 ? 2 : 3;
   const maxShops = options.maxShops ?? Infinity;
   const robots = new RobotsCache(fetcher, options.userAgent ?? DEFAULT_USER_AGENT);
   const shopById = new Map(shops.map((shop) => [shop.id, shop]));
@@ -715,10 +717,10 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
         kind === 'partner_feed' ? partnerChecked : kind === 'website' ? websiteChecked.has(promotion.shopId) : false,
       );
       if (allSourcesChecked) promotion.misses += 1;
-      if (ruledOut.has(promotion.key) && kinds.every((kind) => kind === 'website')) promotion.misses = 3;
+      if (ruledOut.has(promotion.key) && kinds.every((kind) => kind === 'website')) promotion.misses = websiteMisses;
     }
     const gone =
-      promotion.misses >= (promotion.sources.some((s) => s.kind === 'partner_feed') ? 2 : 3) ||
+      promotion.misses >= (promotion.sources.some((s) => s.kind === 'partner_feed') ? 2 : websiteMisses) ||
       // Held to today's rules on every run, so what an earlier version of them let through does not stay.
       (promotion.sources.every((s) => s.kind !== 'partner_feed') && faultOf(promotion) !== null);
     // An email cannot be checked again like a page, so an offer it gave no end date for is shown for a week.
