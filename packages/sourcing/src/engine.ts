@@ -1,5 +1,5 @@
 import { COUNTRIES, shopsForCountry, type CountryCode } from '@whensale/core';
-import { ClaudeExtractor, READER_MODEL, REFEREE_MODEL } from './extract/claude';
+import { ClaudeBatchExtractor, ClaudeExtractor, READER_MODEL, REFEREE_MODEL } from './extract/claude';
 import { HttpFetcher } from './http';
 import { FolderMailbox } from './mail/folder';
 import { ImapMailbox } from './mail/imap';
@@ -15,6 +15,12 @@ export interface EngineOptions {
   dataDir: string;
   /** Without the AI reading only partner feeds and the sale calendar are processed. */
   useAi: boolean;
+  /**
+   * Take the two readings of each text at the batch price: half the cost, and
+   * the readings come some hours later. It keeps the texts that wait in the
+   * state, so it is only for a state that stays private.
+   */
+  batchReading?: boolean;
   /** The settings, as environment variables. See the README for the list. */
   env: Environment;
   log?: (line: string) => void;
@@ -39,7 +45,7 @@ export type CountryOutcome =
 export interface Engine {
   store: FileStore;
   /** Which sources the settings switch on. Said once at the start, so a missing setting shows in the log. */
-  sources: { aiReading: boolean; partnerFeed: boolean; newsletters: boolean };
+  sources: { aiReading: boolean; batchReading: boolean; partnerFeed: boolean; newsletters: boolean };
   /** One pass over the countries, one after the other. A country that fails does not stop the others. */
   runOnce(options?: OnceOptions): Promise<CountryOutcome[]>;
 }
@@ -85,6 +91,7 @@ export function createEngine(options: EngineOptions): Engine {
   const readerModel = env.WHENSALE_EXTRACT_MODEL || READER_MODEL;
   const refereeModel = env.WHENSALE_REFEREE_MODEL || REFEREE_MODEL;
   const extractor = useAi ? new ClaudeExtractor({ model: readerModel }) : undefined;
+  const batch = useAi && options.batchReading ? new ClaudeBatchExtractor({ model: readerModel }) : undefined;
   // The referee reads under its own instructions, so it is a third opinion even when it is the same model.
   const referee = useAi && refereeModel !== 'none' ? new ClaudeExtractor({ model: refereeModel }) : undefined;
   const mailbox = useAi ? newsletterInbox(env) : undefined;
@@ -104,7 +111,12 @@ export function createEngine(options: EngineOptions): Engine {
 
   return {
     store,
-    sources: { aiReading: Boolean(extractor), partnerFeed: Boolean(awin), newsletters: Boolean(mailbox) },
+    sources: {
+      aiReading: Boolean(extractor),
+      batchReading: Boolean(batch),
+      partnerFeed: Boolean(awin),
+      newsletters: Boolean(mailbox),
+    },
     async runOnce(once = {}) {
       const outcomes: CountryOutcome[] = [];
       for (const country of once.countries ?? COUNTRIES) {
@@ -119,6 +131,7 @@ export function createEngine(options: EngineOptions): Engine {
             fetcher,
             extractor,
             referee,
+            batch,
             awin,
             mailbox,
             dailyBudgetUsd,

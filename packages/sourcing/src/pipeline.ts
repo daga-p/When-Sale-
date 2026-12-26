@@ -13,8 +13,25 @@ import { agree, union } from './extract/agree';
 import { ExtractionFailed, READER_RULES, ReaderUnavailable } from './extract/claude';
 import { findSalePages, htmlToText } from './html';
 import { DEFAULT_USER_AGENT } from './http';
-import type { Candidate, CountryState, DailyBudget, RunReport, SourceHealth, StoredPromotion } from './model';
-import type { ExtractedPromotion, ExtractionRequest, Extractor, Fetcher, Logger, Mailbox, NewsletterEmail } from './ports';
+import type {
+  Candidate,
+  CountryState,
+  DailyBudget,
+  PendingReading,
+  RunReport,
+  SourceHealth,
+  StoredPromotion,
+} from './model';
+import type {
+  BatchExtractor,
+  ExtractedPromotion,
+  ExtractionRequest,
+  Extractor,
+  Fetcher,
+  Logger,
+  Mailbox,
+  NewsletterEmail,
+} from './ports';
 import { RobotsCache } from './robots';
 import { awinToCandidate, fetchAwinPromotions, type AwinConfig } from './sources/awin';
 import { calendarEvents } from './sources/events';
@@ -41,6 +58,13 @@ export interface RunOptions {
    * them fails. Without it, such a page is simply read again later.
    */
   referee?: Extractor;
+  /**
+   * Takes the two readings of every text at the batch price. A text is then
+   * handed over in one run and its readings are used by a later one, usually
+   * the next. Only with an extractor, which reads at once what a batch failed
+   * to give. Without this, every text is read at once.
+   */
+  batch?: BatchExtractor;
   awin?: AwinConfig;
   /** The inbox signed up to the shops' newsletters. Read only when there is an extractor. */
   mailbox?: Mailbox;
@@ -82,6 +106,10 @@ const RETRY_MINUTES = 15;
 const MAX_TRIES = 3;
 /** A shop with a page whose reading failed or stayed unsettled is looked at again this soon. */
 const REREAD_MINUTES = 60;
+/** This many texts waiting to be handed to the batch readers go out without waiting for the end of the run. */
+const HAND_OVER_AT = 100;
+/** A text that could not be handed over for this long is let go, and its page is fetched afresh. */
+const HAND_OVER_WITHIN_MS = 24 * 3_600_000;
 /** A source that fails this many times in a row marks the shop's coverage as limited. */
 const UNHEALTHY_AFTER = 3;
 const AWIN = '__awin';
@@ -99,11 +127,14 @@ const ACCEPT_LANGUAGE: Record<CountryCode, string> = {
   US: 'en-US,en;q=0.9',
 };
 
-function touch(state: CountryState, shopId: string, kind: SourceKind, now: string, ok: boolean): void {
+/** Notes that a source was tried. `ok` is null while the outcome is still open: its readings are not back yet. */
+function touch(state: CountryState, shopId: string, kind: SourceKind, now: string, ok: boolean | null): void {
   const shop = (state.health[shopId] ??= {});
   const health: SourceHealth = shop[kind] ?? { lastSuccessAt: null, lastTriedAt: null, consecutiveFailures: 0 };
   health.lastTriedAt = now;
-  if (ok) {
+  if (ok === null) {
+    // Neither a success nor a failure yet.
+  } else if (ok) {
     health.lastSuccessAt = now;
     health.consecutiveFailures = 0;
   } else {
@@ -310,6 +341,7 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
     expired: 0,
     aiCalls: 0,
     refereeCalls: 0,
+    readingsWaiting: 0,
     aiCostUsd: 0,
     budgetExhausted: false,
     readerUnavailable: false,
@@ -318,10 +350,16 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
   const utcDay = nowIso.slice(0, 10);
   const budget: DailyBudget =
     options.budget?.day === utcDay ? { ...options.budget } : { day: utcDay, spentUsd: 0 };
-  const spend = (usd: number) => {
-    budget.spentUsd += usd;
+  /**
+   * Also takes a negative amount: a bill that came in under what was set aside
+   * for it. `day` is the day the money was set aside on. The correction of an
+   * earlier day's reckoning is reported, and leaves today's cap alone.
+   */
+  const spend = (usd: number, day = utcDay) => {
     report.aiCostUsd += usd;
-    if (usd > 0) options.onSpend?.({ ...budget });
+    if (day !== budget.day) return;
+    budget.spentUsd = Math.max(0, budget.spentUsd + usd);
+    if (usd !== 0) options.onSpend?.({ ...budget });
   };
   /** Close to the cap, only the most popular shops are still read. At the cap, none are. */
   const mayRead = (shop: Shop) => {
@@ -345,30 +383,37 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
     log(`reading stopped for this run: ${error.message}`);
   };
 
+  type Reading = { ok: true; promotions: ExtractedPromotion[] } | { ok: false; error: unknown };
+  type Settled = { agreed: ExtractedPromotion[]; disputed: number; refereed: boolean };
+
+  /** One reading taken at once, with its cost counted whether or not it gave anything. */
+  const readNow = async (request: Omit<ExtractionRequest, 'pass'>, pass: 'first' | 'second'): Promise<Reading> => {
+    report.aiCalls += 1;
+    try {
+      const result = await extractor!.extract({ ...request, pass });
+      spend(result.costUsd);
+      return { ok: true, promotions: result.promotions };
+    } catch (error) {
+      if (error instanceof ExtractionFailed) spend(error.costUsd);
+      return { ok: false, error };
+    }
+  };
+
   /**
-   * Two independent readings of one text. What they do not settle goes to the
+   * Settles the two readings of one text. What they do not settle goes to the
    * referee, whose reading counts as a third: a promotion is kept when any two
    * of the three agree. Throws when no reading could be used.
    */
-  const readTwice = async (request: Omit<ExtractionRequest, 'pass'>, label: string) => {
+  const settle = async (
+    request: Omit<ExtractionRequest, 'pass'>,
+    label: string,
+    taken: Reading[],
+  ): Promise<Settled> => {
     const { shop } = request;
-    report.aiCalls += 2;
-    const settled = await Promise.allSettled([
-      extractor!.extract({ ...request, pass: 'first' }),
-      extractor!.extract({ ...request, pass: 'second' }),
-    ]);
-    const readings: ExtractedPromotion[][] = [];
-    for (const reading of settled) {
-      if (reading.status === 'fulfilled') {
-        spend(reading.value.costUsd);
-        readings.push(reading.value.promotions);
-      } else if (reading.reason instanceof ExtractionFailed) {
-        spend(reading.reason.costUsd);
-      }
-    }
-    const failure = settled.find((reading) => reading.status === 'rejected');
-    const down = settled.find((reading) => reading.status === 'rejected' && reading.reason instanceof ReaderUnavailable);
-    if (down?.status === 'rejected') throw down.reason;
+    const readings = taken.flatMap((reading) => (reading.ok ? [reading.promotions] : []));
+    const failure = taken.find((reading) => !reading.ok);
+    const down = taken.find((reading) => !reading.ok && reading.error instanceof ReaderUnavailable);
+    if (down && !down.ok) throw down.error;
     const [first, second] = readings;
 
     let agreed: ExtractedPromotion[] = [];
@@ -397,9 +442,13 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
         }
       }
     }
-    if (!refereed && failure?.status === 'rejected') throw failure.reason;
+    if (!refereed && failure && !failure.ok) throw failure.error;
     return { agreed, disputed, refereed };
   };
+
+  /** Two independent readings of one text, taken at once, and settled. */
+  const readTwice = async (request: Omit<ExtractionRequest, 'pass'>, label: string) =>
+    settle(request, label, await Promise.all([readNow(request, 'first'), readNow(request, 'second')]));
 
   const candidates: Candidate[] = [];
   /** Keys that some source showed in this run. */
@@ -409,6 +458,210 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
   /** Sources that were read in full this run, so "not seen" really means "gone". */
   const websiteChecked = new Set<string>();
   let partnerChecked = false;
+
+  /**
+   * What the reading of a page means for the page and for this run, whichever
+   * way the reading was taken. `seenAt` is when the page was fetched.
+   */
+  const takePageReading = async (
+    visit: { shop: Shop; url: string; text: string; hash: string; rules: string; seenAt: string },
+    read: () => Promise<Settled>,
+  ): Promise<'read' | 'failed' | 'down'> => {
+    const { shop, url, text, hash, rules } = visit;
+    const page = (state.pages[url] ??= { hash: null, checkedAt: nowIso, promotionKeys: [], disagreements: 0 });
+    const sameRules = page.rules === rules;
+    try {
+      const { agreed, disputed, refereed } = await read();
+
+      const found = agreed.map((promotion) => candidateFromExtraction(promotion, shop, url, text, visit.seenAt));
+      candidates.push(...found);
+      log(`${shop.id}: read ${url}, ${found.length} promotion(s)${refereed ? ', settled by the referee' : ''}`);
+      // Once the referee has ruled, the page is settled until it changes. Without
+      // a ruling, a page the readings differ on is read again, up to three times.
+      const open = refereed ? 0 : disputed;
+      // Counted whether or not the page changed in between: a page that differs on
+      // every visit would otherwise start its three quick tries afresh each hour.
+      page.disagreements = open > 0 ? page.disagreements + 1 : 0;
+      page.hash = hash;
+      const keys = found.map(candidateKey);
+      // The first settled reading under new rules decides what the old ones let through, without waiting for
+      // the usual misses. A reading the readers still differ on decides nothing: the usual misses apply.
+      if (!sameRules && open === 0) for (const key of page.promotionKeys) if (!keys.includes(key)) ruledOut.add(key);
+      page.rules = rules;
+      page.promotionKeys = keys;
+      return 'read';
+    } catch (error) {
+      if (error instanceof ReaderUnavailable) {
+        // Not this page's fault. It keeps its old hash and is read on a later run.
+        giveUpReading(error);
+        for (const key of page.promotionKeys) seen.add(key);
+        return 'down';
+      }
+      report.sourceFailures += 1;
+      page.disagreements += 1;
+      page.hash = hash;
+      page.rules = rules;
+      for (const key of page.promotionKeys) seen.add(key);
+      log(`${shop.id}: reading ${url} failed (${(error as Error).message})`);
+      return 'failed';
+    }
+  };
+
+  /** The same for one of a shop's emails. One that could not be read is not marked, so a later run tries again. */
+  const takeEmailReading = async (
+    email: { shop: Shop; text: string; mark: string; receivedAt: string },
+    read: (label: string) => Promise<Settled>,
+  ): Promise<void> => {
+    const { shop, receivedAt } = email;
+    // Named by its day, never by its subject: a subject can carry a person's name and the log may be public.
+    const label = `a newsletter of ${receivedAt.slice(0, 10)}`;
+    try {
+      const { agreed } = await read(label);
+      const found = agreed.map((promotion) =>
+        candidateFromExtraction(promotion, shop, `https://${shop.website}`, email.text, receivedAt, 'newsletter'),
+      );
+      candidates.push(...found);
+      (state.emails ??= {})[email.mark] = receivedAt;
+      report.emailsRead += 1;
+      log(`${shop.id}: read ${label}, ${found.length} promotion(s)`);
+    } catch (error) {
+      if (error instanceof ReaderUnavailable) {
+        giveUpReading(error);
+        return;
+      }
+      report.sourceFailures += 1;
+      log(`${shop.id}: reading ${label} failed (${(error as Error).message})`);
+    }
+  };
+
+  // The batch readers are only used with a reader that can step in for them.
+  const batch = extractor ? options.batch : undefined;
+  // Texts left waiting by a run that read by batch are of no use to one that does not.
+  if (!batch) delete state.readings;
+  const waitingFor: Record<string, PendingReading> = batch ? (state.readings ??= {}) : {};
+  const ask = (request: Omit<ExtractionRequest, 'pass'>, part: Pick<PendingReading, 'page' | 'email'>) => {
+    const reservedUsd =
+      batch!.estimateUsd({ ...request, pass: 'first' }) + batch!.estimateUsd({ ...request, pass: 'second' });
+    const job: PendingReading = {
+      id: sha256(`${request.url}|${nowIso}|${sha256(request.text)}`).slice(0, 24),
+      shopId: request.shop.id,
+      url: request.url,
+      text: request.text,
+      today: request.today,
+      createdAt: nowIso,
+      reservedUsd,
+      ...part,
+    };
+    waitingFor[job.id] = job;
+    report.aiCalls += 2;
+    // Counted now, so the daily cap holds before the bill is known. The bill corrects it.
+    spend(reservedUsd);
+    return job;
+  };
+
+  /** Takes a text that was never handed over off the list, with what was set aside for it. */
+  const letGo = (job: PendingReading) => {
+    delete waitingFor[job.id];
+    spend(-job.reservedUsd, job.createdAt.slice(0, 10));
+  };
+  const requestOf = (job: PendingReading, shop: Shop): Omit<ExtractionRequest, 'pass'> => ({
+    shop,
+    url: job.url,
+    text: job.text,
+    today: job.today,
+    ...(job.email ? { medium: 'newsletter' as const } : {}),
+  });
+
+  // 0. Readings asked for at the batch price by an earlier run, as far as they are back.
+  if (batch) {
+    const batches = new Map<string, PendingReading[]>();
+    for (const job of Object.values(waitingFor)) {
+      if (job.batchId) {
+        batches.set(job.batchId, [...(batches.get(job.batchId) ?? []), job]);
+      } else if (!shopById.has(job.shopId) || now.getTime() - Date.parse(job.createdAt) > HAND_OVER_WITHIN_MS) {
+        letGo(job);
+      }
+    }
+    /** Shops with a page reading back in this run, and whether each of them went well and covered the whole shop. */
+    const back = new Map<string, boolean>();
+    for (const [batchId, jobs] of batches) {
+      if (readerDown || options.shouldStop?.()) break;
+      let outcomes: Awaited<ReturnType<BatchExtractor['collect']>>;
+      try {
+        outcomes = await batch.collect(batchId);
+      } catch (error) {
+        if (error instanceof ReaderUnavailable) giveUpReading(error);
+        else {
+          report.sourceFailures += 1;
+          log(`could not ask after a batch of readings (${(error as Error).message})`);
+        }
+        continue;
+      }
+      if (!outcomes) continue;
+      log(`the readings of ${jobs.length} text(s) asked for at the batch price are back`);
+
+      for (const job of jobs) {
+        delete waitingFor[job.id];
+        const both = [outcomes.get(`${job.id}-1`), outcomes.get(`${job.id}-2`)];
+        // The bill takes the place of what was set aside.
+        const billUsd = both.reduce((sum, outcome) => sum + (outcome?.costUsd ?? 0), 0);
+        spend(billUsd - job.reservedUsd, job.createdAt.slice(0, 10));
+        // The shop has left the directory since.
+        const shop = shopById.get(job.shopId);
+        if (!shop) continue;
+
+        const request = requestOf(job, shop);
+        const read = async (label: string): Promise<Settled> => {
+          const taken: Reading[] = [];
+          for (const [index, pass] of (['first', 'second'] as const).entries()) {
+            const outcome = both[index];
+            if (outcome?.ok) {
+              taken.push({ ok: true, promotions: outcome.promotions });
+              continue;
+            }
+            const reason = outcome?.reason ?? 'no reading came back';
+            // A reading the batch did not give is taken at once, at the usual price, so a batch
+            // that goes wrong costs a little more and never leaves a shop unread.
+            if (!readerDown && mayRead(shop)) {
+              log(`${shop.id}: the batch gave no ${pass} reading of ${label} (${reason}). Reading it now.`);
+              taken.push(await readNow(request, pass));
+            } else {
+              taken.push({ ok: false, error: new Error(reason) });
+            }
+          }
+          return settle(request, label, taken);
+        };
+
+        if (job.email) {
+          await takeEmailReading({ shop, text: job.text, ...job.email }, read);
+        } else if (job.page) {
+          const { hash, rules, wholeShop } = job.page;
+          const visit = { shop, url: job.url, text: job.text, hash, rules, seenAt: job.createdAt };
+          const went = await takePageReading(visit, () => read(job.url));
+          back.set(shop.id, (back.get(shop.id) ?? true) && went === 'read' && wholeShop);
+          const health = state.health[shop.id]?.website;
+          if (went === 'failed' && health) health.consecutiveFailures += 1;
+          // A reading cut short by a reader that cannot be used leaves the shop due, as it does on a visit.
+          if (went === 'down' && health) health.lastTriedAt = null;
+        }
+      }
+    }
+    // A shop whose every page has now been read was read in full, a few hours after it was fetched.
+    for (const [shopId, well] of back) {
+      const shop = shopById.get(shopId)!;
+      const more = Object.values(waitingFor).some((job) => job.page && job.shopId === shopId);
+      if (!well || more || hasPageToReadAgain(state, shop)) continue;
+      websiteChecked.add(shopId);
+      const health = state.health[shopId]?.website;
+      if (health) {
+        health.lastSuccessAt = nowIso;
+        health.consecutiveFailures = 0;
+      }
+      for (const url of [`https://${shop.website}`, ...(state.shopConfig[shopId]?.salePages ?? [])]) {
+        for (const key of state.pages[url]?.promotionKeys ?? []) seen.add(key);
+      }
+    }
+  }
 
   // 1. Partner feed, hourly.
   if (options.awin && (options.force || isDue(state, AWIN, 'partner_feed', PARTNER_FEED_MINUTES, now))) {
@@ -457,6 +710,9 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
     const queue = [home, ...(config.salePages ?? [])];
     let failed = false;
     let skipped = false;
+    /** Pages whose readings were asked for in this visit, and whether any page is waiting for its readings. */
+    const asked: PendingReading[] = [];
+    let awaiting = false;
 
     for (let index = 0; index < queue.length; index += 1) {
       if (readerDown) break;
@@ -517,47 +773,32 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
         continue;
       }
 
-      try {
-        const { agreed, disputed, refereed } = await readTwice({ shop, url, text, today }, url);
-
-        const found = agreed.map((promotion) => candidateFromExtraction(promotion, shop, url, text, nowIso));
-        candidates.push(...found);
-        log(`${shop.id}: read ${url}, ${found.length} promotion(s)${refereed ? ', settled by the referee' : ''}`);
-        // Once the referee has ruled, the page is settled until it changes. Without
-        // a ruling, a page the readings differ on is read again, up to three times.
-        const open = refereed ? 0 : disputed;
-        // Counted whether or not the page changed in between: a page that differs on
-        // every visit would otherwise start its three quick tries afresh each hour.
-        page.disagreements = open > 0 ? page.disagreements + 1 : 0;
-        page.hash = hash;
-        const keys = found.map(candidateKey);
-        // The first settled reading under new rules decides what the old ones let through, without waiting for
-        // three misses. A reading the readers still differ on decides nothing: the usual three misses apply.
-        if (!sameRules && open === 0) for (const key of page.promotionKeys) if (!keys.includes(key)) ruledOut.add(key);
-        page.rules = rules;
-        page.promotionKeys = keys;
-      } catch (error) {
-        if (error instanceof ReaderUnavailable) {
-          // Not this page's fault. It keeps its old hash and is read on a later run.
-          giveUpReading(error);
-          for (const key of page.promotionKeys) seen.add(key);
-          continue;
+      if (batch) {
+        // Its readings are asked for at the batch price and used by a later run. Until then the page counts as not read.
+        const waiting = Object.values(waitingFor).find((job) => job.page && job.url === url);
+        // A text that was never handed over gives way to the page as it is now.
+        if (waiting && !waiting.batchId) letGo(waiting);
+        if (!waiting?.batchId) {
+          asked.push(ask({ shop, url, text, today }, { page: { hash, rules, wholeShop: false } }));
         }
-        report.sourceFailures += 1;
-        failed = true;
-        page.disagreements += 1;
-        page.hash = hash;
-        page.rules = rules;
+        awaiting = true;
         for (const key of page.promotionKeys) seen.add(key);
-        log(`${shop.id}: reading ${url} failed (${(error as Error).message})`);
+        continue;
       }
+
+      const went = await takePageReading({ shop, url, text, hash, rules, seenAt: nowIso }, () =>
+        readTwice({ shop, url, text, today }, url),
+      );
+      if (went === 'failed') failed = true;
     }
 
     // A shop whose reading was cut short is not marked as tried: it is due again on the next run.
     if (readerDown) break;
     // Pages skipped to save budget are not the shop's fault, so they do not count against its health.
-    touch(state, shop.id, 'website', nowIso, !failed);
-    if (!failed && !skipped) websiteChecked.add(shop.id);
+    for (const job of asked) job.page!.wholeShop = !failed && !skipped;
+    // While readings are on their way the visit is neither a success nor a failure yet.
+    touch(state, shop.id, 'website', nowIso, failed ? false : awaiting ? null : true);
+    if (!failed && !skipped && !awaiting) websiteChecked.add(shop.id);
   }
 
   // 3. Newsletters: the shops' own emails, for what their websites do not show a crawler.
@@ -592,6 +833,8 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
       if (signedUpFor && signedUpFor !== country) continue;
       if (signedUpFor) report.emailsFound += 1;
       if (dealtWith[mark]) continue;
+      // Its readings are on their way.
+      if (Object.values(waitingFor).some((job) => job.email?.mark === mark)) continue;
       const shop = signedUpFor ? shopOfSender(email.from, shops, state.shopConfig) : undefined;
       if (!shop || !email.authenticated) {
         // Nothing is ever published from an email that cannot be tied to a shop and proven genuine.
@@ -614,34 +857,52 @@ export async function runCountry(options: RunOptions): Promise<RunResult> {
       }
 
       const text = emailToText(email);
-      const home = `https://${shop.website}`;
-      // Named by its day, never by its subject: a subject can carry a person's name and the log may be public.
-      const label = `a newsletter of ${email.receivedAt.slice(0, 10)}`;
-      try {
-        const { agreed } = await readTwice(
-          { shop, url: home, text, today: localDate(new Date(email.receivedAt), info.timeZone), medium: 'newsletter' },
-          label,
-        );
-        const found = agreed.map((promotion) =>
-          candidateFromExtraction(promotion, shop, home, text, email.receivedAt, 'newsletter'),
-        );
-        candidates.push(...found);
-        dealtWith[mark] = email.receivedAt;
-        report.emailsRead += 1;
-        log(`${shop.id}: read ${label}, ${found.length} promotion(s)`);
-      } catch (error) {
-        // Not marked as dealt with, so the next run tries again while the email is still fresh.
-        if (error instanceof ReaderUnavailable) {
-          giveUpReading(error);
-          continue;
-        }
-        report.sourceFailures += 1;
-        log(`${shop.id}: reading ${label} failed (${(error as Error).message})`);
+      const request = {
+        shop,
+        url: `https://${shop.website}`,
+        text,
+        today: localDate(new Date(email.receivedAt), info.timeZone),
+        medium: 'newsletter' as const,
+      };
+      if (batch) {
+        // Marked as dealt with only when its readings are back.
+        ask(request, { email: { mark, receivedAt: email.receivedAt } });
+        continue;
       }
+      await takeEmailReading({ shop, text, mark, receivedAt: email.receivedAt }, (label) => readTwice(request, label));
     }
     for (const [why, count] of Object.entries(unread)) log(`newsletters: left ${count} email(s) unread (${why})`);
     if (waiting > 0) log(`newsletters: left ${waiting} email(s) for a later run (today's reading budget is spent)`);
   }
+
+  // 3b. The texts that wait for a reading go to the batch readers in one lot: at
+  // the end of a country's run, or sooner when there are many.
+  if (batch && !readerDown) {
+    const unsent = Object.values(waitingFor).filter((job) => !job.batchId && shopById.has(job.shopId));
+    if (unsent.length > 0 && (report.shopsLeft === 0 || unsent.length >= HAND_OVER_AT)) {
+      try {
+        const batchId = await batch.submit(
+          unsent.flatMap((job) => {
+            const request = requestOf(job, shopById.get(job.shopId)!);
+            return [
+              { id: `${job.id}-1`, request: { ...request, pass: 'first' as const } },
+              { id: `${job.id}-2`, request: { ...request, pass: 'second' as const } },
+            ];
+          }),
+        );
+        for (const job of unsent) job.batchId = batchId;
+        log(`handed ${unsent.length} text(s) to the batch readers`);
+      } catch (error) {
+        // The texts stay on the list, and the next run hands them over.
+        if (error instanceof ReaderUnavailable) giveUpReading(error);
+        else {
+          report.sourceFailures += 1;
+          log(`could not hand ${unsent.length} text(s) to the batch readers (${(error as Error).message})`);
+        }
+      }
+    }
+  }
+  report.readingsWaiting = Object.keys(waitingFor).length;
 
   // 4. Candidates that failed a passing check earlier and are due another try.
   const fresh = new Set(candidates.map(candidateKey));

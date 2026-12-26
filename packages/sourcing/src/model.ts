@@ -89,6 +89,26 @@ export interface ShopConfig {
   awinAdvertiserId?: number;
 }
 
+/** A text whose two readings were asked for at the batch price and have not come back yet. */
+export interface PendingReading {
+  id: string;
+  shopId: string;
+  /** The page, or the shop's home page for a newsletter. */
+  url: string;
+  text: string;
+  /** The day the text speaks from, in the shop's country. */
+  today: string;
+  createdAt: string;
+  /** The batch it went out in. None while it waits to be handed over. */
+  batchId?: string;
+  /** What its readings were reckoned to cost when they were asked for. The bill replaces it. */
+  reservedUsd: number;
+  /** Set for a web page: what the page looked like, and whether the whole shop was fetched on that visit. */
+  page?: { hash: string; rules: string; wholeShop: boolean };
+  /** Set for a newsletter. */
+  email?: { mark: string; receivedAt: string };
+}
+
 /** Everything the engine remembers for one country between runs. */
 export interface CountryState {
   version: 1;
@@ -101,6 +121,8 @@ export interface CountryState {
   events: CalendarEvent[];
   /** Newsletter emails already dealt with, by a hash of their id, with the time each arrived. */
   emails?: Record<string, string>;
+  /** Texts handed to the readers at the batch price, until their readings are back. */
+  readings?: Record<string, PendingReading>;
 }
 
 /** What the AI reading has cost so far on one UTC day, across every country. */
@@ -148,6 +170,8 @@ export interface RunReport {
   aiCalls: number;
   /** Third readings taken by the stronger model to settle a page. */
   refereeCalls: number;
+  /** Texts whose readings were asked for at the batch price and are not back yet. */
+  readingsWaiting: number;
   aiCostUsd: number;
   budgetExhausted: boolean;
   /** The AI reader could not be used at all (a wrong key, no credit), so the reading stopped early. */

@@ -77,6 +77,28 @@ export interface Extractor {
   extract(request: ExtractionRequest): Promise<ExtractionResult>;
 }
 
+/** What became of one request that was handed over for reading at the batch price. */
+export type BatchOutcome =
+  | { ok: true; promotions: ExtractedPromotion[]; costUsd: number }
+  | { ok: false; reason: string; costUsd: number };
+
+/**
+ * Reads texts at the batch price: the requests are handed over together and
+ * their readings are fetched later, usually within the hour. Half the cost of
+ * asking one by one, for readings nobody is waiting on.
+ */
+export interface BatchExtractor {
+  /** Roughly what one reading of this text will cost, to keep the daily cap before the bill is known. */
+  estimateUsd(request: ExtractionRequest): number;
+  /** Hands the requests over and returns the name of their batch. Each id is unique within it. */
+  submit(requests: { id: string; request: ExtractionRequest }[]): Promise<string>;
+  /**
+   * The outcome of each request of a batch, by its id, or null while the batch
+   * is still in the works. A batch that is not known any more gives no outcomes.
+   */
+  collect(batchId: string): Promise<Map<string, BatchOutcome> | null>;
+}
+
 /** Where each country's state, and the day's spending shared by all of them, is kept between runs. */
 export interface Store {
   load(country: CountryState['country']): Promise<CountryState>;

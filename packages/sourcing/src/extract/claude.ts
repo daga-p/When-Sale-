@@ -1,7 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
+import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { COUNTRY_INFO } from '@whensale/core';
-import type { ExtractionRequest, ExtractionResult, Extractor } from '../ports';
+import type { BatchExtractor, BatchOutcome, ExtractionRequest, ExtractionResult, Extractor } from '../ports';
 import { extractionSchema } from './schema';
 
 const RULES = `You read the text of a shop's web page, or of an email newsletter the shop sent, and list the promotions it announces for shoppers. Where these rules say "the page", they mean that text.
@@ -113,36 +114,155 @@ export class ClaudeExtractor implements Extractor {
   }
 
   private async ask(request: ExtractionRequest) {
-    const info = COUNTRY_INFO[request.shop.country];
     return this.client.beta.messages.parse({
       model: this.model,
-      max_tokens: 16000,
+      max_tokens: MAX_TOKENS,
       // Lets Anthropic retry a declined page on another model. Claude Haiku 5.5 has no such fallback.
       ...(this.model.startsWith('claude-haiku')
         ? {}
         : { betas: ['server-side-fallback-2026-07-01' as const], fallbacks: 'default' as const }),
       system: INSTRUCTIONS[request.pass],
       output_config: { effort: 'medium', format: betaZodOutputFormat(extractionSchema) },
-      messages: [
-        {
-          role: 'user',
-          content: [
-            `Shop: ${request.shop.name}`,
-            `Country: ${info.name}`,
-            `Currency: ${info.currency}`,
-            `Language: ${LANGUAGE[info.language]}`,
-            `Today in ${info.name}: ${request.today}`,
-            request.medium === 'newsletter'
-              ? `Source: the shop's email newsletter, received on ${request.today}`
-              : `Page address: ${request.url}`,
-            '',
-            '<page>',
-            request.text,
-            '</page>',
-          ].join('\n'),
-        },
-      ],
+      messages: [{ role: 'user', content: question(request) }],
     });
+  }
+}
+
+const MAX_TOKENS = 16000;
+
+/** What the reader is given: who the shop is, what day it is, and the text. */
+function question(request: ExtractionRequest): string {
+  const info = COUNTRY_INFO[request.shop.country];
+  return [
+    `Shop: ${request.shop.name}`,
+    `Country: ${info.name}`,
+    `Currency: ${info.currency}`,
+    `Language: ${LANGUAGE[info.language]}`,
+    `Today in ${info.name}: ${request.today}`,
+    request.medium === 'newsletter'
+      ? `Source: the shop's email newsletter, received on ${request.today}`
+      : `Page address: ${request.url}`,
+    '',
+    '<page>',
+    request.text,
+    '</page>',
+  ].join('\n');
+}
+
+/** A batch costs half the list price. */
+const BATCH_PRICE = 0.5;
+/** A batch that is still in the works is not asked about again for this long. */
+const ASK_AGAIN_AFTER_MS = 5 * 60_000;
+/** What a reading is reckoned to write, thinking included, before its bill is known. */
+const RECKONED_OUTPUT_TOKENS = 1500;
+
+export interface ClaudeBatchExtractorOptions extends ClaudeExtractorOptions {
+  /** The clock, for tests. */
+  now?: () => number;
+}
+
+/**
+ * Reads with Claude through the Message Batches API: the same request as the
+ * reader's, handed over with many others and answered within the day, usually
+ * within the hour, at half the price.
+ */
+export class ClaudeBatchExtractor implements BatchExtractor {
+  private readonly client: Anthropic;
+  private readonly model: string;
+  private readonly price: Price | undefined;
+  private readonly now: () => number;
+  private readonly format = zodOutputFormat(extractionSchema);
+  /** Batches found still in the works, with the time they were last asked about. */
+  private readonly askedAt = new Map<string, number>();
+
+  constructor(options: ClaudeBatchExtractorOptions = {}) {
+    this.client = options.client ?? new Anthropic();
+    this.model = options.model ?? READER_MODEL;
+    this.price = options.pricePerMTok;
+    this.now = options.now ?? Date.now;
+  }
+
+  private priceOf(model: string): Price {
+    return this.price ?? PRICES[model] ?? DEAREST;
+  }
+
+  estimateUsd(request: ExtractionRequest): number {
+    const price = this.priceOf(this.model);
+    // About three characters to a token, which errs on the dear side for European languages.
+    const inputTokens = (INSTRUCTIONS[request.pass].length + question(request).length) / 3;
+    return ((inputTokens * price.input + RECKONED_OUTPUT_TOKENS * price.output) / 1_000_000) * BATCH_PRICE;
+  }
+
+  async submit(requests: { id: string; request: ExtractionRequest }[]): Promise<string> {
+    const batch = await this.client.messages.batches
+      .create({
+        requests: requests.map(({ id, request }) => ({
+          custom_id: id,
+          params: {
+            model: this.model,
+            max_tokens: MAX_TOKENS,
+            system: INSTRUCTIONS[request.pass],
+            output_config: { effort: 'medium' as const, format: this.format },
+            messages: [{ role: 'user' as const, content: question(request) }],
+          },
+        })),
+      })
+      .catch((error: unknown) => {
+        const why = unusable(error);
+        throw why ? new ReaderUnavailable(`${this.model} cannot be used: ${why}`) : error;
+      });
+    return batch.id;
+  }
+
+  async collect(batchId: string): Promise<Map<string, BatchOutcome> | null> {
+    const asked = this.askedAt.get(batchId);
+    if (asked !== undefined && this.now() - asked < ASK_AGAIN_AFTER_MS) return null;
+
+    const outcomes = new Map<string, BatchOutcome>();
+    try {
+      const batch = await this.client.messages.batches.retrieve(batchId);
+      if (batch.processing_status !== 'ended') {
+        this.askedAt.set(batchId, this.now());
+        return null;
+      }
+      for await (const entry of await this.client.messages.batches.results(batchId)) {
+        outcomes.set(entry.custom_id, this.outcome(entry.result));
+      }
+    } catch (error) {
+      // A batch nobody knows any more has no readings to give. Its texts are read another way.
+      if (error instanceof Anthropic.APIError && error.status === 404) {
+        this.askedAt.delete(batchId);
+        return new Map();
+      }
+      const why = unusable(error);
+      throw why ? new ReaderUnavailable(`${this.model} cannot be used: ${why}`) : error;
+    }
+    this.askedAt.delete(batchId);
+    return outcomes;
+  }
+
+  private outcome(result: Anthropic.Messages.MessageBatchResult): BatchOutcome {
+    if (result.type !== 'succeeded') {
+      const reason =
+        result.type === 'errored' ? `the service answered: ${result.error.error.message}` : `the request ${result.type}`;
+      return { ok: false, reason, costUsd: 0 };
+    }
+    const { message } = result;
+    const usage = message.usage;
+    const price = this.priceOf(message.model);
+    const inputTokens =
+      usage.input_tokens + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0);
+    const costUsd = ((inputTokens * price.input + usage.output_tokens * price.output) / 1_000_000) * BATCH_PRICE;
+    if (message.stop_reason !== 'end_turn') {
+      return { ok: false, reason: `no usable reading (${message.stop_reason ?? 'no stop reason'})`, costUsd };
+    }
+    const text = message.content.map((block) => (block.type === 'text' ? block.text : '')).join('');
+    try {
+      return { ok: true, promotions: this.format.parse(text).promotions, costUsd };
+    } catch {
+      // Never the words of the answer: they are a page's, and of no use in a log.
+      return { ok: false, reason: 'the reading did not fit the form asked for', costUsd };
+    }
   }
 }
 
