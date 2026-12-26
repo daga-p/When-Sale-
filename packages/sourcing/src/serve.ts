@@ -41,11 +41,12 @@ const numberSetting = (value: string | undefined, fallback: number, least: numbe
   return Number.isFinite(parsed) && parsed >= least ? parsed : fallback;
 };
 
-const engine = createEngine({ dataDir, useAi, env, log });
+// The readings are taken at the batch price unless WHENSALE_BATCH says off.
+const engine = createEngine({ dataDir, useAi, batchReading: env.WHENSALE_BATCH !== 'off', env, log });
 const onOff = (on: boolean) => (on ? 'on' : 'off');
 // Said once, so that a source left off by a missing setting is seen in the log and not guessed at.
 log(
-  `Sources: AI reading ${onOff(engine.sources.aiReading)}, partner feed ${onOff(engine.sources.partnerFeed)}, ` +
+  `Sources: AI reading ${onOff(engine.sources.aiReading)}${engine.sources.batchReading ? ' (at the batch price)' : ''}, partner feed ${onOff(engine.sources.partnerFeed)}, ` +
     `newsletter inbox ${onOff(engine.sources.newsletters)}` +
     (engine.sources.newsletters || !useAi
       ? '.'

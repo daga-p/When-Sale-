@@ -142,6 +142,7 @@ npm run serve
 One small process does both halves of the job, with nobody attending it:
 
 - Every hour it asks the engine what is due. A shop's website comes up once a day, or within the hour when the reading of one of its pages failed or stayed unsettled (three tries at most, until the page changes). The hours in between cost little or nothing: they retire what has ended, and pick up new newsletters and the partner feed.
+- It takes the readings at the batch price. The texts of a country's changed pages and new emails are handed to Claude's [Message Batches](https://platform.claude.com/docs/en/build-with-claude/batch-processing) service in one lot at the end of the country's turn, at half the usual price, and a later turn, usually the next, takes the readings back and publishes what they found. So a promotion shows up an hour or a few after its page was fetched. What the readings are reckoned to cost counts against the daily budget when they are handed over, and the bill corrects it. A reading the batch does not give is taken at once at the usual price, and so is the third reading of a page the first two differ on, so a batch that goes wrong costs a little more and never leaves a shop unread. The texts that wait are kept in the state, which is one more reason for the state to stay private.
 - It serves what the engine published: `GET /feed/es.json`, `/feed/fr.json`, `/feed/it.json`, `/feed/gb.json` and `/feed/us.json`, which is where the app's `EXPO_PUBLIC_FEED_BASE_URL` points. `GET /health` says whether a run is going and when the last one ended. Nothing else is served.
 - After each hourly turn it sends the alerts that are due, as described under [Alerts](#alerts).
 
@@ -154,6 +155,7 @@ The server needs a folder that survives restarts, because its state lives there:
 | `PORT` | The port to listen on. 8080 by default. Most hosts set it. |
 | `WHENSALE_TICK_MINUTES` | How often the server asks the engine what is due. 60 by default, 5 at the least. |
 | `WHENSALE_AI` | `off` keeps the AI reading switched off even when a key is set. |
+| `WHENSALE_BATCH` | `off` takes every reading at once, at the usual price, as the command line does. |
 | `WHENSALE_ALERTS` | `off` sends no alerts. `confirmed` sends them only for promotions from a partner feed or seen by two sources. Left out, every promotion in the feed can bring one. |
 | `EXPO_ACCESS_TOKEN` | Only needed when "enhanced push security" is switched on for the Expo project. A secret: set it on the host. |
 

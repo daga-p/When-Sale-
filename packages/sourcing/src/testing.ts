@@ -1,4 +1,6 @@
 import type {
+  BatchExtractor,
+  BatchOutcome,
   ExtractedPromotion,
   ExtractionRequest,
   ExtractionResult,
@@ -73,6 +75,46 @@ export class FakeExtractor implements Extractor {
   async extract(request: ExtractionRequest): Promise<ExtractionResult> {
     this.calls.push(request);
     return { promotions: this.script(request), costUsd: this.costUsd };
+  }
+}
+
+/**
+ * Pretend batch readers: they answer from the same kind of script, but only
+ * when asked for a batch that was handed over, and only once `ready`.
+ */
+export class FakeBatchExtractor implements BatchExtractor {
+  /** Every batch handed over, in order. */
+  readonly batches: { id: string; request: ExtractionRequest }[][] = [];
+  /** False while the batches are still in the works. */
+  ready = true;
+
+  constructor(
+    /** A script that throws stands for a reading the batch did not give. */
+    public script: (request: ExtractionRequest) => ExtractedPromotion[],
+    public costUsd = 0.005,
+    public estimateUsdEach = 0.01,
+  ) {}
+
+  estimateUsd(): number {
+    return this.estimateUsdEach;
+  }
+
+  async submit(requests: { id: string; request: ExtractionRequest }[]): Promise<string> {
+    this.batches.push(requests);
+    return `batch-${this.batches.length}`;
+  }
+
+  async collect(batchId: string): Promise<Map<string, BatchOutcome> | null> {
+    if (!this.ready) return null;
+    const outcomes = new Map<string, BatchOutcome>();
+    for (const { id, request } of this.batches[Number(batchId.slice(6)) - 1] ?? []) {
+      try {
+        outcomes.set(id, { ok: true, promotions: this.script(request), costUsd: this.costUsd });
+      } catch (error) {
+        outcomes.set(id, { ok: false, reason: (error as Error).message, costUsd: 0 });
+      }
+    }
+    return outcomes;
   }
 }
 

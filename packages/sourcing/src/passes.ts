@@ -34,6 +34,7 @@ function addUp(sum: RunReport | undefined, pass: RunReport): RunReport {
     expired: sum.expired + pass.expired,
     aiCalls: sum.aiCalls + pass.aiCalls,
     refereeCalls: sum.refereeCalls + pass.refereeCalls,
+    readingsWaiting: pass.readingsWaiting,
     aiCostUsd: sum.aiCostUsd + pass.aiCostUsd,
     budgetExhausted: sum.budgetExhausted || pass.budgetExhausted,
     readerUnavailable: sum.readerUnavailable || pass.readerUnavailable,
