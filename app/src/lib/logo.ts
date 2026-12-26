@@ -7,7 +7,22 @@ import { allShops, shopDomain } from '@whensale/core';
  * and the shop keeps its initial.
  */
 export const BRANDFETCH =
-  'https://cdn.brandfetch.io/domain/{domain}/w/{size}/h/{size}/fallback/404/icon.png?c=1idTqT_HsUMhBww5A2A';
+  'https://cdn.brandfetch.io/domain/{domain}/w/{size}/h/{size}/fallback/404/{mark}.png?c=1idTqT_HsUMhBww5A2A';
+
+/**
+ * Which of a brand's marks is drawn. The icon is a square that fills the
+ * circle. The symbol is the bare mark, which is drawn smaller with room around it.
+ */
+export type LogoMark = 'icon' | 'symbol';
+
+/**
+ * Shops whose icon does not suit a circle, by domain. Most icons are a mark on
+ * a ground of colour and fill the circle. Some are the shop's name on a white
+ * square: the name is too wide for a circle and leaves white above and below.
+ * Such a shop shows its symbol where the service has a good one, or else its
+ * initial. The list comes from a look at every shop's logo.
+ */
+export const ODD_LOGOS: Readonly<Record<string, 'symbol' | 'letter'>> = {};
 
 /**
  * Where a shop's logo is loaded from, with {domain}, {id} and {size} filled in
@@ -24,18 +39,43 @@ export const LOGO_HEADERS = { Referer: 'https://whensale.net/' };
 
 let domains: Map<string, string> | undefined;
 
-/** The address of a shop's logo, or null when logos are off or the shop is unknown. */
-export function logoUrl(shopId: string, displaySize: number, template: string = TEMPLATE): string | null {
+export interface ShopLogoSource {
+  url: string;
+  mark: LogoMark;
+}
+
+/**
+ * A shop's logo and how to draw it, or null when the shop shows its initial:
+ * logos are off, the shop is unknown, or its icon does not suit a circle and
+ * there is no better mark.
+ */
+export function logoFor(
+  shopId: string,
+  displaySize: number,
+  template: string = TEMPLATE,
+  odd: Readonly<Record<string, 'symbol' | 'letter'>> = ODD_LOGOS,
+): ShopLogoSource | null {
   if (!template) return null;
   domains ??= new Map(allShops().map((shop) => [shop.id, shopDomain(shop)]));
   const domain = domains.get(shopId);
   if (!domain) return null;
+  const other = odd[domain];
+  if (other === 'letter') return null;
+  // Only a service that offers a choice of marks can be asked for the symbol.
+  const mark: LogoMark = other === 'symbol' && template.includes('{mark}') ? 'symbol' : 'icon';
   // Two sizes only, so the same logo is not fetched again for every size of avatar.
   const size = displaySize * 3 > 128 ? 256 : 128;
-  return template
+  const url = template
     .replaceAll('{domain}', encodeURIComponent(domain))
     .replaceAll('{id}', encodeURIComponent(shopId))
-    .replaceAll('{size}', String(size));
+    .replaceAll('{size}', String(size))
+    .replaceAll('{mark}', mark);
+  return { url, mark };
+}
+
+/** The address of a shop's logo, or null when the shop shows its initial. */
+export function logoUrl(shopId: string, displaySize: number, template: string = TEMPLATE): string | null {
+  return logoFor(shopId, displaySize, template)?.url ?? null;
 }
 
 /** Logos that could not be loaded, so a list does not ask for them again on every scroll. */
