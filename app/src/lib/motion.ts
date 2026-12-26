@@ -43,3 +43,22 @@ export const holoSlide: CSSAnimationKeyframes = {
   '0%': { transform: [{ translateX: '0%' }] },
   '100%': { transform: [{ translateX: '-50%' }] },
 };
+
+/** A blink: the closed-eye picture shows for a moment near the end of each cycle. */
+export const blink: CSSAnimationKeyframes = {
+  '0%': { opacity: 0 },
+  '91%': { opacity: 0 },
+  '93%': { opacity: 1 },
+  '97%': { opacity: 1 },
+  '100%': { opacity: 0 },
+};
+
+/** Two quick hops and a rest, for the unicorn when the sale is a big one. */
+export const hop: CSSAnimationKeyframes = {
+  '0%': { transform: [{ translateY: 0 }] },
+  '8%': { transform: [{ translateY: -12 }] },
+  '16%': { transform: [{ translateY: 0 }] },
+  '24%': { transform: [{ translateY: -8 }] },
+  '32%': { transform: [{ translateY: 0 }] },
+  '100%': { transform: [{ translateY: 0 }] },
+};
