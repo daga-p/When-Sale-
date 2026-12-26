@@ -38,6 +38,11 @@ export const ODD_LOGOS: Readonly<Record<string, OddLogo>> = {
   // The icon is another company's.
   'net-a-porter.com': 'letter',
   'printemps.com': 'letter',
+  // The icon is a photograph, not a logo.
+  'kurtgeiger.com': 'letter',
+  // The name is too faint on its ground to be seen.
+  'womensecret.com': 'letter',
+  'wyconcosmetics.com': 'letter',
   // The icon is blank, cut off or a speck.
   'calzedonia.com': 'letter',
   'glossier.com': 'letter',
