@@ -287,6 +287,7 @@ export const DIRECTORY_SEED: Record<CountryCode, Record<Category, string[]>> = {
       'Uniqlo|uniqlo.com/uk',
       'Mango|shop.mango.com/gb',
       'Selfridges|selfridges.com/GB',
+      'Harrods|harrods.com/en-gb',
       'COS|cos.com/en-gb',
       '& Other Stories|stories.com/en-gb',
       'Zalando|zalando.co.uk',
