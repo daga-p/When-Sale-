@@ -139,7 +139,7 @@ test('a country page names its dates, its offers and the app', () => {
   assert.match(page, /Hasta el 31 de diciembre/);
   assert.match(page, /Compra mínima de 49\s€/);
   assert.match(page, /rel="sponsored nofollow noopener"/);
-  assert.match(page, /Próximamente en iPhone/);
+  assert.match(page, /href="https:\/\/apps\.apple\.com\/app\/id6852205105">Descargar en el App Store/);
 });
 
 test('a country with nothing on still gets its calendar', () => {

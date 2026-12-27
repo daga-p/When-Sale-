@@ -20,10 +20,11 @@ const SITE = 'https://whensale.net';
 const FEED_BASE = process.env.WHENSALE_FEED_BASE ?? 'https://whensalesourcing-production.up.railway.app/feed';
 
 /**
- * The App Store address of the app. Empty until the app is released: the pages
- * then say "coming soon" instead of showing a download button.
+ * The App Store address of the app, shown as the download button. The app has
+ * been in the App Store since 27 December 2026. Setting the variable to a
+ * single space brings back the "coming soon" line.
  */
-const APP_STORE_URL = process.env.WHENSALE_APP_STORE_URL ?? '';
+const APP_STORE_URL = (process.env.WHENSALE_APP_STORE_URL || 'https://apps.apple.com/app/id6852205105').trim();
 
 /** The most offers listed under one shop. The rest are counted, not shown. */
 const OFFERS_PER_SHOP = 6;
