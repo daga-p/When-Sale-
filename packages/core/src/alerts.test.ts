@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_ALERTS, alertEvents } from './alerts';
+import { ALL_ALERTS, alertEvents, groupAlerts } from './alerts';
 import type { Promotion } from './types';
 
 function promo(partial: Partial<Promotion> & Pick<Promotion, 'id' | 'shopId'>): Promotion {
@@ -106,5 +106,22 @@ describe('alerts', () => {
       'sale_started:late',
       'sale_started:early',
     ]);
+  });
+});
+
+describe('the alerts list', () => {
+  it('tells a shop once a day, and what ends apart from what is new', () => {
+    const promotions = [
+      promo({ id: 'a', shopId: 'zara-es', firstSeenAt: '2026-12-22T10:30:00Z' }),
+      promo({ id: 'b', shopId: 'zara-es', firstSeenAt: '2026-12-22T10:31:00Z' }),
+      promo({ id: 'c', shopId: 'zara-es', firstSeenAt: '2026-12-20T10:30:00Z' }),
+      promo({ id: 'd', shopId: 'mango-es', firstSeenAt: '2026-12-22T10:30:00Z' }),
+      promo({ id: 'e', shopId: 'zara-es', firstSeenAt: '2026-12-18T09:00:00Z', endsAt: '2026-12-23T11:00:00Z' }),
+    ];
+    const events = alertEvents({ promotions }, followed, ALL_ALERTS, at('2026-12-17T00:00:00Z'), at('2026-12-22T12:00:00Z'));
+    expect(
+      groupAlerts(events).map((group) => `${group.shopId} ${group.ending ? 'ending' : 'new'} ${group.events.map((e) => e.promotion.id)}`),
+    ).toEqual(['zara-es ending e', 'zara-es new b,a', 'mango-es new d', 'zara-es new c', 'zara-es new e']);
+    expect(groupAlerts(events)[1]?.at).toBe('2026-12-22T10:31:00.000Z');
   });
 });

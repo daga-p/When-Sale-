@@ -253,7 +253,7 @@ export default function ShopScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
               <ShopAvatar id={shop.id} name={shop.name} size={64} tone="white" />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text weight="extrabold" size={12.5} tracking={1} uppercase color={brand.white} numberOfLines={1}>
+                <Text weight="extrabold" size={14} tracking={1} uppercase color={brand.white} numberOfLines={1}>
                   {[...shop.categories.map((category) => t(`category_${category}`)), t(`country_${shop.country}`)].join(' · ')}
                 </Text>
                 <Text

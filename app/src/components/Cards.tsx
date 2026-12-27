@@ -401,7 +401,7 @@ export function EventCard({ event, now }: { event: CalendarEvent; now: Date }) {
         <Text weight="extrabold" size={18} tracking={-0.4} color={brand.white} numberOfLines={2}>
           {title}
         </Text>
-        <Text weight="bold" size={13} color={brand.white} numberOfLines={1} style={{ marginTop: 3 }}>
+        <Text weight="bold" size={15} color={brand.white} numberOfLines={1} style={{ marginTop: 3 }}>
           {detail}
         </Text>
       </View>

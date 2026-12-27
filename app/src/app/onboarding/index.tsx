@@ -6,6 +6,7 @@ import { Icon } from '@/components/Icon';
 import { Floaty, Holo, Twinkle } from '@/components/Sparkle';
 import { PinkFill } from '@/components/Surface';
 import { Text } from '@/components/Text';
+import { UnicornPeek, peekRise } from '@/components/Unicorn';
 import { t } from '@/i18n';
 import { brand, useTheme } from '@/theme';
 
@@ -143,6 +144,12 @@ function Artwork() {
   );
 }
 
+/** How wide the unicorn that looks over the sheet is at most, and the size under which it is left out. */
+const PEEK = 128;
+const SMALLEST_PEEK = 72;
+/** Where the cards on the artwork's left side end, in the artwork's own points. */
+const CARDS_END = 362;
+
 export default function WelcomeScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -151,6 +158,11 @@ export default function WelcomeScreen() {
   const headerHeight = insets.top + 26 + 40;
   const room = height - sheetHeight - headerHeight;
   const scale = Math.min(1, width / ART.width, Math.max(0.5, room / (ART.height - 40)));
+  // The unicorn takes the free band between the cards and the sheet: as large as fits there, and
+  // not at all on a phone too short to leave it room.
+  const band = room - CARDS_END * scale + 8;
+  const peek = Math.min(PEEK, Math.floor((band * 100) / peekRise(100)));
+  const peekFits = peek >= SMALLEST_PEEK;
 
   return (
     <View style={{ flex: 1, backgroundColor: brand.surface[1] }}>
@@ -165,6 +177,13 @@ export default function WelcomeScreen() {
           </View>
         </View>
       </View>
+
+      {/* The unicorn looks over the top of the sheet, on the side the artwork leaves free, and the sheet hides the rest of it. */}
+      {peekFits && (
+        <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: sheetHeight, height: 0 }}>
+          <UnicornPeek size={peek} glow={false} mood="awake" style={{ top: -peekRise(peek), left: 26, right: undefined }} />
+        </View>
+      )}
 
       <View
         style={{

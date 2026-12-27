@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   COUNTRIES,
+  biggestOffers,
   buildToday,
   countdown,
   countryForRegion,
@@ -187,6 +188,15 @@ describe('today', () => {
     expect(today.shops).toEqual([]);
     expect(today.popular.map((p) => p.id)).toEqual(['druni-big', 'primor']);
     expect(today.suggested.map((group) => group.more)).toEqual([1, 0]);
+  });
+
+  it('names the biggest offers of the country, one per shop, followed or not', () => {
+    const biggest = biggestOffers({ shops, promotions }, now, 2);
+    expect(biggest).toHaveLength(2);
+    expect(new Set(biggest.map((group) => group.shopId)).size).toBe(2);
+    // Nothing upcoming, and the biggest first.
+    expect(biggest.map((group) => group.best.id)).not.toContain('pandora');
+    expect(biggest[0]?.best.id).toBe(buildToday({ shops, promotions }, new Set(shops.map((s) => s.id)), categories, { category: null }, now).hero?.id);
   });
 
   it('summarises a shop in one line', () => {

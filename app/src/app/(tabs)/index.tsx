@@ -194,16 +194,18 @@ interface TilesProps {
   /** What stands over the smaller tiles: a heading with counts, and the order to pick. */
   heading?: { title: string; detail: string; sort: TodaySort; onSort: (sort: TodaySort) => void };
   now: Date;
+  /** The feed is being fetched again: the unicorn hops while it waits. */
+  fetching?: boolean;
 }
 
 /** One tile per shop: the biggest sale on the large card, the others in pairs below. */
-function Tiles({ tiles, label, heading, now }: TilesProps) {
+function Tiles({ tiles, label, heading, now, fetching = false }: TilesProps) {
   const { colors } = useTheme();
   const [lead, ...rest] = tiles;
   if (!lead) return null;
   return (
     <View style={{ paddingHorizontal: 16, gap: 12 }}>
-      <Peeking label={label} mood={moodFor(lead.group.best.discount)}>
+      <Peeking label={label} mood={fetching ? 'excited' : moodFor(lead.group.best.discount)}>
         <HeroCard
           promotion={lead.group.best}
           shop={lead.shop}
@@ -420,6 +422,7 @@ export default function TodayScreen() {
               onSort: setSort,
             }}
             now={now}
+            fetching={loading}
           />
         ) : suggested.length > 0 ? (
           // Nothing on at the followed shops, or none followed yet: the biggest offers elsewhere take their place.
@@ -427,7 +430,7 @@ export default function TodayScreen() {
             <Text size={15} lineHeight={22} color={colors.secondary} style={{ paddingHorizontal: 20, marginTop: 16 }}>
               {followed.length === 0 ? t('quietNoShopsButPopular') : t('quietButPopular')}
             </Text>
-            <Tiles tiles={suggested} label={t('popular')} now={now} />
+            <Tiles tiles={suggested} label={t('popular')} now={now} fetching={loading} />
             <NextUp event={nextEvent(feed.events, now)} now={now} />
             <FollowMore />
           </>

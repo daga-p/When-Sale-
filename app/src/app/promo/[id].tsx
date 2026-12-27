@@ -1,10 +1,11 @@
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Linking, Platform, Pressable, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { countdown, msLeft, phaseAt, snapshotOf, type Promotion, type Shop } from '@whensale/core';
+import { countdown, discountWeight, msLeft, phaseAt, snapshotOf, type Promotion, type Shop } from '@whensale/core';
+import { OfferRow, SectionHeader } from '@/components/Cards';
 import { Orb } from '@/components/ComingSoon';
 import { IconButton, PrimaryButton, ShopAvatar, tap } from '@/components/Controls';
 import { Icon } from '@/components/Icon';
@@ -13,9 +14,9 @@ import { BottomFade, PinkFill, Screen } from '@/components/Surface';
 import { Text } from '@/components/Text';
 import { UnicornPeek, moodFor, peekRise } from '@/components/Unicorn';
 import { useFeed } from '@/data/feed';
-import { t } from '@/i18n';
+import { t, tn } from '@/i18n';
 import type { StringKey } from '@/i18n/en';
-import { checkedLabel, formatMoney, headline, longDate, offerLine, qualifier } from '@/lib/format';
+import { checkedLabel, endsShortLabel, formatMoney, headline, longDate, offerLine, qualifier } from '@/lib/format';
 import { useNow } from '@/lib/now';
 import { goodMoment } from '@/lib/rating';
 import { reminderTime } from '@/lib/reminder-time';
@@ -57,7 +58,7 @@ function TimeLeft({ promotion, now }: { promotion: Promotion; now: Date }) {
   const left = msLeft(promotion, now);
   if (left === null) {
     return (
-      <Text weight="bold" size={14} color={brand.white} style={{ marginTop: 16 }}>
+      <Text weight="bold" size={15} color={brand.white} style={{ marginTop: 16 }}>
         {t('endNotAnnounced')}
       </Text>
     );
@@ -80,7 +81,7 @@ function TimeLeft({ promotion, now }: { promotion: Promotion; now: Date }) {
       {tiles.map((tile) => (
         <Tile key={tile.unit} {...tile} />
       ))}
-      <Text weight="bold" size={14} color={brand.white} style={{ marginLeft: 4 }}>
+      <Text weight="bold" size={15} color={brand.white} style={{ marginLeft: 4 }}>
         {t('left')}
       </Text>
     </View>
@@ -177,7 +178,17 @@ function Card({ children, style }: { children: ReactNode; style?: object }) {
   );
 }
 
-function Found({ promotion, shop }: { promotion: Promotion; shop: Shop }) {
+/** How many of the shop's other offers the page names before it points to the shop's own page. */
+const MORE_SHOWN = 3;
+
+interface FoundProps {
+  promotion: Promotion;
+  shop: Shop;
+  /** What else the shop has running, the biggest first. */
+  others: readonly Promotion[];
+}
+
+function Found({ promotion, shop, others }: FoundProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const now = useNow(1000);
@@ -187,6 +198,8 @@ function Found({ promotion, shop }: { promotion: Promotion; shop: Shop }) {
   const castVote = useSettings((state) => state.vote);
   const reminder = useReminder(promotion, shop);
   const [copied, setCopied] = useState(false);
+  // The unicorn cheers for a moment when a code is copied or an offer is confirmed.
+  const [cheering, setCheering] = useState(false);
 
   useEffect(() => {
     if (!copied) return;
@@ -194,11 +207,20 @@ function Found({ promotion, shop }: { promotion: Promotion; shop: Shop }) {
     return () => clearTimeout(timer);
   }, [copied]);
 
+  useEffect(() => {
+    if (!cheering) return;
+    const timer = setTimeout(() => setCheering(false), 3000);
+    return () => clearTimeout(timer);
+  }, [cheering]);
+
   // A promotion can end while its page is open, or still be in a feed that was saved earlier.
   if (phaseAt(promotion, now) === 'ended') return <Gone />;
 
   const { numeral, words } = headline(promotion.discount);
   const prefix = qualifier(promotion.discount);
+  // The figure leads without shouting. One that only comes on top of another price ("extra −10%") is smaller still.
+  const extra = promotion.discount !== null && 'extra' in promotion.discount && promotion.discount.extra;
+  const figure = numeral ? (extra ? 68 : 92) : 52;
   const upcoming = promotion.startsAt !== null && Date.parse(promotion.startsAt) > now.getTime();
   // The bell is left out when there is nothing to remind about: no end date, or under an hour to go.
   const canRemind = reminder.on || reminderTime(promotion, now) !== null;
@@ -210,6 +232,7 @@ function Found({ promotion, shop }: { promotion: Promotion; shop: Shop }) {
     await Clipboard.setStringAsync(promotion.code);
     if (Platform.OS !== 'web') void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setCopied(true);
+    setCheering(true);
     goodMoment();
   };
 
@@ -293,9 +316,9 @@ function Found({ promotion, shop }: { promotion: Promotion; shop: Shop }) {
             <Text
               accessibilityRole="header"
               weight="extrabold"
-              size={numeral ? 118 : 52}
-              tracking={numeral ? -5.9 : -2}
-              lineHeight={numeral ? 116 : 56}
+              size={figure}
+              tracking={numeral ? -figure / 20 : -2}
+              lineHeight={numeral ? figure : 56}
               color={brand.white}
               tabular
               numberOfLines={numeral ? 1 : 2}
@@ -314,7 +337,7 @@ function Found({ promotion, shop }: { promotion: Promotion; shop: Shop }) {
               {promotion.title}
             </Text>
             {upcoming ? (
-              <Text weight="bold" size={14} color={brand.white} style={{ marginTop: 16 }}>
+              <Text weight="bold" size={15} color={brand.white} style={{ marginTop: 16 }}>
                 {`${t('rowStarts')} ${longDate(promotion.startsAt!, true)}`}
               </Text>
             ) : (
@@ -330,7 +353,7 @@ function Found({ promotion, shop }: { promotion: Promotion; shop: Shop }) {
               size={118}
               right={2}
               glow={false}
-              mood={moodFor(promotion.discount)}
+              mood={cheering ? 'excited' : moodFor(promotion.discount)}
               style={{ top: -40 - peekRise(118) }}
             />
           </View>
@@ -448,7 +471,7 @@ function Found({ promotion, shop }: { promotion: Promotion; shop: Shop }) {
             ) : (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Text weight="bold" size={13.5} style={{ marginRight: 2 }}>
-                  {t('didItWork')}
+                  {t(promotion.code ? 'didItWork' : 'stillOn')}
                 </Text>
                 {(['worked', 'failed'] as const).map((answer) => (
                   <Pressable
@@ -458,7 +481,10 @@ function Found({ promotion, shop }: { promotion: Promotion; shop: Shop }) {
                     onPress={() => {
                       tap();
                       castVote(promotion.id, answer);
-                      if (answer === 'worked' && vote !== 'worked') goodMoment();
+                      if (answer === 'worked') {
+                        setCheering(true);
+                        goodMoment();
+                      }
                     }}
                     style={{
                       height: 36,
@@ -481,6 +507,39 @@ function Found({ promotion, shop }: { promotion: Promotion; shop: Shop }) {
           <Text size={12.5} lineHeight={18} color={colors.secondary} style={{ marginHorizontal: 20, marginTop: 8 }}>
             {t('commission')}
           </Text>
+        )}
+
+        {others.length > 0 && (
+          <>
+            <SectionHeader
+              title={t('moreFromShop', { shop: shop.name })}
+              action={
+                others.length > MORE_SHOWN
+                  ? {
+                      label: tn('allOffers', others.length + 1),
+                      onPress: () => router.push({ pathname: '/shop/[id]', params: { id: shop.id } }),
+                    }
+                  : undefined
+              }
+            />
+            <View style={{ paddingHorizontal: 16, gap: 8 }}>
+              {others.slice(0, MORE_SHOWN).map((other) => {
+                const offer = headline(other.discount);
+                return (
+                  <OfferRow
+                    key={other.id}
+                    numeral={offer.numeral}
+                    qualifier={qualifier(other.discount)}
+                    title={other.title || offer.words}
+                    code={other.code}
+                    detail={endsShortLabel(other, now)}
+                    accessibilityLabel={`${shop.name}, ${offerLine(other)}`}
+                    onPress={() => router.replace({ pathname: '/promo/[id]', params: { id: other.id } })}
+                  />
+                );
+              })}
+            </View>
+          </>
         )}
       </ScrollView>
 
@@ -522,6 +581,23 @@ export default function PromotionScreen() {
   const { feed } = useFeed();
   const promotion = feed.promotions.find((entry) => entry.id === id);
   const shop = promotion ? feed.shops.find((entry) => entry.id === promotion.shopId) : undefined;
+  const now = useNow(60_000);
+  const others = useMemo(
+    () =>
+      promotion
+        ? feed.promotions
+            .filter(
+              (entry) =>
+                entry.shopId === promotion.shopId &&
+                entry.id !== promotion.id &&
+                !entry.mayNotWork &&
+                (entry.status === 'live' || entry.status === 'upcoming') &&
+                phaseAt(entry, now) === 'live',
+            )
+            .sort((a, b) => discountWeight(b.discount) - discountWeight(a.discount))
+        : [],
+    [feed.promotions, promotion, now],
+  );
   if (!promotion || !shop) return <Gone />;
-  return <Found promotion={promotion} shop={shop} />;
+  return <Found promotion={promotion} shop={shop} others={others} />;
 }

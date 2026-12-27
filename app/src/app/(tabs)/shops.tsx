@@ -28,6 +28,7 @@ export default function ShopsScreen() {
         promotions={feed.promotions}
         now={now}
         bottomSpace={TAB_BAR_SPACE + insets.bottom}
+        followingFilter
         onOpenShop={(shop) => router.push({ pathname: '/shop/[id]', params: { id: shop.id } })}
       />
       <BottomFade />

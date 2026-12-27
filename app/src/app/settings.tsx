@@ -1,6 +1,8 @@
+import * as Application from 'expo-application';
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Linking, Pressable, ScrollView, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CATEGORIES, type Language } from '@whensale/core';
 import { IconButton, Toggle, tap } from '@/components/Controls';
@@ -16,6 +18,9 @@ import { useSettings, type AlertPreferences, type Appearance } from '@/state/sto
 import { useTheme } from '@/theme';
 
 const SITE = 'https://whensale.net';
+const CONTACT = 'hello@whensale.net';
+/** The app's page in the App Store, opened on its "write a review" sheet. */
+const REVIEW_URL = 'https://apps.apple.com/app/id6852205105?action=write-review';
 
 /** Each language under its own name, so it can be found by someone who cannot read the current one. */
 const LANGUAGE_NAMES: Record<Language, string> = {
@@ -37,7 +42,6 @@ const LINKS: { label: StringKey; path: string; legal: boolean }[] = [
   { label: 'affiliateLinks', path: '/privacy/#links', legal: true },
   { label: 'privacy', path: '/privacy/', legal: true },
   { label: 'terms', path: '/terms/', legal: true },
-  { label: 'help', path: '/support/', legal: false },
 ];
 
 /** The address of a page of the website, in the language the app is shown in where the page has one. */
@@ -135,7 +139,7 @@ function Row({ icon, label, last, value, onPress, children }: RowProps) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${label}, ${value ?? ''}`}
+      accessibilityLabel={value ? `${label}, ${value}` : label}
       onPress={() => {
         tap();
         onPress();
@@ -199,6 +203,13 @@ export default function SettingsScreen() {
     ...(Object.keys(LANGUAGE_NAMES) as Language[]).map((code) => ({ value: code, label: LANGUAGE_NAMES[code] })),
   ];
   const anyAlert = alerts.saleStarts || alerts.endingSoon || alerts.newCode;
+  // What the phone itself reports, with the build in brackets: "1.0.0 (7)". A browser knows only the app's own number.
+  const version = Application.nativeApplicationVersion
+    ? `${Application.nativeApplicationVersion}${Application.nativeBuildVersion ? ` (${Application.nativeBuildVersion})` : ''}`
+    : Constants.expoConfig?.version;
+  const open = (url: string) => {
+    Linking.openURL(url).catch(() => undefined);
+  };
 
   return (
     <Screen>
@@ -271,6 +282,34 @@ export default function SettingsScreen() {
             onPress={() => setChoosing('appearance')}
             last
           />
+        </Card>
+
+        <SectionLabel>{t('sectionAbout')}</SectionLabel>
+        <Card>
+          <Row icon="heart" label={t('rateApp')} value="" onPress={() => open(REVIEW_URL)} />
+          <Row
+            icon="share"
+            label={t('shareApp')}
+            value=""
+            onPress={() => {
+              Share.share({ message: `${t('shareAppText')}\n${SITE}` }).catch(() => undefined);
+            }}
+          />
+          <Row icon="shield" label={t('helpPage')} value="" onPress={() => open(siteUrl('/support/', false, currentLanguage()))} />
+          <Row
+            icon="speech"
+            label={t('contactSupport')}
+            value=""
+            onPress={() => open(`mailto:${CONTACT}`)}
+            last={version === undefined}
+          />
+          {version !== undefined && (
+            <Row icon="tag" label={t('version')} last>
+              <Text weight="semibold" size={14} color={colors.secondary}>
+                {version}
+              </Text>
+            </Row>
+          )}
         </Card>
 
         <View

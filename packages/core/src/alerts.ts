@@ -1,3 +1,4 @@
+import { dayOf, type Day } from './calendar';
 import { phaseAt } from './promotion';
 import type { CountryFeed, Promotion } from './types';
 
@@ -91,4 +92,36 @@ export function alertEvents(
   return events.sort(
     (a, b) => b.at.localeCompare(a.at) || a.promotion.id.localeCompare(b.promotion.id) || a.kind.localeCompare(b.kind),
   );
+}
+
+/** What one shop brought on one day, as one row of the alerts list. */
+export interface AlertGroup {
+  shopId: string;
+  /** The day on the reader's own calendar. */
+  day: Day;
+  /** false: offers that are new. true: offers about to end. */
+  ending: boolean;
+  /** The newest moment of the row. */
+  at: string;
+  /** The newest first. */
+  events: AlertEvent[];
+}
+
+/**
+ * The alerts list tells a shop once a day: four offers found at one shop on
+ * one morning are one row, "4 new offers", not four rows that push every
+ * other shop off the screen. What is about to end is told apart from what is
+ * new. Takes the events newest first and keeps that order.
+ */
+export function groupAlerts(events: readonly AlertEvent[]): AlertGroup[] {
+  const groups = new Map<string, AlertGroup>();
+  for (const event of events) {
+    const day = dayOf(new Date(event.at));
+    const ending = event.kind === 'ending_soon';
+    const key = `${event.promotion.shopId}|${day}|${ending}`;
+    const group = groups.get(key);
+    if (group) group.events.push(event);
+    else groups.set(key, { shopId: event.promotion.shopId, day, ending, at: event.at, events: [event] });
+  }
+  return [...groups.values()];
 }
