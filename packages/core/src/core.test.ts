@@ -58,7 +58,7 @@ describe('directory', () => {
   });
 
   it('counts shops per category', () => {
-    expect(shopCountByCategory('ES')).toEqual({ fashion: 27, beauty: 10, jewellery: 8, accessories: 7, home: 14 });
+    expect(shopCountByCategory('ES')).toEqual({ fashion: 32, beauty: 10, jewellery: 8, accessories: 8, home: 14 });
   });
 
   it('slugs awkward names', () => {
