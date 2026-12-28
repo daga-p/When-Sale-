@@ -3,7 +3,7 @@
  * partner feed lands on the right shop whatever Awin calls the programme
  * ("Douglas_ES", "boohoo.com UK & IE", "ETAM - affiliation FR").
  *
- * Read from Awin's advertiser directory on 23 and 25 December 2026. A programme only
+ * Read from Awin's advertiser directory on 23, 25 and 28 December 2026. A programme only
  * sends offers once it has been joined. A shop missing here is still matched
  * by name, and `awinAdvertiserId` in a shop's stored settings wins over both.
  */
@@ -25,6 +25,8 @@ export const AWIN_ADVERTISERS: Readonly<Record<number, string>> = {
   10497: 'la-redoute-es', // La Redoute ES
   25309: 'kenay-home-es', // Kenay ES
   25307: 'banak-importa-es', // Banak ES
+  30301: 'sezane-es', // Sézane - ES
+  7976: 'michael-kors-es', // Michael Kors ES
   // FR
   6964: 'sephora-fr', // Sephora FR
   122702: 'nocibe-fr', // Nocibé
@@ -39,6 +41,9 @@ export const AWIN_ADVERTISERS: Readonly<Record<number, string>> = {
   20473: 'nature-and-decouvertes-fr', // Nature & Decouvertes FR
   85961: 'kenay-home-fr', // Kenay Home FR
   86293: 'banak-importa-fr', // Banak FR
+  73187: 'calzedonia-fr', // Calzedonia FR
+  73189: 'intimissimi-fr', // Intimissimi FR
+  7725: 'michael-kors-fr', // Michael Kors FR
   // IT
   9556: 'sephora-it', // Sephora IT
   9449: 'douglas-it', // Douglas_IT
@@ -57,6 +62,8 @@ export const AWIN_ADVERTISERS: Readonly<Record<number, string>> = {
   128685: 'caleffi-it', // Caleffi
   85963: 'kenay-home-it', // Kenay Home IT
   31607: 'dalfilo-it', // Dalfilo
+  9788: 'michael-kors-it', // Michael Kors IT
+  83633: 'sezane-it', // Sézane - IT
   // GB
   1402: 'marks-and-spencer-gb', // Marks and Spencer UK
   3090: 'very-gb', // very.co.uk
@@ -78,6 +85,7 @@ export const AWIN_ADVERTISERS: Readonly<Record<number, string>> = {
   2044: 'schuh-gb', // Schuh
   72067: 'wayfair-gb', // Wayfair UK
   5238: 'the-range-gb', // The Range
+  30297: 'sezane-gb', // Sézane - UK
   1496: 'la-redoute-gb', // La Redoute UK
   20873: 'dusk-gb', // Dusk
   4746: 'cox-and-cox-gb', // Cox and Cox
