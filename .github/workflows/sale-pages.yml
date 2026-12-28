@@ -30,7 +30,7 @@ jobs:
           node-version: 22
       - run: node scripts/site/build-sales-pages.mjs
         env:
-          # Set this repository variable once the app is in the App Store.
+          # Optional: another App Store address than the one in the script.
           WHENSALE_APP_STORE_URL: ${{ vars.WHENSALE_APP_STORE_URL }}
       - name: Commit the pages that changed
         run: |
