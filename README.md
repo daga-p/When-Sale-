@@ -200,7 +200,7 @@ docker run --rm -p 8080:8080 -v whensale-data:/data -e WHENSALE_DATA_DIR=/data w
 
 `docs/` holds the public website for [whensale.net](https://whensale.net): the home page, privacy policy, terms of use and support page. It is plain HTML and CSS with no build step, no cookies and no third-party scripts, and GitHub Pages serves the folder as it is.
 
-- `docs/index.html` is the home page.
+- `docs/index.html` is the home page. Its head carries two site verification tags, `impact-site-verification` (impact.com) and `verification` (Awin). Keep both: the affiliate networks check them to confirm who owns the site.
 - `docs/privacy/`, `docs/terms/` and `docs/support/` hold the other pages.
 - `docs/es/`, `docs/fr/` and `docs/it/` hold the Spanish, French and Italian versions of the privacy policy and terms. They follow the English pages section by section, so a change to one language needs the same change in the other three.
 - `docs/assets/site.css` holds every style. The colours and fonts at the top of that file follow the app's design.
