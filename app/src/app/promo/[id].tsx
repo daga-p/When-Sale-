@@ -16,7 +16,7 @@ import { UnicornPeek, moodFor, peekRise } from '@/components/Unicorn';
 import { useFeed } from '@/data/feed';
 import { t, tn } from '@/i18n';
 import type { StringKey } from '@/i18n/en';
-import { checkedLabel, endsShortLabel, formatMoney, headline, longDate, offerLine, qualifier } from '@/lib/format';
+import { checkedLabel, endsShortLabel, formatMoney, headline, longDate, offerLine, qualifier, rowTitle } from '@/lib/format';
 import { useNow } from '@/lib/now';
 import { goodMoment } from '@/lib/rating';
 import { reminderTime } from '@/lib/reminder-time';
@@ -62,7 +62,7 @@ function TimeLeft({ promotion, now }: { promotion: Promotion; now: Date }) {
   const tiles =
     parts.days >= 1
       ? [
-          { value: String(parts.days), unit: t('unitDays') },
+          { value: String(parts.days), unit: t(parts.days === 1 ? 'unitDay' : 'unitDays') },
           { value: two(parts.hours), unit: t('unitHours') },
           { value: two(parts.minutes), unit: t('unitMinutes') },
         ]
@@ -525,7 +525,7 @@ function Found({ promotion, shop, others }: FoundProps) {
                     key={other.id}
                     numeral={offer.numeral}
                     qualifier={qualifier(other.discount)}
-                    title={other.title || offer.words}
+                    title={rowTitle(other)}
                     code={other.code}
                     detail={endsShortLabel(other, now)}
                     accessibilityLabel={`${shop.name}, ${offerLine(other)}`}
@@ -574,7 +574,8 @@ function Found({ promotion, shop, others }: FoundProps) {
 export default function PromotionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { feed } = useFeed();
-  const promotion = feed.promotions.find((entry) => entry.id === id);
+  // A promotion taken out of the app is gone, also for someone who kept its address.
+  const promotion = feed.promotions.find((entry) => entry.id === id && entry.status !== 'hidden');
   const shop = promotion ? feed.shops.find((entry) => entry.id === promotion.shopId) : undefined;
   const now = useNow(60_000);
   const others = useMemo(

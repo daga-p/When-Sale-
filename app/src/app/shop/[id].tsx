@@ -6,6 +6,7 @@ import { IconButton, Logo, Pill, PrimaryButton, ShopAvatar, tap } from '@/compon
 import { Icon } from '@/components/Icon';
 import { SaleYear } from '@/components/SaleYear';
 import { Holo, Twinkle } from '@/components/Sparkle';
+import { FeedProblem, Offline, RowsPlaceholder } from '@/components/States';
 import { BottomFade, PinkFill, Screen } from '@/components/Surface';
 import { Text } from '@/components/Text';
 import { useFeed } from '@/data/feed';
@@ -123,19 +124,22 @@ function Offer({ promotion, shop, now, first }: OfferProps) {
       })}
     >
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text weight="bold" size={sizes.body} lineHeight={20} tracking={-0.2} numberOfLines={2}>
+        <Text weight="bold" size={sizes.body} lineHeight={20} tracking={-0.2} numberOfLines={3}>
           {words}
         </Text>
         {(code || detail.length > 0) && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+          // Beside a code, a longer line ("New 2 days ago") drops below it instead of being cut.
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 4, marginTop: 4 }}>
             {code && (
               <Pill tone="holo" icon="copy" holo={<Holo />}>
                 {code}
               </Pill>
             )}
-            <Text size={sizes.small} lineHeight={17} color={colors.secondary} numberOfLines={code ? 1 : 2} style={{ flexShrink: 1 }}>
-              {detail}
-            </Text>
+            {detail.length > 0 && (
+              <Text size={sizes.small} lineHeight={17} color={colors.secondary} numberOfLines={2} style={{ flexShrink: 1 }}>
+                {detail}
+              </Text>
+            )}
           </View>
         )}
       </View>
@@ -261,7 +265,7 @@ export default function ShopScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const now = useNow(30_000);
-  const { feed } = useFeed();
+  const { feed, source, failed, refresh } = useFeed();
   const following = useSettings((state) => state.followed.includes(id));
   const toggleFollow = useSettings((state) => state.toggleFollow);
   const muted = useSettings((state) => state.mutedShops.includes(id));
@@ -289,6 +293,8 @@ export default function ShopScreen() {
   const next = upcoming[0]?.startsAt;
   const biggest = live.map((promotion) => headline(promotion.discount).numeral).find((numeral) => numeral !== null) ?? null;
   const buttonSpace = 58 + 24 + 40 + insets.bottom;
+  // No answer yet, or none at all: the shop is known from the directory, its offers are not.
+  const unknown = source === 'none';
 
   return (
     <Screen sparkle={0}>
@@ -404,43 +410,51 @@ export default function ShopScreen() {
           </View>
         </View>
 
-        <View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 16, marginTop: -OVERLAP }}>
-          <Stat value={String(live.length)} label={tn('shopOffersOn', live.length)} />
-          {biggest ? (
-            <Stat value={biggest} label={t('shopBiggestNow')} pink />
-          ) : (
-            // Nothing on with a figure: the second box says when the next sale starts, when that is known.
-            next && <Stat value={shortDate(next)} label={t('nextSale')} />
-          )}
-        </View>
+        {unknown ? (
+          // Nothing is said about the shop's offers until something is known.
+          failed ? <Offline onRetry={refresh} /> : <RowsPlaceholder rows={3} />
+        ) : (
+          <>
+            <View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 16, marginTop: -OVERLAP }}>
+              <Stat value={String(live.length)} label={tn('shopOffersOn', live.length)} />
+              {biggest ? (
+                <Stat value={biggest} label={t('shopBiggestNow')} pink />
+              ) : (
+                // Nothing on with a figure: the second box says when the next sale starts, when that is known.
+                next && <Stat value={shortDate(next)} label={t('nextSale')} />
+              )}
+            </View>
+            {failed && <FeedProblem onRetry={refresh} />}
 
-        {live.length > 0 && (
-          <Offers
-            title={t('onNow')}
-            note={live.length > 1 ? t('sort_biggest') : undefined}
-            promotions={live}
-            shop={shop}
-            now={now}
-          />
-        )}
-        {upcoming.length > 0 && <Offers title={t('comingUp')} promotions={upcoming} shop={shop} now={now} />}
-        {own.length === 0 && (
-          <View style={{ paddingHorizontal: 20, marginTop: 28 }}>
-            <Text accessibilityRole="header" weight="extrabold" size={sizes.heading} tracking={-0.6}>
-              {t('status_quiet')}
-            </Text>
-            <Text size={sizes.body} lineHeight={22} color={colors.secondary} style={{ marginTop: 8 }}>
-              {t(following ? 'shopQuietFollowing' : 'shopQuietBody', { shop: shop.name })}
-            </Text>
-          </View>
-        )}
+            {live.length > 0 && (
+              <Offers
+                title={t('onNow')}
+                note={live.length > 1 ? t('sort_biggest') : undefined}
+                promotions={live}
+                shop={shop}
+                now={now}
+              />
+            )}
+            {upcoming.length > 0 && <Offers title={t('comingUp')} promotions={upcoming} shop={shop} now={now} />}
+            {own.length === 0 && (
+              <View style={{ paddingHorizontal: 20, marginTop: 28 }}>
+                <Text accessibilityRole="header" weight="extrabold" size={sizes.heading} tracking={-0.6}>
+                  {t('status_quiet')}
+                </Text>
+                <Text size={sizes.body} lineHeight={22} color={colors.secondary} style={{ marginTop: 8 }}>
+                  {t(following ? 'shopQuietFollowing' : 'shopQuietBody', { shop: shop.name })}
+                </Text>
+              </View>
+            )}
 
-        <SaleYear shop={shop} events={feed.events} now={now} />
+            <SaleYear shop={shop} events={feed.events} now={now} />
 
-        {partner && (
-          <Text size={sizes.caption} lineHeight={18} color={colors.secondary} style={{ marginHorizontal: 20, marginTop: 12 }}>
-            {t('commission')}
-          </Text>
+            {partner && (
+              <Text size={sizes.caption} lineHeight={18} color={colors.secondary} style={{ marginHorizontal: 20, marginTop: 12 }}>
+                {t('commission')}
+              </Text>
+            )}
+          </>
         )}
       </ScrollView>
 

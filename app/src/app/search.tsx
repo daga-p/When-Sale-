@@ -12,11 +12,11 @@ import { Screen } from '@/components/Surface';
 import { Text } from '@/components/Text';
 import { useFeed } from '@/data/feed';
 import { t } from '@/i18n';
-import { endsShortLabel, headline, offerLine, qualifier, startsLabel } from '@/lib/format';
+import { endsShortLabel, headline, offerLine, qualifier, rowTitle, startsLabel } from '@/lib/format';
 import { useNow } from '@/lib/now';
 import { useSettings } from '@/state/store';
 import { useReminder } from '@/state/useReminder';
-import { brand, fonts, useTheme } from '@/theme';
+import { brand, fonts, TAP, useTheme } from '@/theme';
 
 /**
  * In a browser the field would draw its own focus outline over the pink ring.
@@ -60,7 +60,7 @@ function ResultRow({ promotion, shop, now, upcoming, nameShop, onOpen }: ResultR
       ? startsLabel(promotion.startsAt, now)
       : null
     : endsShortLabel(promotion, now);
-  const what = promotion.title || offer.words;
+  const what = rowTitle(promotion);
   return (
     <OfferRow
       numeral={offer.numeral}
@@ -410,7 +410,12 @@ export default function SearchScreen() {
               <Text accessibilityRole="header" weight="extrabold" size={12} tracking={1.2} uppercase color={colors.deepPink}>
                 {t('recentSearches')}
               </Text>
-              <Pressable accessibilityRole="button" hitSlop={10} onPress={clearRecentSearches}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={clearRecentSearches}
+                // As tall as a finger needs, without moving the heading beside it.
+                style={{ height: TAP, marginVertical: -14, paddingHorizontal: 8, marginRight: -8, justifyContent: 'center' }}
+              >
                 <Text weight="bold" size={13} color={colors.deepPink}>
                   {t('clear')}
                 </Text>

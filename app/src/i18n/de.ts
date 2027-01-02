@@ -157,6 +157,7 @@ export const de: Strings = {
   saved: 'Gemerkt',
   share: 'Teilen',
   left: 'übrig',
+  unitDay: 'Tag',
   unitDays: 'Tage',
   unitHours: 'Std',
   unitMinutes: 'Min',
@@ -328,6 +329,8 @@ export const de: Strings = {
 
   event_winter_sales: 'Winterschlussverkauf beginnt',
   event_summer_sales: 'Sommerschlussverkauf beginnt',
+  event_winter_sales_on: 'Winterschlussverkauf',
+  event_summer_sales_on: 'Sommerschlussverkauf',
   event_black_friday: 'Black Friday',
   event_cyber_monday: 'Cyber Monday',
   event_boxing_day_sales: 'Boxing-Day-Sales',

@@ -125,6 +125,22 @@ const EVENT_NAMES = {
   },
 };
 
+/** A season that has started no longer begins: its name on the days after the first. */
+const RUNNING_NAMES = {
+  en: { winter_sales: 'Winter sales', summer_sales: 'Summer sales' },
+  es: { winter_sales: 'Rebajas de invierno', summer_sales: 'Rebajas de verano' },
+  fr: { winter_sales: 'Soldes d’hiver', summer_sales: 'Soldes d’été' },
+  it: { winter_sales: 'Saldi invernali', summer_sales: 'Saldi estivi' },
+  de: { winter_sales: 'Winterschlussverkauf', summer_sales: 'Sommerschlussverkauf' },
+};
+
+/** What a sale date is called on the given day, in one of the site's languages. */
+export function eventName(event, today, lang) {
+  const names = EVENT_NAMES[lang];
+  const running = today > event.startsOn ? RUNNING_NAMES[lang][event.key] : undefined;
+  return running ?? names[event.key] ?? names.generic;
+}
+
 /** How each country's dates are known. Shown under the calendar table. */
 const DATE_NOTES = {
   ES: 'En España las rebajas no tienen fecha oficial desde 2012. La mayoría de las tiendas mantiene la tradición: el 7 de enero, después de Reyes, y el 1 de julio. Cada tienda decide su fecha y algunas empiezan antes en su web.',
@@ -672,13 +688,12 @@ function whenLabel(event, today, country) {
 
 function datesTable(feed, today, country) {
   const t = TEXT[country.lang];
-  const names = EVENT_NAMES[country.lang];
   const events = upcomingEvents(feed, today);
   if (events.length === 0) return `<p>${t.noDates}</p>`;
   const rows = events.map((event) => {
     const start = longDate(event.startsOn, country.locale, true);
     const end = event.endsOn && event.endsOn > event.startsOn ? ` – ${longDate(event.endsOn, country.locale)}` : '';
-    return `    <tr><td><time datetime="${event.startsOn}">${escapeHtml(start)}</time>${escapeHtml(end)}</td><td>${escapeHtml(names[event.key] ?? names.generic)}</td><td>${t.kind[event.kind] ?? ''}</td><td>${escapeHtml(whenLabel(event, today, country))}</td></tr>`;
+    return `    <tr><td><time datetime="${event.startsOn}">${escapeHtml(start)}</time>${escapeHtml(end)}</td><td>${escapeHtml(eventName(event, today, country.lang))}</td><td>${t.kind[event.kind] ?? ''}</td><td>${escapeHtml(whenLabel(event, today, country))}</td></tr>`;
   });
   return `<div class="table dates">
 <table>
@@ -798,11 +813,10 @@ export function renderHub(entries, today) {
   const t = TEXT.en;
   const root = '../';
   const year = today.slice(0, 4);
-  const names = EVENT_NAMES.en;
   const rows = entries.map(({ country, feed, day }) => {
     const next = feed ? upcomingEvents(feed, day)[0] : null;
     const offers = feed ? shopsWithOffers(feed, day, country.timeZone).reduce((sum, each) => sum + each.offers.length, 0) : null;
-    return `    <tr><td><a href="${root}${country.path}/" lang="${country.locale}">${escapeHtml(country.name)}</a></td><td>${next ? `${escapeHtml(names[next.key] ?? names.generic)}, <time datetime="${next.startsOn}">${escapeHtml(longDate(next.startsOn, 'en-GB'))}</time>` : ''}</td><td>${offers === null ? '' : offers}</td></tr>`;
+    return `    <tr><td><a href="${root}${country.path}/" lang="${country.locale}">${escapeHtml(country.name)}</a></td><td>${next ? `${escapeHtml(eventName(next, day, 'en'))}, <time datetime="${next.startsOn}">${escapeHtml(longDate(next.startsOn, 'en-GB'))}</time>` : ''}</td><td>${offers === null ? '' : offers}</td></tr>`;
   });
   const title = `Sale dates ${year} and ${Number(year) + 1}: Spain, France, Italy, Germany, UK, US and Australia · When Sale?`;
   const description =

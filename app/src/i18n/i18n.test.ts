@@ -26,6 +26,17 @@ describe('translations', () => {
     });
   }
 
+  it('names a running season only where the season has a name for its start', () => {
+    for (const key of keys) {
+      if (/^event_.+_on$/.test(key)) expect(keys).toContain(key.replace(/_on$/, ''));
+    }
+    // The running name drops the verb, so it is the shorter of the two.
+    for (const strings of [en, ...Object.values(languages)]) {
+      expect(strings.event_winter_sales_on.length).toBeLessThan(strings.event_winter_sales.length);
+      expect(strings.event_summer_sales_on.length).toBeLessThan(strings.event_summer_sales.length);
+    }
+  });
+
   it('gives every counted string both a singular and a plural', () => {
     for (const key of keys) {
       if (key.endsWith('_one')) expect(keys).toContain(key.replace(/_one$/, '_other'));

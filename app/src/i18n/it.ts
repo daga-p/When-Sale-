@@ -157,6 +157,7 @@ export const it: Strings = {
   saved: 'Salvato',
   share: 'Condividi',
   left: 'rimasti',
+  unitDay: 'giorno',
   unitDays: 'giorni',
   unitHours: 'ore',
   unitMinutes: 'min',
@@ -325,6 +326,8 @@ export const it: Strings = {
 
   event_winter_sales: 'Iniziano i saldi invernali',
   event_summer_sales: 'Iniziano i saldi estivi',
+  event_winter_sales_on: 'Saldi invernali',
+  event_summer_sales_on: 'Saldi estivi',
   event_black_friday: 'Black Friday',
   event_cyber_monday: 'Cyber Monday',
   event_boxing_day_sales: 'Saldi del Boxing Day',

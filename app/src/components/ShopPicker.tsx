@@ -45,7 +45,7 @@ export function ShopRow({ shop, promotions, now, following, onToggle, last, onOp
         : status.kind === 'next'
           ? t('status_next', { date: dayAndMonth(status.startsAt) })
           : shop.categories.map((category) => t(`category_${category}`)).join(' · ');
-  const identity = { flex: 1, minWidth: 0, height: '100%', flexDirection: 'row', alignItems: 'center', gap: 13 } as const;
+  const identity = { flex: 1, minWidth: 0, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: 13 } as const;
   const who = (
     <>
       <ShopAvatar id={shop.id} name={shop.name} />
@@ -57,7 +57,8 @@ export function ShopRow({ shop, promotions, now, following, onToggle, last, onOp
           {status.kind === 'live' && (
             <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: brand.hotPink }} />
           )}
-          <Text weight="semibold" size={13} color={hot ? colors.deepPink : colors.secondary} numberOfLines={1}>
+          {/* "Próximas rebajas 8 de enero" needs a second line beside the Follow button on a small iPhone. */}
+          <Text weight="semibold" size={13} lineHeight={17} color={hot ? colors.deepPink : colors.secondary} numberOfLines={2} style={{ flexShrink: 1 }}>
             {line}
           </Text>
         </View>
@@ -67,7 +68,8 @@ export function ShopRow({ shop, promotions, now, following, onToggle, last, onOp
   return (
     <View
       style={{
-        height: 68,
+        minHeight: 68,
+        paddingVertical: 8,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 13,

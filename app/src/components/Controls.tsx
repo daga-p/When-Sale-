@@ -427,6 +427,8 @@ export function Pill({ children, icon, tone, holo }: PillProps) {
     <View
       style={{
         height: 26,
+        // A very long code ends in an ellipsis inside its row. The offer's own page shows it whole.
+        maxWidth: '100%',
         paddingHorizontal: 10,
         borderRadius: 13,
         overflow: 'hidden',
@@ -438,7 +440,7 @@ export function Pill({ children, icon, tone, holo }: PillProps) {
     >
       {holo}
       {icon && <Icon name={icon} size={13} color={text} strokeWidth={2.1} />}
-      <Text weight="bold" size={12} color={text} tabular numberOfLines={1} maxFontSizeMultiplier={1.15}>
+      <Text weight="bold" size={12} color={text} tabular numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ flexShrink: 1 }}>
         {children}
       </Text>
     </View>

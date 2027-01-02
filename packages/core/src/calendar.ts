@@ -164,9 +164,12 @@ export function buildCalendar(
   return { days, startDays: [...starts].sort() };
 }
 
+/** An end further off than this is a standing offer, not one that "ends next". */
+export const ENDING_NEXT_DAYS = 31;
+
 /**
- * What ends next, the soonest first, however far off the end is: the dated
- * part of what is on now. One offer per shop, the one of its offers that ends
+ * What ends next, the soonest first: the dated part of what is on now, as far
+ * as a month ahead. One offer per shop, the one of its offers that ends
  * first, and the bigger of two that end together. From the followed shops
  * when any are followed, as the rest of the calendar.
  */
@@ -183,7 +186,8 @@ export function endingNext(
       if (promotion.status !== 'live' || promotion.endsAt === null) return false;
       if (followed.size > 0 && !followed.has(promotion.shopId)) return false;
       if (promotion.startsAt !== null && Date.parse(promotion.startsAt) > from) return false;
-      return Date.parse(promotion.endsAt) > from;
+      const end = Date.parse(promotion.endsAt);
+      return end > from && end <= from + ENDING_NEXT_DAYS * 86_400_000;
     })
     .sort(
       (a, b) => Date.parse(a.endsAt!) - Date.parse(b.endsAt!) || discountWeight(b.discount) - discountWeight(a.discount),

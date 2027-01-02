@@ -156,6 +156,7 @@ export const en = {
   saved: 'Saved',
   share: 'Share',
   left: 'left',
+  unitDay: 'day',
   unitDays: 'days',
   unitHours: 'hrs',
   unitMinutes: 'min',
@@ -324,6 +325,9 @@ export const en = {
 
   event_winter_sales: 'Winter sales begin',
   event_summer_sales: 'Summer sales begin',
+  // Once the season is running, it no longer begins.
+  event_winter_sales_on: 'Winter sales',
+  event_summer_sales_on: 'Summer sales',
   event_black_friday: 'Black Friday',
   event_cyber_monday: 'Cyber Monday',
   event_boxing_day_sales: 'Boxing Day sales',

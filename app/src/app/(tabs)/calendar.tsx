@@ -32,7 +32,7 @@ import { BottomFade, PinkSurface, Screen } from '@/components/Surface';
 import { TAB_BAR_SPACE } from '@/components/TabBar';
 import { Text } from '@/components/Text';
 import { useFeed } from '@/data/feed';
-import { t, tDynamic, tn } from '@/i18n';
+import { eventTitle, t, tn } from '@/i18n';
 import { countdownLabel, dayAndMonth, daysUntil, fullDate, headline, qualifier } from '@/lib/format';
 import { useNow } from '@/lib/now';
 import { useSettings } from '@/state/store';
@@ -127,7 +127,7 @@ function PromotionCard({ promotion, shop, now }: PromotionCardProps) {
     >
       <ShopAvatar id={shop.id} name={shop.name} size={44} tone="blush" />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text weight="extrabold" size={sizes.body} tracking={-0.3} numberOfLines={1}>
+        <Text weight="extrabold" size={sizes.body} lineHeight={20} tracking={-0.3} numberOfLines={2}>
           {shop.name}
         </Text>
         <Text size={sizes.small} lineHeight={17} color={colors.secondary} numberOfLines={2} style={{ marginTop: 2 }}>
@@ -179,17 +179,19 @@ function PromotionCard({ promotion, shop, now }: PromotionCardProps) {
 }
 
 interface DayItemsProps {
+  /** The day the items stand under. A season that began before it is running on it. */
+  day: Day;
   events: readonly CalendarEvent[];
   promotions: readonly Promotion[];
   shops: ReadonlyMap<string, Shop>;
   now: Date;
 }
 
-function DayItems({ events, promotions, shops, now }: DayItemsProps) {
+function DayItems({ day, events, promotions, shops, now }: DayItemsProps) {
   return (
     <View style={{ paddingHorizontal: 16, gap: 12 }}>
       {events.map((event) => (
-        <EventCard key={event.id} event={event} now={now} />
+        <EventCard key={event.id} event={event} now={now} running={day > event.startsOn} />
       ))}
       {promotions.map((promotion) => {
         const shop = shops.get(promotion.shopId);
@@ -211,7 +213,7 @@ interface OnNowProps {
  * which day of it today is, and a way to what matters, the offers that are on.
  */
 function OnNowCard({ event, today, link }: OnNowProps) {
-  const title = tDynamic(`event_${event.key}`, 'event_generic');
+  const title = eventTitle(event.key, today > event.startsOn);
   const period = periodDay(event, today);
   const kind = t(`kind_${event.kind}`);
   const detail =
@@ -237,7 +239,19 @@ function OnNowCard({ event, today, link }: OnNowProps) {
           </View>
         )}
       </View>
-      <Text accessibilityRole="header" weight="extrabold" size={sizes.title} tracking={-0.9} lineHeight={32} color={brand.white} numberOfLines={2} style={{ marginTop: 12 }}>
+      <Text
+        accessibilityRole="header"
+        weight="extrabold"
+        size={sizes.title}
+        tracking={-0.9}
+        lineHeight={32}
+        color={brand.white}
+        numberOfLines={2}
+        // One long word, such as "Winterschlussverkauf", cannot wrap: it shrinks a little on a small iPhone.
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
+        style={{ marginTop: 12 }}
+      >
         {title}
       </Text>
       <Text weight="bold" size={sizes.body} lineHeight={20} color={brand.white} numberOfLines={2} style={{ marginTop: 2 }}>
@@ -339,7 +353,7 @@ function EndingNext({ promotions, shops, now }: EndingProps) {
           >
             <ShopAvatar id={shop.id} name={shop.name} size={40} tone="blush" />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text weight="extrabold" size={sizes.body} tracking={-0.2} numberOfLines={1}>
+              <Text weight="extrabold" size={sizes.body} lineHeight={20} tracking={-0.2} numberOfLines={2}>
                 {shop.name}
               </Text>
               <Text size={sizes.small} lineHeight={17} color={colors.secondary} numberOfLines={2}>
@@ -582,7 +596,7 @@ export default function CalendarScreen() {
                 )}
               </View>
             ) : (
-              <DayItems events={dayEvents} promotions={day.promotions} shops={shops} now={now} />
+              <DayItems day={selected} events={dayEvents} promotions={day.promotions} shops={shops} now={now} />
             )}
           </>
         ) : source === 'none' ? (
@@ -620,6 +634,7 @@ export default function CalendarScreen() {
                 <View key={entry}>
                   <DayHeading title={fullDate(entry)} note={relativeDay(entry, now)} />
                   <DayItems
+                    day={entry}
                     events={entry === today ? [] : items.events}
                     promotions={items.promotions}
                     shops={shops}

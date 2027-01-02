@@ -161,9 +161,14 @@ describe('ending next', () => {
     promo({ id: 'upcoming', shopId: 'zara-es', startsAt: '2026-12-28T00:00:00Z', endsAt: '2026-12-30T00:00:00Z' }),
   ];
 
-  it('names what ends next, the soonest first and however far off, and nothing without an end date', () => {
+  it('names what ends next, the soonest first, and nothing without an end date', () => {
     expect(endingNext({ promotions }, new Set(), now, 8).map((p) => p.id)).toEqual(['tonight', 'other', 'later']);
     expect(endingNext({ promotions }, new Set(), now, 2).map((p) => p.id)).toEqual(['tonight', 'other']);
+  });
+
+  it('leaves out an end more than a month away, which is a standing offer', () => {
+    const standing = [...promotions, live('summer', 'sephora-es', '2027-06-18T22:00:00Z'), live('month', 'kiko-es', '2027-01-25T22:00:00Z')];
+    expect(endingNext({ promotions: standing }, new Set(), now, 8).map((p) => p.id)).toEqual(['tonight', 'other', 'later', 'month']);
   });
 
   it('names each shop once, with the offer of its that ends first', () => {

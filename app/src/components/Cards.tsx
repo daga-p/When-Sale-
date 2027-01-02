@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import { msLeft, tileNote, type CalendarEvent, type Promotion, type Shop } from '@whensale/core';
-import { t, tDynamic, tn } from '@/i18n';
+import { eventTitle, t, tn } from '@/i18n';
 import { countdownLabel, dayAndMonth, endsLabel, endsRowLabel, headline, offerLine, qualifier, startsLabel } from '@/lib/format';
 import { useNow } from '@/lib/now';
 import { useEventReminder, useReminder } from '@/state/useReminder';
@@ -393,9 +393,16 @@ export function SectionHeader({ title, hint, action }: SectionHeaderProps) {
 }
 
 /** A seasonal date, such as the start of the winter sales, on the hot pink glitter card. */
-export function EventCard({ event, now }: { event: CalendarEvent; now: Date }) {
+interface EventCardProps {
+  event: CalendarEvent;
+  now: Date;
+  /** The card stands under a day after the season's first: it runs there, it does not begin. */
+  running?: boolean;
+}
+
+export function EventCard({ event, now, running }: EventCardProps) {
   const reminder = useEventReminder(event, now);
-  const title = tDynamic(`event_${event.key}`, 'event_generic');
+  const title = eventTitle(event.key, running);
   const detail =
     event.endsOn && event.endsOn > event.startsOn
       ? t('eventFromTo', { from: dayAndMonth(event.startsOn), to: dayAndMonth(event.endsOn) })
