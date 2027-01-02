@@ -1,0 +1,50 @@
+{
+ "en-US": {
+  "name": "1-today.jpg",
+  "path": "v1.0.2c/en-US/1-today.jpg",
+  "size": 391764,
+  "md5": "a9afaa823e5a60d03f59620b62955ba3"
+ },
+ "es-MX": {
+  "name": "1-today.jpg",
+  "path": "v1.0.2c/es-MX/1-today.jpg",
+  "size": 400117,
+  "md5": "a17ec58371626c5a5426786a666a5154"
+ },
+ "en-GB": {
+  "name": "1-today.jpg",
+  "path": "v1.0.2c/en-GB/1-today.jpg",
+  "size": 397474,
+  "md5": "2dccca7f7258c2c828999d985807fe54"
+ },
+ "en-AU": {
+  "name": "1-today.jpg",
+  "path": "v1.0.2c/en-AU/1-today.jpg",
+  "size": 402803,
+  "md5": "c366b839a1b1c1f244b0685c1021d434"
+ },
+ "es-ES": {
+  "name": "1-today.jpg",
+  "path": "v1.0.2c/es-ES/1-today.jpg",
+  "size": 399215,
+  "md5": "237ef0f7a471c81dd9ec6d6989912ac1"
+ },
+ "fr-FR": {
+  "name": "1-today.jpg",
+  "path": "v1.0.2c/fr-FR/1-today.jpg",
+  "size": 413481,
+  "md5": "55d66a273ef3f36f66d542208a1e901b"
+ },
+ "it": {
+  "name": "1-today.jpg",
+  "path": "v1.0.2c/it/1-today.jpg",
+  "size": 397835,
+  "md5": "35aa4e8dc36aad6e1e6a6861dceff62f"
+ },
+ "de-DE": {
+  "name": "1-today.jpg",
+  "path": "v1.0.2c/de-DE/1-today.jpg",
+  "size": 407307,
+  "md5": "7e38aec950918c159c422580ded6b48e"
+ }
+}
