@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { t } from '@/i18n';
 import { LOGO_HEADERS, logoFor, logoIsMissing, noteMissingLogo } from '@/lib/logo';
-import { avatarTints, brand, useTheme } from '@/theme';
+import { avatarTints, brand, sizes, TAP, useTheme } from '@/theme';
 import { Icon, Star, type IconName } from './Icon';
 import { Glitter, Sweep } from './Sparkle';
 import { Text } from './Text';
@@ -277,45 +277,68 @@ interface ChipsProps<Value extends string> {
   onSelect: (value: Value) => void;
 }
 
-/** A row of filters that scrolls sideways. The chosen one is ink with a pink star. */
+/**
+ * A row of filters that scrolls sideways. The chosen one is ink with a pink
+ * star. While more of the row lies to the right, its right edge fades into the
+ * page, which says that the row goes on.
+ */
 export function Chips<Value extends string>({ options, selected, onSelect }: ChipsProps<Value>) {
   const { colors } = useTheme();
+  const [row, setRow] = useState(0);
+  const [content, setContent] = useState(0);
+  const [offset, setOffset] = useState(0);
+  const more = content - row - offset > 8;
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}
-      style={{ flexGrow: 0 }}
-    >
-      {options.map((option) => {
-        const active = option.value === selected;
-        return (
-          <Pressable
-            key={option.value}
-            accessibilityRole="button"
-            accessibilityState={{ selected: active }}
-            onPress={() => {
-              tap();
-              onSelect(option.value);
-            }}
-            style={{
-              height: 38,
-              paddingHorizontal: 16,
-              borderRadius: 19,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 6,
-              backgroundColor: active ? colors.chipSelected : colors.control,
-            }}
-          >
-            {active && <Star size={11} color={colors.chipSelected === brand.ink ? brand.bubblegum : brand.action} />}
-            <Text weight="bold" size={14} color={active ? colors.chipSelectedText : colors.ink}>
-              {option.label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </ScrollView>
+    <View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}
+        style={{ flexGrow: 0 }}
+        scrollEventThrottle={32}
+        onLayout={(event) => setRow(event.nativeEvent.layout.width)}
+        onContentSizeChange={(width) => setContent(width)}
+        onScroll={(event) => setOffset(event.nativeEvent.contentOffset.x)}
+      >
+        {options.map((option) => {
+          const active = option.value === selected;
+          return (
+            <Pressable
+              key={option.value}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              onPress={() => {
+                tap();
+                onSelect(option.value);
+              }}
+              style={{
+                height: TAP,
+                paddingHorizontal: 16,
+                borderRadius: TAP / 2,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 6,
+                backgroundColor: active ? colors.chipSelected : colors.control,
+              }}
+            >
+              {active && <Star size={11} color={colors.chipSelected === brand.ink ? brand.bubblegum : brand.action} />}
+              <Text weight="bold" size={sizes.small} color={active ? colors.chipSelectedText : colors.ink}>
+                {option.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+      {more && (
+        <LinearGradient
+          pointerEvents="none"
+          colors={[`${colors.groundTop}00`, colors.groundTop]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0 }}
+          style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 44 }}
+        />
+      )}
+    </View>
   );
 }
 

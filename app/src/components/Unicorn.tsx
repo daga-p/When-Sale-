@@ -155,31 +155,39 @@ export function UnicornPeek({ size = 136, right = 14, glow = true, mood = 'dream
 }
 
 interface PeekingProps extends PeekProps {
-  /** A short line beside the unicorn that says what the card is. */
-  label?: string;
+  /** The day in a figure, beside the unicorn: "62 offers". */
+  count?: string;
+  /** What the figure counts: "at your 14 shops today". */
+  detail?: string;
   children: ReactNode;
 }
 
-/** A card with the unicorn looking over its top edge. Leaves the room the unicorn needs above the card. */
-export function Peeking({ size = 136, right = 14, mood, label, children }: PeekingProps) {
+/**
+ * A card with the unicorn looking over its top edge. Leaves the room the
+ * unicorn needs above the card, and that room says how much is on today.
+ */
+export function Peeking({ size = 136, right = 14, mood, count, detail, children }: PeekingProps) {
   const { colors } = useTheme();
   const rise = peekRise(size);
   return (
     <View style={{ paddingTop: rise }}>
       <UnicornPeek size={size} right={right} mood={mood} />
-      {label && (
-        <Text
-          weight="extrabold"
-          size={12}
-          tracking={1}
-          uppercase
-          color={colors.deepPink}
-          numberOfLines={1}
-          // The picture's left third is empty, so the line may run under it.
-          style={{ position: 'absolute', left: 6, right: right + size * 0.7, top: rise - 25 }}
+      {(count || detail) && (
+        // The picture's left third is empty, so the lines may run under it.
+        <View
+          style={{ position: 'absolute', left: 6, right: right + size * 0.72, top: 0, height: rise - 10, justifyContent: 'flex-end' }}
         >
-          {label}
-        </Text>
+          {count && (
+            <Text accessibilityRole="header" weight="extrabold" size={20} tracking={-0.6} numberOfLines={1} adjustsFontSizeToFit>
+              {count}
+            </Text>
+          )}
+          {detail && (
+            <Text weight="semibold" size={13} lineHeight={17} color={colors.secondary} numberOfLines={2}>
+              {detail}
+            </Text>
+          )}
+        </View>
       )}
       {children}
     </View>

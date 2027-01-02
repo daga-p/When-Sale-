@@ -39,11 +39,11 @@ export function Sheet({ visible, title, note, onClose, children }: SheetProps) {
             paddingBottom: Math.max(34, insets.bottom + 14),
           }}
         >
-          <Text accessibilityRole="header" weight="extrabold" size={24} tracking={-0.8}>
+          <Text accessibilityRole="header" weight="extrabold" size={20} tracking={-0.8}>
             {title}
           </Text>
           {note && (
-            <Text size={14} lineHeight={20} color={colors.secondary} style={{ marginTop: 6 }}>
+            <Text size={13} lineHeight={20} color={colors.secondary} style={{ marginTop: 6 }}>
               {note}
             </Text>
           )}
@@ -75,7 +75,7 @@ export function SheetRow({ label, last, children }: SheetRowProps) {
         borderBottomColor: colors.hairline,
       }}
     >
-      <Text weight="bold" size={16} style={{ flexShrink: 1 }}>
+      <Text weight="bold" size={15} style={{ flexShrink: 1 }}>
         {label}
       </Text>
       {children}
@@ -131,7 +131,7 @@ export function OptionSheet<Value extends string | null>({
             borderBottomColor: colors.hairline,
           }}
         >
-          <Text weight="bold" size={16}>
+          <Text weight="bold" size={15}>
             {option.label}
           </Text>
           {option.value === selected && <Icon name="check" color={brand.action} strokeWidth={2.6} />}

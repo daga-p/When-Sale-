@@ -1,12 +1,12 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
-import { msLeft, type CalendarEvent, type Promotion, type Shop } from '@whensale/core';
+import { msLeft, tileNote, type CalendarEvent, type Promotion, type Shop } from '@whensale/core';
 import { t, tDynamic, tn } from '@/i18n';
-import { dayAndMonth, endsLabel, endsRowLabel, headline, offerLine, qualifier, startsLabel } from '@/lib/format';
+import { countdownLabel, dayAndMonth, endsLabel, endsRowLabel, headline, offerLine, qualifier, startsLabel } from '@/lib/format';
 import { useNow } from '@/lib/now';
 import { useEventReminder, useReminder } from '@/state/useReminder';
-import { brand, useTheme } from '@/theme';
+import { brand, figure, radius, sizes, TAP, TILE_HEIGHT, useTheme } from '@/theme';
 import { ShopAvatar, Pill, tap } from './Controls';
 import { Icon } from './Icon';
 import { Glitter, Holo, Twinkle } from './Sparkle';
@@ -25,7 +25,7 @@ interface CardProps {
 /** The last day's countdown runs on its own clock, so only this text redraws each second. */
 function TickingEnds({ promotion }: { promotion: Promotion }) {
   const now = useNow(1000);
-  return endsLabel(promotion, now);
+  return countdownLabel(promotion, now);
 }
 
 function label(shop: Shop, promotion: Promotion): string {
@@ -36,111 +36,113 @@ function label(shop: Shop, promotion: Promotion): string {
 interface ShopCardProps extends CardProps {
   /** How many other live offers the shop has. */
   more?: number;
-  /** One of those others is free delivery. */
-  freeDelivery?: boolean;
 }
 
-function shopLabel(shop: Shop, promotion: Promotion, more: number): string {
-  return more > 0 ? `${label(shop, promotion)}, ${tn('moreOffersAtShop', more)}` : label(shop, promotion);
+function shopLabel(shop: Shop, promotion: Promotion, more: number, now: Date): string {
+  const ends = endsRowLabel(promotion, now);
+  return [label(shop, promotion), ends, more > 0 ? tn('moreOffersAtShop', more) : null].filter(Boolean).join(', ');
+}
+
+/** What the white pill in a glitter card's corner says. Dark words on white read in the card's light corner too. */
+function CornerPill({ icon, children }: { icon?: 'clock' | 'copy'; children: ReactNode }) {
+  return (
+    <View
+      style={{
+        height: 28,
+        paddingHorizontal: 12,
+        borderRadius: 14,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 6,
+        backgroundColor: 'rgba(255,255,255,0.92)',
+      }}
+    >
+      {icon && <Icon name={icon} size={13} color={brand.ink} strokeWidth={2.1} />}
+      <Text weight="bold" size={sizes.caption} color={brand.ink} tabular numberOfLines={1} maxFontSizeMultiplier={1.15}>
+        {children}
+      </Text>
+    </View>
+  );
+}
+
+interface HeroCardProps extends ShopCardProps {
+  /** What the corner says when the sale has neither an end date nor a code: "Today’s best". */
+  label?: string;
 }
 
 /**
  * The biggest live sale: a full-width hot pink glitter card. The shop leads,
- * the figure follows, and under it stand what the sale covers and how much
- * else the shop has on. The only small label is an end date or a promo code.
+ * the figure follows with "up to" on its own line beside it, and one line
+ * under it says what the sale covers and how much else the shop has on. The
+ * corner holds an end date or a promo code, on white.
  */
-export function HeroCard({ promotion, shop, now, onPress, more = 0 }: ShopCardProps) {
+export function HeroCard({ promotion, shop, now, onPress, more = 0, label: corner }: HeroCardProps) {
   const { numeral, words } = headline(promotion.discount);
   const prefix = qualifier(promotion.discount);
   const ends = endsLabel(promotion, now);
-  const note = ends ?? promotion.code;
+  const note = ends ?? promotion.code ?? corner;
+  const line = more > 0 ? `${promotion.title} · ${tn('moreOffersShort', more)}` : promotion.title;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={shopLabel(shop, promotion, more)}
+      accessibilityLabel={shopLabel(shop, promotion, more, now)}
       onPress={onPress}
       style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}
     >
-      {/* The card grows with its title. The room at the top is the shop's row, which lies over it. */}
-      <PinkSurface sweep style={{ minHeight: 196, paddingTop: 62, paddingBottom: 18, paddingLeft: 20, paddingRight: 18 }}>
-        <Twinkle right={52} top={56} size={20} phase={0.3} />
-        <Twinkle right={102} top={74} size={12} phase={1.3} />
-        <Twinkle right={30} top={92} size={11} phase={0.8} />
+      <PinkSurface
+        radius={radius.card}
+        sweep
+        style={{ minHeight: TILE_HEIGHT, paddingTop: 16, paddingBottom: 16, paddingLeft: 20, paddingRight: 16 }}
+      >
+        <Twinkle right={64} top={58} size={20} phase={0.3} />
+        <Twinkle right={112} top={82} size={12} phase={1.3} />
+        <Twinkle right={28} top={52} size={11} phase={0.8} />
 
-        <View
-          style={{
-            position: 'absolute',
-            left: 18,
-            right: 16,
-            top: 16,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 9,
-          }}
-        >
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <ShopAvatar id={shop.id} name={shop.name} size={34} tone="white" />
-          <Text weight="extrabold" size={16} color={brand.white} numberOfLines={1} style={{ flex: 1 }}>
+          <Text weight="extrabold" size={sizes.lead} tracking={-0.3} color={brand.white} numberOfLines={1} style={{ flex: 1 }}>
             {shop.name}
           </Text>
-          {note && (
-            <View
-              style={{
-                height: 28,
-                paddingHorizontal: 11,
-                borderRadius: 14,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 6,
-                backgroundColor: 'rgba(255,255,255,0.9)',
-              }}
-            >
-              <Icon name={ends ? 'clock' : 'copy'} size={13} color={brand.ink} strokeWidth={2.1} />
-              <Text weight="bold" size={12.5} color={brand.ink} tabular numberOfLines={1} maxFontSizeMultiplier={1.15}>
-                {note}
-              </Text>
-            </View>
-          )}
+          {note && <CornerPill icon={ends ? 'clock' : promotion.code ? 'copy' : undefined}>{note}</CornerPill>}
         </View>
 
-        <View style={{ marginTop: 'auto', flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
+        <View style={{ marginTop: 'auto', paddingTop: 12, flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            {prefix && (
-              <Text weight="bold" size={15} lineHeight={18} color={brand.white}>
-                {prefix}
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', columnGap: 8 }}>
+              {prefix && (
+                <Text weight="bold" size={sizes.body} color={brand.white}>
+                  {prefix}
+                </Text>
+              )}
+              <Text
+                weight="extrabold"
+                size={numeral ? figure.card : sizes.title}
+                tracking={numeral ? -2.6 : -0.9}
+                lineHeight={numeral ? 56 : 32}
+                color={brand.white}
+                tabular
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                maxFontSizeMultiplier={1}
+                style={{
+                  flexShrink: 1,
+                  textShadowColor: 'rgba(120,0,60,0.35)',
+                  textShadowOffset: { width: 0, height: 6 },
+                  textShadowRadius: 20,
+                }}
+              >
+                {numeral ?? words}
               </Text>
-            )}
-            <Text
-              weight="extrabold"
-              size={numeral ? 58 : 34}
-              tracking={numeral ? -2.8 : -1.1}
-              lineHeight={numeral ? 60 : 38}
-              color={brand.white}
-              tabular
-              numberOfLines={numeral ? 1 : 2}
-              adjustsFontSizeToFit
-              maxFontSizeMultiplier={1}
-              style={{
-                textShadowColor: 'rgba(120,0,60,0.35)',
-                textShadowOffset: { width: 0, height: 6 },
-                textShadowRadius: 20,
-              }}
-            >
-              {numeral ?? words}
+            </View>
+            <Text weight="bold" size={sizes.body} lineHeight={20} color={brand.white} numberOfLines={1} style={{ marginTop: 2 }}>
+              {line}
             </Text>
-            <Text weight="extrabold" size={17} lineHeight={21} tracking={-0.3} color={brand.white} numberOfLines={3} style={{ marginTop: 2 }}>
-              {promotion.title}
-            </Text>
-            {more > 0 && (
-              <Text weight="bold" size={15} lineHeight={19} color={brand.white} style={{ marginTop: 2 }}>
-                {tn('moreOffersAtShop', more)}
-              </Text>
-            )}
           </View>
           <View
             style={{
-              width: 44,
-              height: 44,
-              borderRadius: 22,
+              width: TAP,
+              height: TAP,
+              borderRadius: TAP / 2,
               backgroundColor: brand.white,
               alignItems: 'center',
               justifyContent: 'center',
@@ -156,62 +158,63 @@ export function HeroCard({ promotion, shop, now, onPress, more = 0 }: ShopCardPr
 }
 
 /**
- * A half-width tile for one shop: the shop first, then its best offer on one
- * line, what it covers, and how much else the shop has on. A tile whose offer
- * ends within a day turns into a candy pink glitter card with a ticking
- * countdown.
+ * A half-width tile for one shop. Every tile is the same height and says the
+ * same four things in the same places: the shop, its best offer, what the
+ * offer covers, and one chip. The chip is the first of these that applies:
+ * when the offer ends, its promo code, that it is new. A small "+9" beside it
+ * counts the shop's other offers. A tile whose offer ends within a day turns
+ * into a candy pink glitter card with a ticking countdown.
  */
-export function HalfCard({ promotion, shop, now, onPress, more = 0, freeDelivery = false }: ShopCardProps) {
+export function HalfCard({ promotion, shop, now, onPress, more = 0 }: ShopCardProps) {
   const { colors } = useTheme();
   const { numeral, words } = headline(promotion.discount);
   const prefix = qualifier(promotion.discount);
   const left = msLeft(promotion, now);
   const urgent = left !== null && left < DAY;
-  const ends = endsLabel(promotion, now);
   const text = urgent ? brand.ink : colors.ink;
   const quiet = urgent ? brand.ink : colors.secondary;
-  const rest = [more > 0 ? tn('moreOffers', more) : null, freeDelivery ? t('offer_free_delivery') : null]
-    .filter(Boolean)
-    .join(' · ');
+  const note = tileNote(promotion, now);
 
   let pill: ReactNode = null;
-  if (urgent && ends) {
-    pill = (
+  if (note?.kind === 'ends') {
+    pill = urgent ? (
       <Pill tone="ink" icon="clock">
         <TickingEnds promotion={promotion} />
       </Pill>
+    ) : (
+      // The clock says "ends in", so the chip has room for the count of other offers beside it.
+      <Pill tone="blush" icon="clock">
+        {countdownLabel(promotion, now)}
+      </Pill>
     );
-  } else if (promotion.code) {
+  } else if (note?.kind === 'code') {
     pill = (
       <Pill tone="holo" icon="copy" holo={<Holo />}>
-        {promotion.code}
+        {note.code}
       </Pill>
     );
-  } else if (ends) {
-    pill = (
-      <Pill tone="blush" icon="clock">
-        {ends}
-      </Pill>
-    );
+  } else if (note?.kind === 'new') {
+    pill = <Pill tone="blush">{t(note.daysAgo === 0 ? 'newToday' : 'newYesterday')}</Pill>;
+  } else if (more > 0) {
+    pill = <Pill tone="blush">{tn('moreOffers', more)}</Pill>;
   }
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={shopLabel(shop, promotion, more)}
+      accessibilityLabel={shopLabel(shop, promotion, more, now)}
       onPress={onPress}
       style={({ pressed }) => ({
         flex: 1,
-        // The card grows with its text, and the row stretches its neighbour to the same height.
-        minHeight: 164,
-        borderRadius: 30,
+        minHeight: TILE_HEIGHT,
+        borderRadius: radius.card,
         backgroundColor: urgent ? brand.candy[1] : colors.card,
         boxShadow: `0 10px 24px ${urgent ? 'rgba(184,0,95,0.16)' : colors.shadow}`,
         transform: [{ scale: pressed ? 0.98 : 1 }],
       })}
     >
       {urgent && (
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: 30, overflow: 'hidden' }]}>
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderRadius: radius.card, overflow: 'hidden' }]}>
           <LinearGradient
             colors={[...brand.candy]}
             start={{ x: 0.32, y: 0 }}
@@ -222,53 +225,59 @@ export function HalfCard({ promotion, shop, now, onPress, more = 0, freeDelivery
           <Twinkle right={20} top={18} size={14} phase={0.6} />
         </View>
       )}
-      <View style={{ flex: 1, padding: 16, gap: 10 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}>
-          <ShopAvatar id={shop.id} name={shop.name} size={34} tone={urgent ? 'ink' : 'auto'} />
-          <Text weight="extrabold" size={15.5} lineHeight={18} tracking={-0.2} color={text} numberOfLines={2} style={{ flex: 1 }}>
+      <View style={{ flex: 1, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 12 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <ShopAvatar id={shop.id} name={shop.name} size={32} tone={urgent ? 'ink' : 'auto'} />
+          <Text
+            weight="extrabold"
+            size={sizes.body}
+            tracking={-0.2}
+            color={text}
+            numberOfLines={1}
+            // A long name shrinks a little before it is cut.
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+            style={{ flex: 1 }}
+          >
             {shop.name}
           </Text>
         </View>
-        <View>
-          {/* "up to" and the figure share one line, so every tile's figure stands at the same height. */}
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 6 }}>
-            {prefix && (
-              <Text weight="bold" size={13} lineHeight={17} color={quiet}>
-                {prefix}
-              </Text>
-            )}
-            <Text
-              weight="extrabold"
-              size={numeral ? 30 : 21}
-              tracking={numeral ? -1.2 : -0.5}
-              lineHeight={numeral ? 34 : 25}
-              color={urgent ? brand.ink : colors.numeral}
-              tabular
-              numberOfLines={numeral ? 1 : 2}
-              maxFontSizeMultiplier={1.15}
-              style={{ flexShrink: 1 }}
-            >
-              {numeral ?? words}
-            </Text>
-          </View>
-          <Text
-            weight={urgent ? 'bold' : 'semibold'}
-            size={13.5}
-            lineHeight={18}
-            color={quiet}
-            // A title is at most some 60 characters, which four lines hold at this width.
-            numberOfLines={4}
-            style={{ marginTop: 2 }}
-          >
-            {promotion.title}
-          </Text>
-          {rest !== '' && (
-            <Text weight="bold" size={13.5} lineHeight={18} color={urgent ? brand.ink : colors.deepPink} style={{ marginTop: 3 }}>
-              {rest}
+        {/* "up to" and the figure share one line, so every tile's figure stands at the same height. */}
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', columnGap: 6, marginTop: 8 }}>
+          {numeral && prefix && (
+            <Text weight="bold" size={sizes.small} color={quiet}>
+              {prefix}
             </Text>
           )}
+          <Text
+            weight="extrabold"
+            size={numeral ? figure.tile : sizes.heading}
+            tracking={numeral ? -1.1 : -0.5}
+            lineHeight={32}
+            color={urgent ? brand.ink : colors.numeral}
+            tabular
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
+            maxFontSizeMultiplier={1.15}
+            style={{ flexShrink: 1 }}
+          >
+            {numeral ?? words}
+          </Text>
         </View>
-        {pill && <View style={{ flexDirection: 'row', marginTop: 'auto' }}>{pill}</View>}
+        <Text weight={urgent ? 'bold' : 'semibold'} size={sizes.small} lineHeight={18} color={quiet} numberOfLines={1}>
+          {promotion.title}
+        </Text>
+        {pill && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 'auto', paddingTop: 8 }}>
+            <View style={{ flexShrink: 1 }}>{pill}</View>
+            {note && more > 0 && (
+              <Text weight="bold" size={sizes.caption} color={urgent ? brand.ink : colors.deepPink} maxFontSizeMultiplier={1.15}>
+                {`+${more}`}
+              </Text>
+            )}
+          </View>
+        )}
       </View>
     </Pressable>
   );
@@ -306,7 +315,7 @@ export function PromotionRow({ promotion, shop, now, onPress, bell }: RowProps) 
     >
       <ShopAvatar id={shop.id} name={shop.name} size={44} />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text weight="bold" size={15.5} tracking={-0.2} numberOfLines={1}>
+        <Text weight="bold" size={15} tracking={-0.2} numberOfLines={1}>
           {shop.name}
         </Text>
         <Text size={13} lineHeight={17} color={colors.secondary} numberOfLines={3} style={{ marginTop: 1 }}>
@@ -367,7 +376,7 @@ export function SectionHeader({ title, hint, action }: SectionHeaderProps) {
             onPress={action.onPress}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 3 }}
           >
-            <Text weight="bold" size={14} color={colors.deepPink}>
+            <Text weight="bold" size={13} color={colors.deepPink}>
               {action.label}
             </Text>
             <Icon name="chevronRight" size={14} color={colors.deepPink} strokeWidth={2.4} />
@@ -398,7 +407,7 @@ export function EventCard({ event, now }: { event: CalendarEvent; now: Date }) {
       style={{ minHeight: 92, paddingVertical: 14, paddingLeft: 18, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}
     >
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text weight="extrabold" size={18} tracking={-0.4} color={brand.white} numberOfLines={2}>
+        <Text weight="extrabold" size={17} tracking={-0.4} color={brand.white} numberOfLines={2}>
           {title}
         </Text>
         <Text weight="bold" size={15} color={brand.white} numberOfLines={1} style={{ marginTop: 3 }}>
@@ -485,8 +494,8 @@ export function OfferRow({
         {numeral ? (
           <Text
             weight="extrabold"
-            size={numeral.length > 7 ? 19 : long ? 24 : 32}
-            tracking={long ? -1.2 : -1.6}
+            size={numeral.length > 7 ? sizes.lead : long ? figure.row : figure.tile}
+            tracking={long ? -0.8 : -1.2}
             color={muted ? colors.secondary : colors.numeral}
             maxFontSizeMultiplier={1}
             style={{ opacity: muted ? 0.8 : 1 }}
@@ -509,7 +518,7 @@ export function OfferRow({
         )}
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text weight="bold" size={15.5} lineHeight={20} tracking={-0.2} numberOfLines={3}>
+        <Text weight="bold" size={15} lineHeight={20} tracking={-0.2} numberOfLines={3}>
           {title}
         </Text>
         {(code || detail) && (

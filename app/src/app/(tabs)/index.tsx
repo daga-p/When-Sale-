@@ -16,8 +16,10 @@ import {
 } from '@whensale/core';
 import { HalfCard, HeroCard, PromotionRow, SectionHeader } from '@/components/Cards';
 import { Orb } from '@/components/ComingSoon';
-import { Chips, IconButton, Logo, type ChipOption } from '@/components/Controls';
+import { Chips, IconButton, Logo, tap, type ChipOption } from '@/components/Controls';
 import { Icon } from '@/components/Icon';
+import { OptionSheet } from '@/components/Sheets';
+import { FeedProblem, Offline, TodayPlaceholder } from '@/components/States';
 import { BottomFade, Screen } from '@/components/Surface';
 import { TAB_BAR_SPACE } from '@/components/TabBar';
 import { Text } from '@/components/Text';
@@ -28,7 +30,7 @@ import type { StringKey } from '@/i18n/en';
 import { daysUntil, headerDate, weekdayDayMonth } from '@/lib/format';
 import { useNow } from '@/lib/now';
 import { shopsWithAlerts, useSettings } from '@/state/store';
-import { brand, useTheme } from '@/theme';
+import { brand, sizes, TAP, useTheme } from '@/theme';
 
 type Filter = 'all' | Category;
 
@@ -45,24 +47,6 @@ function pairs<Item>(items: readonly Item[]): [Item, Item | undefined][] {
 function nextEvent(events: readonly CalendarEvent[], now: Date): CalendarEvent | null {
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   return [...events].filter((event) => event.startsOn > today).sort((a, b) => a.startsOn.localeCompare(b.startsOn))[0] ?? null;
-}
-
-/** Nothing could be loaded and nothing was kept from before: say that, and claim nothing about the shops. */
-function Offline() {
-  const { colors } = useTheme();
-  return (
-    <View style={{ marginTop: 26 }}>
-      <Orb icon="moon" />
-      <View style={{ paddingHorizontal: 36, marginTop: 20 }}>
-        <Text accessibilityRole="header" weight="extrabold" size={30} tracking={-1.1} align="center">
-          {t('offlineTitle')}
-        </Text>
-        <Text size={16} lineHeight={24} color={colors.secondary} align="center" style={{ marginTop: 12 }}>
-          {t('offlineBody')}
-        </Text>
-      </View>
-    </View>
-  );
 }
 
 /** A seasonal sale further off than this is no news yet. */
@@ -108,7 +92,7 @@ function NextUp({ event, now }: { event: CalendarEvent | null; now: Date }) {
         <Text weight="extrabold" size={12} tracking={1} uppercase color={colors.deepPink}>
           {t('nextUp')}
         </Text>
-        <Text weight="bold" size={15.5} tracking={-0.2} numberOfLines={1} style={{ marginTop: 2 }}>
+        <Text weight="bold" size={15} tracking={-0.2} numberOfLines={1} style={{ marginTop: 2 }}>
           {tDynamic(`event_${event.key}`, 'event_generic')}
         </Text>
         <Text size={13} color={colors.secondary} numberOfLines={1} style={{ marginTop: 1 }}>
@@ -140,7 +124,7 @@ function FollowMore() {
       }}
     >
       <Icon name="plus" size={18} color={brand.action} strokeWidth={2.4} />
-      <Text weight="bold" size={16}>
+      <Text weight="bold" size={15}>
         {t('followMoreShops')}
       </Text>
     </Pressable>
@@ -160,10 +144,10 @@ function Quiet({ followedCount, event, now }: QuietProps) {
     <View style={{ marginTop: 26 }}>
       <Orb icon="moon" />
       <View style={{ paddingHorizontal: 36, marginTop: 20 }}>
-        <Text accessibilityRole="header" weight="extrabold" size={30} tracking={-1.1} align="center">
+        <Text accessibilityRole="header" weight="extrabold" size={28} tracking={-1.1} align="center">
           {t('quietTitle')}
         </Text>
-        <Text size={16} lineHeight={24} color={colors.secondary} align="center" style={{ marginTop: 12 }}>
+        <Text size={15} lineHeight={24} color={colors.secondary} align="center" style={{ marginTop: 12 }}>
           {followedCount === 0 ? t('quietBodyNoShops') : tn('quietBody', followedCount)}
         </Text>
       </View>
@@ -189,27 +173,35 @@ interface Tile {
 
 interface TilesProps {
   tiles: Tile[];
-  /** The line beside the unicorn, over the large card. */
-  label: string;
-  /** What stands over the smaller tiles: a heading with counts, and the order to pick. */
-  heading?: { title: string; detail: string; sort: TodaySort; onSort: (sort: TodaySort) => void };
+  /** The day in two lines beside the unicorn: "62 offers", "at your 14 shops today". */
+  summary: { count: string; detail?: string };
+  /** What the large card's corner says when its sale has no end date and no code. */
+  label?: string;
+  /** What stands over the smaller tiles: a heading, and the order to pick. */
+  heading?: { title: string; sort: TodaySort; onSort: (sort: TodaySort) => void };
   now: Date;
   /** The feed is being fetched again: the unicorn hops while it waits. */
   fetching?: boolean;
 }
 
-/** One tile per shop: the biggest sale on the large card, the others in pairs below. */
-function Tiles({ tiles, label, heading, now, fetching = false }: TilesProps) {
+/** One tile per shop: the first on the large card, the others in pairs below. */
+function Tiles({ tiles, summary, label, heading, now, fetching = false }: TilesProps) {
   const { colors } = useTheme();
+  const [choosing, setChoosing] = useState(false);
   const [lead, ...rest] = tiles;
   if (!lead) return null;
   return (
     <View style={{ paddingHorizontal: 16, gap: 12 }}>
-      <Peeking label={label} mood={fetching ? 'excited' : moodFor(lead.group.best.discount)}>
+      <Peeking
+        count={summary.count}
+        detail={summary.detail}
+        mood={fetching ? 'excited' : moodFor(lead.group.best.discount)}
+      >
         <HeroCard
           promotion={lead.group.best}
           shop={lead.shop}
           more={lead.group.more}
+          label={label}
           now={now}
           onPress={() => openTile(lead.group)}
         />
@@ -217,33 +209,30 @@ function Tiles({ tiles, label, heading, now, fetching = false }: TilesProps) {
       {heading && rest.length > 0 && (
         <View
           style={{
-            paddingHorizontal: 4,
-            marginTop: 8,
+            paddingLeft: 4,
+            marginTop: 4,
             flexDirection: 'row',
-            alignItems: 'flex-end',
+            alignItems: 'center',
             justifyContent: 'space-between',
-            gap: 10,
+            gap: 12,
           }}
         >
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text accessibilityRole="header" weight="extrabold" size={20} tracking={-0.6}>
-              {heading.title}
-            </Text>
-            <Text weight="bold" size={13} color={colors.deepPink} style={{ marginTop: 1 }}>
-              {heading.detail}
-            </Text>
-          </View>
+          <Text accessibilityRole="header" weight="extrabold" size={sizes.heading} tracking={-0.6} numberOfLines={1} style={{ flex: 1 }}>
+            {heading.title}
+          </Text>
           {rest.length > 1 && (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`${t('sortBy')}: ${t(SORT_NAME[heading.sort])}`}
-              hitSlop={8}
-              onPress={() => heading.onSort(SORTS[(SORTS.indexOf(heading.sort) + 1) % SORTS.length]!)}
+              onPress={() => {
+                tap();
+                setChoosing(true);
+              }}
               style={{
-                height: 34,
-                paddingLeft: 13,
-                paddingRight: 10,
-                borderRadius: 17,
+                height: TAP,
+                paddingLeft: 16,
+                paddingRight: 12,
+                borderRadius: TAP / 2,
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: 4,
@@ -251,7 +240,7 @@ function Tiles({ tiles, label, heading, now, fetching = false }: TilesProps) {
                 boxShadow: `0 6px 14px ${colors.shadow}`,
               }}
             >
-              <Text weight="bold" size={13} numberOfLines={1} maxFontSizeMultiplier={1.15}>
+              <Text weight="bold" size={sizes.small} numberOfLines={1} maxFontSizeMultiplier={1.15}>
                 {t(SORT_NAME[heading.sort])}
               </Text>
               <Icon name="chevronDown" size={14} color={colors.deepPink} strokeWidth={2.4} />
@@ -265,7 +254,6 @@ function Tiles({ tiles, label, heading, now, fetching = false }: TilesProps) {
             promotion={first.group.best}
             shop={first.shop}
             more={first.group.more}
-            freeDelivery={first.group.freeDelivery}
             now={now}
             onPress={() => openTile(first.group)}
           />
@@ -274,7 +262,6 @@ function Tiles({ tiles, label, heading, now, fetching = false }: TilesProps) {
               promotion={second.group.best}
               shop={second.shop}
               more={second.group.more}
-              freeDelivery={second.group.freeDelivery}
               now={now}
               onPress={() => openTile(second.group)}
             />
@@ -286,6 +273,16 @@ function Tiles({ tiles, label, heading, now, fetching = false }: TilesProps) {
           )}
         </View>
       ))}
+      {heading && (
+        <OptionSheet
+          visible={choosing}
+          title={t('sortBy')}
+          options={SORTS.map((value) => ({ value, label: t(SORT_NAME[value]) }))}
+          selected={heading.sort}
+          onSelect={heading.onSort}
+          onClose={() => setChoosing(false)}
+        />
+      )}
     </View>
   );
 }
@@ -403,34 +400,34 @@ export default function TodayScreen() {
           <Chips options={options} selected={filter} onSelect={setFilter} />
         </View>
 
-        {failed && source !== 'none' && (
-          <Text size={13} color={colors.secondary} style={{ paddingHorizontal: 20, marginTop: 12 }}>
-            {t('feedProblem')}
-          </Text>
-        )}
+        {failed && source !== 'none' && <FeedProblem onRetry={refresh} />}
 
-        {source === 'none' && failed ? (
-          <Offline />
+        {source === 'none' ? (
+          // Nothing is known yet: pale shapes while the first answer is on its way, and a way on when it did not come.
+          failed ? (
+            <Offline onRetry={refresh} />
+          ) : (
+            <TodayPlaceholder />
+          )
         ) : mine.length > 0 ? (
           <Tiles
             tiles={mine}
-            label={t('bestToday')}
-            heading={{
-              title: t('yourShops'),
-              detail: `${tn('shopCount', today.liveShopCount)} · ${tn('offerCount', today.liveOfferCount)}`,
-              sort,
-              onSort: setSort,
+            summary={{
+              count: tn('offerCount', today.liveOfferCount),
+              detail: tn('atYourShopsToday', today.liveShopCount),
             }}
+            label={t('bestToday')}
+            heading={{ title: t('yourShops'), sort, onSort: setSort }}
             now={now}
             fetching={loading}
           />
         ) : suggested.length > 0 ? (
           // Nothing on at the followed shops, or none followed yet: the biggest offers elsewhere take their place.
           <>
-            <Text size={15} lineHeight={22} color={colors.secondary} style={{ paddingHorizontal: 20, marginTop: 16 }}>
+            <Text size={sizes.body} lineHeight={22} color={colors.secondary} style={{ paddingHorizontal: 20, marginTop: 16 }}>
               {followed.length === 0 ? t('quietNoShopsButPopular') : t('quietButPopular')}
             </Text>
-            <Tiles tiles={suggested} label={t('popular')} now={now} fetching={loading} />
+            <Tiles tiles={suggested} summary={{ count: t('popular') }} now={now} fetching={loading} />
             <NextUp event={nextEvent(feed.events, now)} now={now} />
             <FollowMore />
           </>

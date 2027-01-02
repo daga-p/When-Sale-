@@ -111,7 +111,7 @@ export function SaleYear({ shop, events, now }: SaleYearProps) {
               </View>
               <Text
                 weight={current ? 'extrabold' : 'semibold'}
-                size={11.5}
+                size={12}
                 color={current ? colors.deepPink : colors.secondary}
                 maxFontSizeMultiplier={1}
                 style={{ marginTop: 6 }}
@@ -126,14 +126,14 @@ export function SaleYear({ shop, events, now }: SaleYearProps) {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 4, marginTop: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <Swatch seen />
-          <Text weight="semibold" size={12.5} color={colors.secondary}>
+          <Text weight="semibold" size={12} color={colors.secondary}>
             {t('shopHistorySeen')}
           </Text>
         </View>
         {seasons.some(Boolean) && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Swatch seen={false} />
-            <Text weight="semibold" size={12.5} color={colors.secondary}>
+            <Text weight="semibold" size={12} color={colors.secondary}>
               {t('shopHistorySeason')}
             </Text>
           </View>

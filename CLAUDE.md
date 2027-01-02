@@ -2,7 +2,7 @@
 
 An iPhone app that collects sales and promo codes from fashion, beauty, jewellery, accessories and home shops in Spain, France, Italy, Germany, the United Kingdom, the United States and Australia. The service runs without a daily team. `README.md` explains how each part works. This file lists every tool and service the project uses, what each is for, and where it meets the code.
 
-The Expo rules for the app are in @app/AGENTS.md.
+The Expo rules for the app are in @app/AGENTS.md. The look of the app (colours, the one set of sizes, components, states) is in `DESIGN.md`: read it before adding or changing a screen.
 
 ## Parts of the repository
 

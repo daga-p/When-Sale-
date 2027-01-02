@@ -62,3 +62,10 @@ export const hop: CSSAnimationKeyframes = {
   '32%': { transform: [{ translateY: 0 }] },
   '100%': { transform: [{ translateY: 0 }] },
 };
+
+/** Placeholder shapes fade a little and come back while something loads. */
+export const breathe: CSSAnimationKeyframes = {
+  '0%': { opacity: 0.75 },
+  '50%': { opacity: 0.4 },
+  '100%': { opacity: 0.75 },
+};
