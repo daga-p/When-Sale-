@@ -94,18 +94,18 @@ describe('serving the feeds', () => {
     expect(response.headers.get('retry-after')).toBe('300');
   });
 
-  it('reaches the five feed files and nothing else', async () => {
+  it('reaches the country feed files and nothing else', async () => {
     await publish('es', { version: 1, country: 'ES' });
     await mkdir(path.join(folder, 'state'));
     await writeFile(path.join(folder, 'state', 'es.json'), '{"private":true}');
-    await writeFile(path.join(folder, 'feed', 'de.json'), '{}');
+    await writeFile(path.join(folder, 'feed', 'pt.json'), '{}');
     await symlink(path.join(folder, 'state', 'es.json'), path.join(folder, 'feed', 'secret.json'));
 
     for (const address of [
       '/',
       '/feed',
       '/feed/',
-      '/feed/de.json',
+      '/feed/pt.json',
       '/feed/secret.json',
       '/feed/ES.json',
       '/feed/es.json/',

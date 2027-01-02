@@ -5,7 +5,7 @@ name: Sale calendar pages
 
 on:
   schedule:
-    # 05:40 UTC: after midnight in every launch country, New York included.
+    # 05:40 UTC: after midnight in every country the app covers, New York included.
     - cron: '40 5 * * *'
   workflow_dispatch:
 

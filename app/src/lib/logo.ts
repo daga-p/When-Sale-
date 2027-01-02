@@ -129,6 +129,8 @@ export const LOGO_HEADERS = { Referer: 'https://whensale.net/' };
 export const OWN_LOGO_DOMAINS: Readonly<Record<string, string>> = {
   'old-navy-us': 'oldnavy.com',
   'banana-republic-us': 'bananarepublic.com',
+  'portmans-au': 'portmans.com.au',
+  'dotti-au': 'dotti.com.au',
 };
 
 let domains: Map<string, string> | undefined;

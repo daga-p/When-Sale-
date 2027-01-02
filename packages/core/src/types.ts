@@ -3,14 +3,14 @@
  * feed look like. The sourcing engine writes these shapes and the app reads them.
  */
 
-export const COUNTRIES = ['ES', 'FR', 'IT', 'GB', 'US'] as const;
+export const COUNTRIES = ['ES', 'FR', 'IT', 'DE', 'GB', 'US', 'AU'] as const;
 export type CountryCode = (typeof COUNTRIES)[number];
 
 export const CATEGORIES = ['fashion', 'beauty', 'jewellery', 'accessories', 'home'] as const;
 export type Category = (typeof CATEGORIES)[number];
 
-export type Currency = 'EUR' | 'GBP' | 'USD';
-export type Language = 'en' | 'es' | 'fr' | 'it';
+export type Currency = 'EUR' | 'GBP' | 'USD' | 'AUD';
+export type Language = 'en' | 'es' | 'fr' | 'it' | 'de';
 
 export const PROMOTION_TYPES = [
   'sale',

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Builds the sale calendar pages of whensale.net from the live country feeds:
- * one page per launch country, in that country's language, plus an English
+ * one page per country the app covers, in that country's language, plus an English
  * overview. Each page shows the next big sale dates and the offers the app
  * found today, and points to the app.
  *
@@ -35,8 +35,12 @@ export const COUNTRIES = [
   { code: 'ES', feed: 'es', path: 'es/rebajas', lang: 'es', locale: 'es-ES', timeZone: 'Europe/Madrid', name: 'España' },
   { code: 'FR', feed: 'fr', path: 'fr/soldes', lang: 'fr', locale: 'fr-FR', timeZone: 'Europe/Paris', name: 'France' },
   { code: 'IT', feed: 'it', path: 'it/saldi', lang: 'it', locale: 'it-IT', timeZone: 'Europe/Rome', name: 'Italia' },
-  { code: 'GB', feed: 'gb', path: 'uk/sales', lang: 'en', locale: 'en-GB', timeZone: 'Europe/London', name: 'United Kingdom' },
-  { code: 'US', feed: 'us', path: 'us/sales', lang: 'en', locale: 'en-US', timeZone: 'America/New_York', name: 'United States' },
+  // `soon` shows "coming soon" in place of the download button. Take it off a country once the App Store sells the app there.
+  { code: 'DE', feed: 'de', path: 'de/sale', lang: 'de', locale: 'de-DE', timeZone: 'Europe/Berlin', name: 'Deutschland', soon: true },
+  // English pages also say how the country is named in a title ("UK sale dates") and in a sentence ("in the UK").
+  { code: 'GB', feed: 'gb', path: 'uk/sales', lang: 'en', locale: 'en-GB', timeZone: 'Europe/London', name: 'United Kingdom', adjective: 'UK', short: 'the UK', long: 'the United Kingdom' },
+  { code: 'US', feed: 'us', path: 'us/sales', lang: 'en', locale: 'en-US', timeZone: 'America/New_York', name: 'United States', adjective: 'US', short: 'the US', long: 'the United States' },
+  { code: 'AU', feed: 'au', path: 'au/sales', lang: 'en', locale: 'en-AU', timeZone: 'Australia/Sydney', name: 'Australia', adjective: 'Australian', short: 'Australia', long: 'Australia', soon: true },
 ];
 
 const HUB_PATH = 'sales';
@@ -54,6 +58,9 @@ const EVENT_NAMES = {
     memorial_day_sales: 'Memorial Day sales',
     fourth_of_july_sales: 'Fourth of July sales',
     labor_day_sales: 'Labor Day sales',
+    january_sales: 'January sales',
+    eofy_sales: 'End of financial year sales',
+    click_frenzy: 'Click Frenzy',
     generic: 'Sale season',
   },
   es: {
@@ -66,6 +73,9 @@ const EVENT_NAMES = {
     memorial_day_sales: 'Rebajas de Memorial Day',
     fourth_of_july_sales: 'Rebajas del 4 de julio',
     labor_day_sales: 'Rebajas de Labor Day',
+    january_sales: 'Rebajas de enero',
+    eofy_sales: 'Rebajas de fin de año fiscal',
+    click_frenzy: 'Click Frenzy',
     generic: 'Temporada de rebajas',
   },
   fr: {
@@ -78,6 +88,9 @@ const EVENT_NAMES = {
     memorial_day_sales: 'Soldes du Memorial Day',
     fourth_of_july_sales: 'Soldes du 4 juillet',
     labor_day_sales: 'Soldes du Labor Day',
+    january_sales: 'Soldes de janvier',
+    eofy_sales: 'Soldes de fin d’exercice',
+    click_frenzy: 'Click Frenzy',
     generic: 'Période de soldes',
   },
   it: {
@@ -90,7 +103,25 @@ const EVENT_NAMES = {
     memorial_day_sales: 'Saldi del Memorial Day',
     fourth_of_july_sales: 'Saldi del 4 luglio',
     labor_day_sales: 'Saldi del Labor Day',
+    january_sales: 'Saldi di gennaio',
+    eofy_sales: 'Saldi di fine anno fiscale',
+    click_frenzy: 'Click Frenzy',
     generic: 'Stagione dei saldi',
+  },
+  de: {
+    winter_sales: 'Winterschlussverkauf beginnt',
+    summer_sales: 'Sommerschlussverkauf beginnt',
+    black_friday: 'Black Friday',
+    cyber_monday: 'Cyber Monday',
+    boxing_day_sales: 'Boxing-Day-Sales',
+    singles_day: 'Singles’ Day',
+    memorial_day_sales: 'Memorial-Day-Sales',
+    fourth_of_july_sales: 'Sales zum 4. Juli',
+    labor_day_sales: 'Labor-Day-Sales',
+    january_sales: 'Januar-Sales',
+    eofy_sales: 'Sales zum Ende des Geschäftsjahres',
+    click_frenzy: 'Click Frenzy',
+    generic: 'Sale-Saison',
   },
 };
 
@@ -101,6 +132,8 @@ const DATE_NOTES = {
   IT: 'In Italia ogni regione fissa le proprie date. Quasi tutte seguono la regola comune: i saldi invernali partono il primo giorno feriale prima dell’Epifania e quelli estivi il primo sabato di luglio. Le date qui sotto sono quelle previste, finché le regioni non le confermano.',
   GB: 'The United Kingdom has no official sale seasons. Shops keep to the retail calendar: Black Friday at the end of November and the Boxing Day sales from 26 December, which many shops open online a day or two earlier.',
   US: 'The United States has no official sale seasons. Stores keep to the retail calendar: Memorial Day, the Fourth of July, Labor Day, then Black Friday and Cyber Monday at the end of November.',
+  DE: 'In Deutschland gibt es seit 2004 keine gesetzlich geregelten Schlussverkäufe mehr. Viele Händler halten sich trotzdem an die alten Termine: Der Winterschlussverkauf beginnt am letzten Montag im Januar, der Sommerschlussverkauf am letzten Montag im Juli, jeweils für etwa zwei Wochen. Jeder Shop legt sein Datum selbst fest, und online geht es oft früher los.',
+  AU: 'Australia has no official sale seasons. Shops keep to the retail calendar: the end of financial year sales through June, Click Frenzy in November, Black Friday and Cyber Monday, then the Boxing Day sales from 26 December. Click Frenzy picks its days each year, so its date here is the expected one.',
 };
 
 const TEXT = {
@@ -116,12 +149,12 @@ const TEXT = {
     navPrivacy: 'Privacy',
     navTerms: 'Terms',
     updated: (date) => `Updated ${date}`,
-    title: (c, year) => `${c.code === 'US' ? 'US' : 'UK'} sale dates ${year}: when the sales start · When Sale?`,
-    h1: (c) => (c.code === 'US' ? 'When do the sales start in the US?' : 'When do the sales start in the UK?'),
+    title: (c, year) => `${c.adjective} sale dates ${year}: when the sales start · When Sale?`,
+    h1: (c) => `When do the sales start in ${c.short}?`,
     description: (c) =>
-      `The next big sale dates in the ${c.name} and the offers on today at fashion, beauty, jewellery, accessories and home ${c.code === 'US' ? 'stores' : 'shops'}. Updated every day.`,
+      `The next big sale dates in ${c.long} and the offers on today at fashion, beauty, jewellery, accessories and home ${c.code === 'US' ? 'stores' : 'shops'}. Updated every day.`,
     lede: (c) =>
-      `The next big sale dates in the ${c.name}, and what is on today at fashion, beauty, ${c.code === 'US' ? 'jewelry' : 'jewellery'}, accessories and home ${c.code === 'US' ? 'stores' : 'shops'}.`,
+      `The next big sale dates in ${c.long}, and what is on today at fashion, beauty, ${c.code === 'US' ? 'jewelry' : 'jewellery'}, accessories and home ${c.code === 'US' ? 'stores' : 'shops'}.`,
     datesHeading: 'Next sale dates',
     colDate: 'Date',
     colSale: 'Sale',
@@ -343,6 +376,66 @@ const TEXT = {
       'Alcuni link ai negozi sono link di affiliazione: se acquisti dopo averne seguito uno, il negozio può riconoscerci una commissione, senza costi per te. Questo non decide mai quali offerte vengono mostrate. When Sale? è indipendente e non è affiliata ai negozi presenti né sponsorizzata da loro.',
     rights: (year) =>
       `© ${year} When Sale? I nomi e i marchi dei negozi appartengono ai rispettivi proprietari. iPhone e App Store sono marchi di Apple Inc.`,
+  },
+  de: {
+    skip: 'Zum Inhalt springen',
+    home: 'Startseite von When Sale?',
+    navMain: 'Hauptnavigation',
+    navCountries: 'Land',
+    navFooter: 'Fußzeile',
+    privacy: 'Datenschutzerklärung',
+    terms: 'Nutzungsbedingungen',
+    support: 'Hilfe',
+    navPrivacy: 'Datenschutz',
+    navTerms: 'Bedingungen',
+    updated: (date) => `Aktualisiert am ${date}`,
+    title: (c, year) => `Sale-Termine ${year} in Deutschland: WSV, SSV und Angebote von heute · When Sale?`,
+    h1: () => 'Wann beginnt der Sale in Deutschland?',
+    description: () =>
+      'Die nächsten großen Sale-Termine in Deutschland und die Angebote von heute in Shops für Mode, Beauty, Schmuck, Accessoires und Wohnen. Täglich aktualisiert.',
+    lede: () =>
+      'Die nächsten großen Sale-Termine in Deutschland und was heute in den Shops für Mode, Beauty, Schmuck, Accessoires und Wohnen läuft.',
+    datesHeading: 'Nächste Sale-Termine',
+    colDate: 'Datum',
+    colSale: 'Sale',
+    colStatus: 'Status',
+    colIn: 'Beginn',
+    kind: { official: 'Offiziell', fixed: 'Fester Termin', expected: 'Erwartet' },
+    today: 'heute',
+    tomorrow: 'morgen',
+    inDays: (n) => `in ${n} Tagen`,
+    runningUntil: (date) => `läuft, bis ${date}`,
+    noDates: 'Noch keine Termine angekündigt.',
+    offersHeading: (offers, shops) =>
+      `Heute: ${offers} ${offers === 1 ? 'Angebot' : 'Angebote'} in ${shops} ${shops === 1 ? 'Shop' : 'Shops'}`,
+    offersIntro: () =>
+      'Automatisch auf den Websites und in den Newslettern der Shops gefunden. Shops können ein Angebot ohne Ankündigung ändern oder beenden, prüfe deshalb immer den Endpreis im Shop.',
+    noOffers: 'Heute wurden keine Angebote gefunden. Morgen wird wieder geprüft.',
+    upTo: 'bis zu',
+    extra: 'zusätzlich',
+    freeDelivery: () => 'Gratisversand',
+    gift: 'Gratisgeschenk',
+    multiBuy: (buy, pay) => `${buy} für ${pay}`,
+    offer: 'Angebot',
+    code: 'Code',
+    until: (date) => `Bis ${date}`,
+    startsOn: (date) => `Ab ${date}`,
+    minSpend: (amount) => `Mindestbestellwert ${amount}`,
+    newCustomersOnly: 'Nur für Neukunden',
+    membersOnly: 'Nur für Mitglieder',
+    appOnly: 'Nur in der App',
+    seeAtShop: () => 'Im Shop ansehen',
+    more: (n) => `und ${n} weitere in der App`,
+    getHeading: 'Lass dich benachrichtigen, wenn der nächste startet',
+    getText: () =>
+      'When Sale? ist eine kostenlose iPhone-App. Folge deinen Lieblingsshops, und sie sagt dir, wann ein Sale startet, wann er bald endet und wann es einen neuen Rabattcode gibt.',
+    getButton: 'Im App Store laden',
+    getSoon: 'Bald für das iPhone',
+    aboutHeading: 'Über diese Seite',
+    about: () =>
+      'Einige Links zu Shops sind Affiliate-Links: Wenn du nach einem Klick darauf einkaufst, zahlt uns der Shop eventuell eine Provision, ohne Mehrkosten für dich. Das entscheidet nie darüber, welche Angebote gezeigt werden. When Sale? ist unabhängig und steht mit den aufgeführten Shops in keiner Verbindung und wird von ihnen nicht unterstützt.',
+    rights: (year) =>
+      `© ${year} When Sale? Shopnamen und Marken gehören ihren jeweiligen Inhabern. iPhone und App Store sind Marken von Apple Inc.`,
   },
 };
 
@@ -642,7 +735,7 @@ ${blocks.join('\n')}`;
 }
 
 function getTheApp(t, country) {
-  const action = APP_STORE_URL
+  const action = APP_STORE_URL && !country.soon
     ? `<a class="button" href="${escapeHtml(APP_STORE_URL)}">${t.getButton}</a>`
     : `<p class="soon"><span class="dot" aria-hidden="true"></span>${t.getSoon}</p>`;
   return `<aside class="get">
@@ -700,7 +793,7 @@ ${offersSection(feed, today, country)}
 ${footer({ t, lang: country.lang, root, year })}`;
 }
 
-/** The English overview that links to the five country pages. */
+/** The English overview that links to every country page. */
 export function renderHub(entries, today) {
   const t = TEXT.en;
   const root = '../';
@@ -711,9 +804,9 @@ export function renderHub(entries, today) {
     const offers = feed ? shopsWithOffers(feed, day, country.timeZone).reduce((sum, each) => sum + each.offers.length, 0) : null;
     return `    <tr><td><a href="${root}${country.path}/" lang="${country.locale}">${escapeHtml(country.name)}</a></td><td>${next ? `${escapeHtml(names[next.key] ?? names.generic)}, <time datetime="${next.startsOn}">${escapeHtml(longDate(next.startsOn, 'en-GB'))}</time>` : ''}</td><td>${offers === null ? '' : offers}</td></tr>`;
   });
-  const title = `Sale dates ${year} and ${Number(year) + 1}: Spain, France, Italy, UK and US · When Sale?`;
+  const title = `Sale dates ${year} and ${Number(year) + 1}: Spain, France, Italy, Germany, UK, US and Australia · When Sale?`;
   const description =
-    'When the big sales start in Spain, France, Italy, the United Kingdom and the United States, with the offers on today in each country. Updated every day.';
+    'When the big sales start in Spain, France, Italy, Germany, the United Kingdom, the United States and Australia, with the offers on today in each country. Updated every day.';
   return `${head({ lang: 'en-GB', title, description, path: HUB_PATH, root, alternates: ALTERNATES })}
 ${header({
   t,
@@ -721,7 +814,7 @@ ${header({
   root,
   eyebrow: t.updated(longDate(today, 'en-GB')),
   h1: 'When do the sales start?',
-  lede: 'The next big sale dates and today’s offers in the five countries When Sale? covers.',
+  lede: 'The next big sale dates and today’s offers in the seven countries When Sale? covers.',
   current: null,
 })}
 
@@ -741,7 +834,7 @@ ${rows.join('\n')}
 </div>
 <p>Each country page is written in that country’s language and lists its dates and today’s offers shop by shop.</p>
 
-${getTheApp(t, COUNTRIES[3])}
+${getTheApp(t, COUNTRIES.find((country) => country.code === 'GB'))}
 
       </div>
     </div>

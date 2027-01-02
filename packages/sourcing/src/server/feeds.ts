@@ -86,7 +86,7 @@ function sendJson(response: ServerResponse, status: number, value: unknown, head
 
 /**
  * Serves what the engine published: `GET /feed/es.json` and so on, and
- * `GET /health`. It only ever reads the five feed files. Nothing can be
+ * `GET /health`. It only ever reads the country feed files. Nothing can be
  * listed or reached outside them.
  *
  * With a device book it also takes a phone's wish for alerts, `PUT /devices`,

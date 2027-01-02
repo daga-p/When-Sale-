@@ -47,8 +47,10 @@ export const en = {
   country_ES: 'Spain',
   country_FR: 'France',
   country_IT: 'Italy',
+  country_DE: 'Germany',
   country_GB: 'United Kingdom',
   country_US: 'United States',
+  country_AU: 'Australia',
   status_live: 'Sale now on',
   status_codes_one: '{count} promo code',
   status_codes_other: '{count} promo codes',
@@ -315,6 +317,8 @@ export const en = {
   event_memorial_day_sales: 'Memorial Day sales',
   event_fourth_of_july_sales: 'Fourth of July sales',
   event_labor_day_sales: 'Labor Day sales',
+  event_eofy_sales: 'End of financial year sales',
+  event_click_frenzy: 'Click Frenzy',
   event_generic: 'Sale season',
 };
 

@@ -12,7 +12,7 @@ on:
         description: Country to read
         type: choice
         default: ES
-        options: [ES, FR, IT, GB, US]
+        options: [ES, FR, IT, DE, GB, US, AU]
       shops:
         description: How many shops, most popular first
         default: '10'

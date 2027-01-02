@@ -16,7 +16,7 @@ import { useDealsWidget } from '@/widget/sync';
 
 void SplashScreen.preventAutoHideAsync();
 
-const COUNTRY_BY_LANGUAGE: Record<Language, CountryCode> = { en: 'GB', es: 'ES', fr: 'FR', it: 'IT' };
+const COUNTRY_BY_LANGUAGE: Record<Language, CountryCode> = { en: 'GB', es: 'ES', fr: 'FR', it: 'IT', de: 'DE' };
 
 /** True once the saved choices have been read from the phone. */
 function useSettingsReady(): boolean {
@@ -61,7 +61,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (!settingsReady) return;
-    // First launch: start in the phone's own country when it is one of the five.
+    // First launch: start in the phone's own country when it is one the app covers.
     if (useSettings.getState().country === null) {
       useSettings.getState().setCountry(countryForRegion(deviceRegion) ?? COUNTRY_BY_LANGUAGE[deviceLanguage]);
     }

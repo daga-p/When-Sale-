@@ -1,5 +1,6 @@
 import { getLocales } from 'expo-localization';
 import type { Language } from '@whensale/core';
+import { de } from './de';
 import { en, type StringKey, type Strings } from './en';
 import { enUS } from './en-us';
 import { es } from './es';
@@ -7,13 +8,13 @@ import { fr } from './fr';
 import { it } from './it';
 import { pluralForm } from './plural';
 
-const STRINGS: Record<Language, Strings> = { en, es, fr, it };
+const STRINGS: Record<Language, Strings> = { en, es, fr, it, de };
 
 function deviceLocale(): { language: Language; tag: string; region: string | null } {
   const locale = getLocales()[0];
   const code = locale?.languageCode ?? 'en';
   const language = (code in STRINGS ? code : 'en') as Language;
-  // Dates follow the app's language, so a German phone gets English words and English dates.
+  // Dates follow the app's language, so a Polish phone gets English words and English dates.
   const tag = language === code && locale?.languageTag ? locale.languageTag : language;
   return { language, tag, region: locale?.regionCode ?? null };
 }
@@ -65,7 +66,7 @@ type PluralBase = {
   [Key in StringKey]: Key extends `${infer Base}_other` ? Base : never;
 }[StringKey];
 
-/** A counted string: "1 shop", "4 shops". All four languages need only one and other. */
+/** A counted string: "1 shop", "4 shops". Every language of the app needs only one and other. */
 export function tn(base: PluralBase, count: number, values?: Values): string {
   return t(`${base}_${pluralForm(language, count)}` as StringKey, { count, ...values });
 }

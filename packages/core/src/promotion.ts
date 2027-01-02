@@ -46,12 +46,13 @@ export function countdown(ms: number): Countdown {
   };
 }
 
-const SYMBOL: Record<Currency, string> = { EUR: '€', GBP: '£', USD: '$' };
+/** Australians write their own dollar with a plain "$", as Americans do theirs. */
+const SYMBOL: Record<Currency, string> = { EUR: '€', GBP: '£', USD: '$', AUD: '$' };
 
 /** Languages that write the amount first and a decimal comma: "40 €", "19,50 €". */
-const SYMBOL_LAST: readonly Language[] = ['es', 'fr', 'it'];
+const SYMBOL_LAST: readonly Language[] = ['es', 'fr', 'it', 'de'];
 
-/** "€40", "£25", "$19.50" in English. "40 €", "19,50 €" in Spanish, French and Italian. */
+/** "€40", "£25", "$19.50" in English. "40 €", "19,50 €" in Spanish, French, Italian and German. */
 export function formatMoney(value: number, currency: Currency, language: Language = 'en'): string {
   const amount = Number.isInteger(value) ? String(value) : value.toFixed(2);
   if (SYMBOL_LAST.includes(language)) return `${amount.replace('.', ',')}\u00A0${SYMBOL[currency]}`;

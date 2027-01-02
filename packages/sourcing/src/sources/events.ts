@@ -109,6 +109,23 @@ function eventsForYear(country: CountryCode, year: number): CalendarEvent[] {
       events.push(event('GB', 'summer_sales', 'expected', nthWeekday(year, 6, 6, 3)));
       events.push(event('GB', 'boxing_day_sales', 'fixed', utcDate(year, 12, 26)));
       break;
+    case 'DE':
+      // Germany dropped its regulated sale seasons in 2004. Shops still keep the old opening days by habit:
+      // the last Monday of January and the last Monday of July, each for about two weeks.
+      events.push(event('DE', 'winter_sales', 'expected', nthWeekday(year, 1, 1, -1)));
+      events.push(event('DE', 'summer_sales', 'expected', nthWeekday(year, 7, 1, -1)));
+      events.push(event('DE', 'singles_day', 'fixed', utcDate(year, 11, 11)));
+      break;
+    case 'AU': {
+      // Australia has no regulated sale seasons. The year turns on the end of the financial year on 30 June,
+      // with reductions through the whole of June, and on Boxing Day. Click Frenzy picks its own days each
+      // year, so far the second Tuesday of November and the two days after it.
+      events.push(event('AU', 'eofy_sales', 'expected', utcDate(year, 6, 1), utcDate(year, 6, 30)));
+      const frenzy = nthWeekday(year, 11, 2, 2);
+      events.push(event('AU', 'click_frenzy', 'expected', frenzy, addDays(frenzy, 2)));
+      events.push(event('AU', 'boxing_day_sales', 'fixed', utcDate(year, 12, 26)));
+      break;
+    }
     case 'US':
       events.push(event('US', 'memorial_day_sales', 'fixed', nthWeekday(year, 5, 1, -1)));
       events.push(event('US', 'fourth_of_july_sales', 'fixed', utcDate(year, 7, 4)));

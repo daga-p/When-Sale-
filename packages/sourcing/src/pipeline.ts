@@ -124,8 +124,10 @@ const ACCEPT_LANGUAGE: Record<CountryCode, string> = {
   ES: 'es-ES,es;q=0.9,en;q=0.2',
   FR: 'fr-FR,fr;q=0.9,en;q=0.2',
   IT: 'it-IT,it;q=0.9,en;q=0.2',
+  DE: 'de-DE,de;q=0.9,en;q=0.2',
   GB: 'en-GB,en;q=0.9',
   US: 'en-US,en;q=0.9',
+  AU: 'en-AU,en;q=0.9',
 };
 
 /** Notes that a source was tried. `ok` is null while the outcome is still open: its readings are not back yet. */

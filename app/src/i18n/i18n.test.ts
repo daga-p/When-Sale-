@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { de } from './de';
 import { en, type StringKey } from './en';
 import { es } from './es';
 import { fr } from './fr';
@@ -8,7 +9,7 @@ const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((mat
 const lines = (text: string) => text.split('\n').length;
 
 describe('translations', () => {
-  const languages = { es, fr, it: italian };
+  const languages = { es, fr, it: italian, de };
   const keys = Object.keys(en) as StringKey[];
 
   for (const [code, strings] of Object.entries(languages)) {
