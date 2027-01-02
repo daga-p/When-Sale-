@@ -206,7 +206,7 @@ docker run --rm -p 8080:8080 -v whensale-data:/data -e WHENSALE_DATA_DIR=/data w
 - `docs/privacy/`, `docs/terms/` and `docs/support/` hold the other pages.
 - `docs/es/`, `docs/fr/`, `docs/it/` and `docs/de/` hold the Spanish, French, Italian and German versions of the privacy policy and terms. They follow the English pages section by section, so a change to one language needs the same change in the other four.
 - `docs/assets/site.css` holds every style. The colours and fonts at the top of that file follow the app's design.
-- `docs/assets/screens/` holds the app screens shown on the home page. They are cut from the English (UK) App Store screenshots, so remake them when the store screenshots change, and update the date in the "Take a look inside" section.
+- `docs/assets/screens/` holds the app screens shown on the home page. They are pictures of the app's web build with the live United Kingdom feed, at the size of the App Store screenshots. Remake them when the store screenshots change, and update the date in the "Take a look inside" section.
 - `docs/assets/fonts/` holds Plus Jakarta Sans, used under the SIL Open Font License (see `OFL.txt` there).
 
 To preview it on your computer, run `python3 -m http.server --directory docs` and open http://localhost:8000.
