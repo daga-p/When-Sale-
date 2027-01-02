@@ -80,6 +80,20 @@ const WORDS: Record<Language, Words> = {
     several: (count) => `${count} novità nei tuoi negozi`,
     andMore: (count) => `e altre ${count}`,
   },
+  de: {
+    upTo: 'bis zu',
+    extra: 'zusätzlich',
+    multiBuy: (buy, pay) => `${buy} für ${pay}`,
+    freeDelivery: 'Gratisversand',
+    gift: 'Gratisgeschenk',
+    sale: 'Sale',
+    ends: (date) => `Bis ${date}`,
+    newCode: (shop, code) => `Neuer Code bei ${shop}: ${code}`,
+    lastDay: (shop, offer) => `Letzter Tag bei ${shop}: ${offer}`,
+    saleStarted: 'Ein neuer Sale hat gerade begonnen.',
+    several: (count) => `${count} Neuigkeiten in deinen Shops`,
+    andMore: (count) => `und ${count} weitere`,
+  },
 };
 
 /** "up to −40%", "3 for 2", "Free delivery". The same wording as the app's cards. */
@@ -97,7 +111,7 @@ function offer(discount: Discount | null, words: Words, language: Language): str
 }
 
 function localeOf(language: Language, country: CountryCode): string {
-  if (language === 'en') return country === 'US' ? 'en-US' : 'en-GB';
+  if (language === 'en') return country === 'US' ? 'en-US' : country === 'AU' ? 'en-AU' : 'en-GB';
   return language;
 }
 

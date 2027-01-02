@@ -63,6 +63,7 @@ const LANGUAGE = {
   es: 'Spanish',
   fr: 'French',
   it: 'Italian',
+  de: 'German',
 } as const;
 export const REFEREE_MODEL = 'claude-haiku-5-5';
 

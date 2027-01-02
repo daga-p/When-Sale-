@@ -48,8 +48,10 @@ export const fr: Strings = {
   country_ES: 'Espagne',
   country_FR: 'France',
   country_IT: 'Italie',
+  country_DE: 'Allemagne',
   country_GB: 'Royaume-Uni',
   country_US: 'États-Unis',
+  country_AU: 'Australie',
   status_live: 'Promo en cours',
   status_codes_one: '{count} code promo',
   status_codes_other: '{count} codes promo',
@@ -316,5 +318,7 @@ export const fr: Strings = {
   event_memorial_day_sales: 'Soldes du Memorial Day',
   event_fourth_of_july_sales: 'Soldes du 4 juillet',
   event_labor_day_sales: 'Soldes du Labor Day',
+  event_eofy_sales: 'Soldes de fin d’exercice',
+  event_click_frenzy: 'Click Frenzy',
   event_generic: 'Période de soldes',
 };

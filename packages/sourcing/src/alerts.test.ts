@@ -103,8 +103,8 @@ describe('reading a registration', () => {
     const good = { token: TOKEN, country: 'ES', language: 'es', followed: [], alerts: {} };
     expect(readRegistration(good)).not.toBeNull();
     expect(readRegistration({ ...good, token: 'https://example.com/hook' })).toBeNull();
-    expect(readRegistration({ ...good, country: 'DE' })).toBeNull();
-    expect(readRegistration({ ...good, language: 'de' })).toBeNull();
+    expect(readRegistration({ ...good, country: 'PT' })).toBeNull();
+    expect(readRegistration({ ...good, language: 'pt' })).toBeNull();
     expect(readRegistration({ ...good, followed: 'all' })).toBeNull();
     expect(readRegistration(null)).toBeNull();
     expect(readRegistration('x')).toBeNull();

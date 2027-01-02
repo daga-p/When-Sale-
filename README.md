@@ -1,6 +1,6 @@
 # When Sale?
 
-An iPhone app that collects sales, promo codes and flash offers from fashion, beauty, jewellery, accessories and home shops, with a calendar of upcoming sales and alerts when a followed shop starts one. It launches in Spain, France, Italy, the United Kingdom and the United States.
+An iPhone app that collects sales, promo codes and flash offers from fashion, beauty, jewellery, accessories and home shops, with a calendar of upcoming sales and alerts when a followed shop starts one. It launched in Spain, France, Italy, the United Kingdom and the United States, and Germany and Australia were added in January 2027.
 
 The service is built to run without a daily team: promotions are found, checked, published and expired automatically.
 
@@ -46,7 +46,7 @@ What is built so far:
 - Saved: saved promotions and reminders. A saved promotion that has ended stays for a week.
 - Search: shops, sales and codes as you type.
 - Settings: alerts, country, language, categories and appearance.
-- Light and dark mode, and English, Spanish, French and Italian.
+- Light and dark mode, and English, Spanish, French, Italian and German.
 
 The alerts list is designed but not built yet, and nothing sends alerts until there is a service for them. The bell says so.
 
@@ -55,7 +55,7 @@ Where things are:
 - `app/src/app/` holds the screens. Each file is a route.
 - `app/src/components/` holds the building blocks. `Sparkle.tsx` and `Surface.tsx` are the look: glitter, twinkling stars, the hot pink surface and the screen ground.
 - `app/src/theme/tokens.ts` holds every colour, for light and dark mode.
-- `app/src/i18n/` holds the four languages. English is the source, and a test checks that the others match it.
+- `app/src/i18n/` holds the five languages. English is the source, and a test checks that the others match it.
 - `app/src/data/feed.ts` loads and caches the country feed.
 
 All motion is decoration, and it stops when Reduce Motion is on.
@@ -143,7 +143,7 @@ One small process does both halves of the job, with nobody attending it:
 
 - Every hour it asks the engine what is due. A shop's website comes up once a day, or within the hour when the reading of one of its pages failed or stayed unsettled (three tries at most, until the page changes). The hours in between cost little or nothing: they retire what has ended, and pick up new newsletters and the partner feed.
 - It takes the readings at the batch price. The texts of a country's changed pages and new emails are handed to Claude's [Message Batches](https://platform.claude.com/docs/en/build-with-claude/batch-processing) service in one lot at the end of the country's turn, at half the usual price, and a later turn, usually the next, takes the readings back and publishes what they found. So a promotion shows up an hour or a few after its page was fetched. What the readings are reckoned to cost counts against the daily budget when they are handed over, and the bill corrects it. A reading the batch does not give is taken at once at the usual price, and so is the third reading of a page the first two differ on, so a batch that goes wrong costs a little more and never leaves a shop unread. The texts that wait are kept in the state, which is one more reason for the state to stay private.
-- It serves what the engine published: `GET /feed/es.json`, `/feed/fr.json`, `/feed/it.json`, `/feed/gb.json` and `/feed/us.json`, which is where the app's `EXPO_PUBLIC_FEED_BASE_URL` points. `GET /health` says whether a run is going and when the last one ended. Nothing else is served.
+- It serves what the engine published: `GET /feed/es.json`, `/feed/fr.json`, `/feed/it.json`, `/feed/de.json`, `/feed/gb.json`, `/feed/us.json` and `/feed/au.json`, which is where the app's `EXPO_PUBLIC_FEED_BASE_URL` points. `GET /health` says whether a run is going and when the last one ended. Nothing else is served.
 - After each hourly turn it sends the alerts that are due, as described under [Alerts](#alerts).
 
 A country is read a few shops at a time, and after each handful its state is saved and its feed published. So a restart in the middle of a run, as happens with every new deployment, costs the reading of a few shops at most, and a country's first promotions are out minutes before its last. A run that fails never takes the feeds offline: the last published feed stays up until the next good run. When the AI reader cannot be used at all, because the key is wrong or revoked or the account is out of credit, the reading stops at the first page and no shop counts as checked, so the next hourly turn picks everything up again once the key works.
@@ -202,7 +202,7 @@ docker run --rm -p 8080:8080 -v whensale-data:/data -e WHENSALE_DATA_DIR=/data w
 
 - `docs/index.html` is the home page. Its head carries two site verification tags, `impact-site-verification` (impact.com) and `verification` (Awin). Keep both: the affiliate networks check them to confirm who owns the site.
 - `docs/privacy/`, `docs/terms/` and `docs/support/` hold the other pages.
-- `docs/es/`, `docs/fr/` and `docs/it/` hold the Spanish, French and Italian versions of the privacy policy and terms. They follow the English pages section by section, so a change to one language needs the same change in the other three.
+- `docs/es/`, `docs/fr/`, `docs/it/` and `docs/de/` hold the Spanish, French, Italian and German versions of the privacy policy and terms. They follow the English pages section by section, so a change to one language needs the same change in the other four.
 - `docs/assets/site.css` holds every style. The colours and fonts at the top of that file follow the app's design.
 - `docs/assets/screens/` holds the app screens shown on the home page. They are cut from the English (UK) App Store screenshots, so remake them when the store screenshots change, and update the date in the "Take a look inside" section.
 - `docs/assets/fonts/` holds Plus Jakarta Sans, used under the SIL Open Font License (see `OFL.txt` there).

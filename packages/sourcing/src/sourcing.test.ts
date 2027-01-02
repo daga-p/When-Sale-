@@ -76,6 +76,10 @@ describe('small rules', () => {
     expect(parseDiscountText('£10 off your first order', 'GBP')).toMatchObject({ kind: 'amount', value: 10 });
     expect(parseDiscountText('3 for 2 on charms', 'GBP')).toEqual({ kind: 'multi_buy', buy: 3, pay: 2 });
     expect(parseDiscountText('Spedizione gratuita', 'EUR')).toEqual({ kind: 'free_delivery' });
+    expect(parseDiscountText('Bis zu 50% im Sale', 'EUR')).toEqual({ kind: 'percent', value: 50, upTo: true, extra: false });
+    expect(parseDiscountText('10 € Rabatt ab 60 €', 'EUR')).toMatchObject({ kind: 'amount', value: 10 });
+    expect(parseDiscountText('Kostenloser Versand', 'EUR')).toEqual({ kind: 'free_delivery' });
+    expect(parseDiscountText('$20 off orders over $150', 'AUD')).toMatchObject({ kind: 'amount', value: 20, currency: 'AUD' });
     expect(parseDiscountText('New collection', 'EUR')).toBeNull();
   });
 
@@ -107,6 +111,9 @@ describe('small rules', () => {
     expect(belongsToSite('https://www2.hm.com/es_es/sale', 'www2.hm.com/es_es')).toBe(true);
     expect(belongsToSite('https://sephora.es.evil.com/', 'sephora.es')).toBe(false);
     expect(belongsToSite('https://notboots.com/', 'boots.com')).toBe(false);
+    // ".com.au" is an ending like ".co.uk": two Australian shops are not one site.
+    expect(belongsToSite('https://www.myer.com.au/c/offers', 'myer.com.au')).toBe(true);
+    expect(belongsToSite('https://www.adairs.com.au/sale', 'myer.com.au')).toBe(false);
   });
 });
 
@@ -124,6 +131,25 @@ describe('calendar', () => {
     expect(italianSales(2026).winter.toISOString().slice(0, 10)).toBe('2026-01-03');
     expect(italianSales(2027).winter.toISOString().slice(0, 10)).toBe('2027-01-05');
     expect(italianSales(2025).summer.toISOString().slice(0, 10)).toBe('2025-07-05');
+  });
+
+  it('keeps Germany’s old closing-sale Mondays and Australia’s retail year', () => {
+    const start = new Date('2027-01-02T12:00:00Z');
+    const german = calendarEvents('DE', start);
+    expect(german.find((event) => event.key === 'winter_sales')).toMatchObject({ startsOn: '2027-01-25', kind: 'expected' });
+    expect(german.find((event) => event.key === 'summer_sales')).toMatchObject({ startsOn: '2027-07-26' });
+    const australian = calendarEvents('AU', start);
+    expect(australian.find((event) => event.key === 'eofy_sales')).toMatchObject({
+      startsOn: '2027-06-01',
+      endsOn: '2027-06-30',
+    });
+    expect(australian.find((event) => event.key === 'click_frenzy')).toMatchObject({
+      startsOn: '2027-11-09',
+      endsOn: '2027-11-11',
+      kind: 'expected',
+    });
+    // The seasons are the other way round there, so no "winter sales" in January.
+    expect(australian.some((event) => event.key === 'winter_sales' || event.key === 'summer_sales')).toBe(false);
   });
 
   it('finds Black Friday', () => {

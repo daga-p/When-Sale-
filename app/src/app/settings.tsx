@@ -28,6 +28,7 @@ const LANGUAGE_NAMES: Record<Language, string> = {
   es: 'Español',
   fr: 'Français',
   it: 'Italiano',
+  de: 'Deutsch',
 };
 
 const ALERTS: { key: keyof AlertPreferences; icon: IconName; title: StringKey }[] = [
@@ -36,7 +37,7 @@ const ALERTS: { key: keyof AlertPreferences; icon: IconName; title: StringKey }[
   { key: 'newCode', icon: 'tag', title: 'alertNewCode' },
 ];
 
-/** `legal` pages exist in every language of the app. The help page is in English only. */
+/** `legal` pages exist in every language of the app, German included. The help page is in English only. */
 const LINKS: { label: StringKey; path: string; legal: boolean }[] = [
   { label: 'howWeCheck', path: '/terms/#accuracy', legal: true },
   { label: 'affiliateLinks', path: '/privacy/#links', legal: true },

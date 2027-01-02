@@ -40,7 +40,7 @@ export function compareMonths(a: Month, b: Month): number {
   return a.year * 12 + a.month - (b.year * 12 + b.month);
 }
 
-/** Weeks start on Sunday in the United States and on Monday in the other launch countries. */
+/** Weeks start on Sunday in the United States and on Monday in the other countries. */
 export function weekStartsOn(country: CountryCode): 0 | 1 {
   return country === 'US' ? 0 : 1;
 }

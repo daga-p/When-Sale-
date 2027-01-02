@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { registrableDomain } from '@whensale/core';
 
 export function sha256(text: string): string {
   return createHash('sha256').update(text).digest('hex');
@@ -49,8 +50,7 @@ export function belongsToSite(url: string, website: string): boolean {
   const host = hostOf(url);
   const site = hostOf(`https://${website}`);
   if (!host || !site) return false;
-  const registrable = (name: string) => name.split('.').slice(name.endsWith('.co.uk') ? -3 : -2).join('.');
-  return host === site || registrable(host) === registrable(site);
+  return host === site || registrableDomain(host) === registrableDomain(site);
 }
 
 export function addMinutes(iso: string | Date, minutes: number): string {

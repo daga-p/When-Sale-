@@ -39,9 +39,9 @@ function utc(date: string): string | null {
   return Number.isNaN(parsed) ? null : new Date(parsed).toISOString();
 }
 
-/** Awin names advertisers "Sephora ES" or "Zara UK": the country suffix is dropped before matching. */
+/** Awin names advertisers "Sephora ES", "Zara UK" or "Douglas DE": the country suffix is dropped before matching. */
 function advertiserSlug(name: string): string {
-  return slugify(name.replace(/\s+(ES|FR|IT|UK|GB|US|EU|Spain|France|Italy|España|Italia)$/i, ''));
+  return slugify(name.replace(/\s+(ES|FR|IT|DE|UK|GB|US|AU|EU|Spain|France|Italy|Germany|Australia|España|Italia|Deutschland)$/i, ''));
 }
 
 export function matchShop(

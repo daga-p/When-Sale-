@@ -71,6 +71,8 @@ describe('directory', () => {
   it('maps device regions to launch countries', () => {
     expect(countryForRegion('gb')).toBe('GB');
     expect(countryForRegion('UK')).toBe('GB');
+    expect(countryForRegion('de')).toBe('DE');
+    expect(countryForRegion('AU')).toBe('AU');
     expect(countryForRegion('PL')).toBeNull();
   });
 });
@@ -104,6 +106,9 @@ describe('promotion timing', () => {
     expect(formatMoney(40, 'EUR', 'es')).toBe('40\u00A0€');
     expect(formatMoney(19.5, 'EUR', 'fr')).toBe('19,50\u00A0€');
     expect(formatMoney(25, 'GBP', 'it')).toBe('25\u00A0£');
+    expect(formatMoney(19.5, 'EUR', 'de')).toBe('19,50\u00A0€');
+    // Australians write their dollar with a plain sign.
+    expect(formatMoney(40, 'AUD')).toBe('$40');
     expect(discountNumeral({ kind: 'amount', value: 35, currency: 'EUR', upTo: false, extra: false }, 'fr')).toBe(
       '−35\u00A0€',
     );

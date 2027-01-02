@@ -1,6 +1,6 @@
 # When Sale?
 
-An iPhone app that collects sales and promo codes from fashion, beauty, jewellery, accessories and home shops in Spain, France, Italy, the United Kingdom and the United States. The service runs without a daily team. `README.md` explains how each part works. This file lists every tool and service the project uses, what each is for, and where it meets the code.
+An iPhone app that collects sales and promo codes from fashion, beauty, jewellery, accessories and home shops in Spain, France, Italy, Germany, the United Kingdom, the United States and Australia. The service runs without a daily team. `README.md` explains how each part works. This file lists every tool and service the project uses, what each is for, and where it meets the code.
 
 The Expo rules for the app are in @app/AGENTS.md.
 
@@ -16,7 +16,7 @@ The Expo rules for the app are in @app/AGENTS.md.
 | `.github/workflows/` | Checks, iPhone builds, daily site refresh, trial runs | GitHub Actions |
 | `Dockerfile` | The server image (engine only, without the app) | `node:22-slim` |
 
-The app and the engine meet at one document per country: `feed/{es,fr,it,gb,us}.json`, shaped as `CountryFeed` in `packages/core/src/types.ts`.
+The app and the engine meet at one document per country: `feed/{es,fr,it,de,gb,us,au}.json`, shaped as `CountryFeed` in `packages/core/src/types.ts`.
 
 ## Commands
 
@@ -45,7 +45,7 @@ Versions are in each `package.json`. Add app packages with `npx expo install <pa
 - State: `zustand`, kept on the phone with `@react-native-async-storage/async-storage`. There is no account and no sign-in.
 - Alerts and reminders: `expo-notifications`. Reminders are scheduled on the phone. Push alerts come from the server.
 - Home screen widget: `expo-widgets` (`app/src/widget/`). It is a second program that Apple signs separately.
-- Other: `expo-localization` (en, es, fr, it), `expo-clipboard` (promo codes), `expo-store-review` (rating prompt), `expo-linking`, `expo-splash-screen`.
+- Other: `expo-localization` (en, es, fr, it, de), `expo-clipboard` (promo codes), `expo-store-review` (rating prompt), `expo-linking`, `expo-splash-screen`.
 - Web preview only: `react-native-web`, `react-dom`.
 - Tools: TypeScript, `vitest`, ESLint 9 with `eslint-config-expo`. The React Compiler and typed routes are switched on in `app/app.json`.
 
@@ -131,12 +131,13 @@ The engine's tuning settings (`WHENSALE_DAILY_BUDGET_USD`, `WHENSALE_EXTRACT_MOD
 - **Cost matters.** The AI reading has one daily cap for all countries (`WHENSALE_DAILY_BUDGET_USD`, 3 by default). Do not raise the cap, read shops more often than once a day, or move to a bigger model without being asked.
 - **Shops that turn bots away are not worked around.** Use their newsletters or an affiliate feed.
 - **Shein stays out** of the shop directory in every country.
+- **A new country** touches more than the shop list. `COUNTRIES` in `packages/core/src/types.ts` is the start; the type checker then names most of the places that need it. The rest: its sale dates in `sources/events.ts`, its page in `scripts/site/build-sales-pages.mjs` (with `soon: true` until the App Store sells the app there), its `news-xx@` address, and its App Store territory and listing.
 - **One pull request at a time.** Do not stack pull requests on each other.
 - **Expo changes with every SDK.** Read the versioned docs before touching an Expo or EAS call (see `app/AGENTS.md`).
 - **EAS has a monthly build limit.** Do not build on every merge. Gather changes into one build.
 - **Versions.** Once a version is live in the App Store, raise `expo.version` in `app/app.json` before the next store build. EAS raises the build number by itself.
 - **Store screenshots follow the app.** When the look of a screen changes, the App Store screenshots and the screens in `docs/assets/screens/` are remade before the next submission.
-- **The website's legal pages exist in four languages** (`docs/privacy`, `docs/terms` and the same under `docs/es`, `docs/fr`, `docs/it`). A change to one needs the same change in the other three. The privacy policy must keep matching what the app and server really do.
+- **The website's legal pages exist in five languages** (`docs/privacy`, `docs/terms` and the same under `docs/es`, `docs/fr`, `docs/it`, `docs/de`). A change to one needs the same change in the other four. The privacy policy must keep matching what the app and server really do.
 - **Keep both verification tags** in the head of `docs/index.html` (impact.com and Awin).
 - **Brandfetch logos are loaded live, never downloaded or stored**, as its terms ask. Odd logos are handled in `ODD_LOGOS` in `app/src/lib/logo.ts`.
 

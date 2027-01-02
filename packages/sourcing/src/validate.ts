@@ -14,9 +14,11 @@ const CODE = /^[A-Z0-9][A-Z0-9_-]{2,23}$/i;
 
 /** Signs of money in a currency other than the country's own: the offer is from the shop's site for another country. */
 const OTHER_MONEY: Record<Currency, RegExp> = {
-  EUR: /[$£]|\b(?:USD|GBP)\b/,
-  GBP: /[$€]|\b(?:USD|EUR)\b/,
-  USD: /[€£]|\b(?:EUR|GBP)\b/,
+  EUR: /[$£]|\b(?:USD|GBP|AUD)\b/,
+  GBP: /[$€]|\b(?:USD|EUR|AUD)\b/,
+  // The two dollars share a sign, so only a page that names the other one is told apart.
+  USD: /[€£]|\b(?:EUR|GBP|AUD)\b|\bAU?\$/,
+  AUD: /[€£]|\b(?:EUR|GBP|USD)\b|\bUS\$/,
 };
 
 export interface Offer {

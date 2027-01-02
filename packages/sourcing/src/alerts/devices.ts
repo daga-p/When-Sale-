@@ -38,15 +38,17 @@ export interface Registration {
   alerts: AlertSwitches;
 }
 
-const LANGUAGES: readonly Language[] = ['en', 'es', 'fr', 'it'];
+const LANGUAGES: readonly Language[] = ['en', 'es', 'fr', 'it', 'de'];
 const TOKEN = /^Expo(?:nent)?PushToken\[[A-Za-z0-9_:-]{8,200}\]$/;
 /** Where each country keeps its clocks, for a phone that named no time zone we know. */
 const HOME_ZONE: Record<CountryCode, string> = {
   ES: 'Europe/Madrid',
   FR: 'Europe/Paris',
   IT: 'Europe/Rome',
+  DE: 'Europe/Berlin',
   GB: 'Europe/London',
   US: 'America/New_York',
+  AU: 'Australia/Sydney',
 };
 /** A phone that has not been heard from for this long has dropped the app, or its alerts. */
 const FORGET_AFTER_MS = 180 * 86_400_000;

@@ -1,14 +1,14 @@
 import type { Currency, Discount } from '@whensale/core';
 
-const UP_TO = /(^|[^a-z])(up to|hasta|jusqu['’ ]?[àa]|fino a)/i;
-const EXTRA = /\b(extra|further|additional|adicional|suppl[ée]mentaires?|ulteriore)\b/i;
+const UP_TO = /(^|[^a-z])(up to|hasta|jusqu['’ ]?[àa]|fino a|bis zu)/i;
+const EXTRA = /\b(extra|further|additional|adicional|suppl[ée]mentaires?|ulteriore|zus[äa]tzlich(?:e[nr]?)?)\b/i;
 const FREE_DELIVERY =
-  /\b(free (?:delivery|shipping)|env[ií]o gratis|env[ií]os gratis|livraison (?:gratuite|offerte)|spedizione gratuita|consegna gratuita)\b/i;
-const MULTI_BUY = /\b(\d)\s*(?:for|x|por|pour|per)\s*(\d)\b/i;
+  /\b(free (?:delivery|shipping)|env[ií]o gratis|env[ií]os gratis|livraison (?:gratuite|offerte)|spedizione gratuita|consegna gratuita|gratis[- ]?versand|kostenlose[rn]? (?:versand|lieferung)|versandkostenfrei)\b/i;
+const MULTI_BUY = /\b(\d)\s*(?:for|x|por|pour|per|f[üu]r)\s*(\d)\b/i;
 
 /**
  * Reads the headline discount out of a short promotion title, in English,
- * Spanish, French or Italian. Used for partner feeds, which give the title as
+ * Spanish, French, Italian or German. Used for partner feeds, which give the title as
  * text. Returns null when the title holds no clear discount.
  */
 export function parseDiscountText(text: string, currency: Currency): Discount | null {
@@ -24,8 +24,8 @@ export function parseDiscountText(text: string, currency: Currency): Discount | 
     };
   }
   const money =
-    text.match(/([€£$])\s?(\d{1,3}(?:[.,]\d{2})?)\s*(?:off|de descuento|de r[ée]duction|di sconto)/i) ??
-    text.match(/(\d{1,3}(?:[.,]\d{2})?)\s?([€£$])\s*(?:off|de descuento|de r[ée]duction|offerts?|di sconto)/i);
+    text.match(/([€£$])\s?(\d{1,3}(?:[.,]\d{2})?)\s*(?:off|de descuento|de r[ée]duction|di sconto|rabatt)/i) ??
+    text.match(/(\d{1,3}(?:[.,]\d{2})?)\s?([€£$])\s*(?:off|de descuento|de r[ée]duction|offerts?|di sconto|rabatt)/i);
   if (money) {
     const amount = Number((/\d/.test(money[1]!) ? money[1]! : money[2]!).replace(',', '.'));
     return { kind: 'amount', value: amount, currency, upTo: UP_TO.test(text), extra: false };
