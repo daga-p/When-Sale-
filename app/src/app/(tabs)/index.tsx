@@ -351,36 +351,8 @@ export default function TodayScreen() {
         contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: TAB_BAR_SPACE + insets.bottom }}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} tintColor={brand.action} />}
       >
-        <View
-          style={{
-            paddingHorizontal: 20,
-            flexDirection: 'row',
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-          }}
-        >
-          {/* The title gives way to the two buttons. A long one ("Aujourd’hui") sends the date to a line of its own. */}
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Logo />
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 10, marginTop: 3 }}>
-              <Text
-                accessibilityRole="header"
-                weight="extrabold"
-                size={42}
-                tracking={-1.5}
-                lineHeight={46}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.6}
-                style={{ maxWidth: '100%' }}
-              >
-                {t('tabToday')}
-              </Text>
-              <Text weight="bold" size={13} color={colors.deepPink} numberOfLines={1} style={{ flexShrink: 0 }}>
-                {headerDate(now)}
-              </Text>
-            </View>
-          </View>
+        <View style={{ paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Logo />
           <View style={{ flexDirection: 'row', gap: 8, marginLeft: 8 }}>
             <IconButton
               icon="search"
@@ -393,7 +365,41 @@ export default function TodayScreen() {
               badge={unread}
               onPress={() => router.push('/alerts')}
             />
+            <IconButton
+              icon="sliders"
+              label={t('settings')}
+              onPress={() => router.push('/settings')}
+            />
           </View>
+        </View>
+
+        {/* The title has the whole line, as on Calendar. A long one ("Aujourd’hui") sends the date to a line of its own. */}
+        <View
+          style={{
+            paddingHorizontal: 20,
+            marginTop: 4,
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            alignItems: 'baseline',
+            columnGap: 10,
+          }}
+        >
+          <Text
+            accessibilityRole="header"
+            weight="extrabold"
+            size={42}
+            tracking={-1.5}
+            lineHeight={46}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.6}
+            style={{ maxWidth: '100%' }}
+          >
+            {t('tabToday')}
+          </Text>
+          <Text weight="bold" size={13} color={colors.deepPink} numberOfLines={1} style={{ flexShrink: 0 }}>
+            {headerDate(now)}
+          </Text>
         </View>
 
         <View style={{ marginTop: 13 }}>

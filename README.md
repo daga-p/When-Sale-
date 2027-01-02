@@ -45,12 +45,13 @@ What is built so far:
 - Calendar: the sale season that is on now and which day of it today is, the offers that end next, and what is coming up in the next eleven months, as a list or month by month.
 - Saved: saved promotions and reminders. A saved promotion that has ended stays for a week.
 - Search: shops, sales and codes as you type.
-- Settings: alerts, country, language, categories and appearance.
+- Settings: alerts, country, language, categories and appearance. It opens from Today, beside the bell, from Saved and from the alerts list.
+- The alerts list behind Today's bell: what started or changed at followed shops in the last seven days.
 - Light and dark mode, and English, Spanish, French, Italian and German.
 
 The look of the app, with its one set of text sizes, corners and spacing, is written down in [`DESIGN.md`](DESIGN.md).
 
-The alerts list is designed but not built yet, and nothing sends alerts until there is a service for them. The bell says so.
+How alerts are sent is under "Alerts" further down.
 
 Where things are:
 
