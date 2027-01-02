@@ -50,7 +50,7 @@ export function ShopRow({ shop, promotions, now, following, onToggle, last, onOp
     <>
       <ShopAvatar id={shop.id} name={shop.name} />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text weight="bold" size={16} tracking={-0.2} numberOfLines={1}>
+        <Text weight="bold" size={15} tracking={-0.2} numberOfLines={1}>
           {shop.name}
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
@@ -86,16 +86,15 @@ export function ShopRow({ shop, promotions, now, following, onToggle, last, onOp
         accessibilityRole="switch"
         accessibilityLabel={`${t('follow')} ${shop.name}`}
         accessibilityState={{ checked: following }}
-        hitSlop={6}
         onPress={() => {
           tap();
           onToggle();
         }}
         style={{
-          height: 38,
-          paddingLeft: following ? 11 : 18,
-          paddingRight: following ? 14 : 18,
-          borderRadius: 19,
+          height: 44,
+          paddingLeft: following ? 12 : 20,
+          paddingRight: following ? 16 : 20,
+          borderRadius: 22,
           flexDirection: 'row',
           alignItems: 'center',
           gap: 5,
@@ -103,7 +102,7 @@ export function ShopRow({ shop, promotions, now, following, onToggle, last, onOp
         }}
       >
         {following && <Icon name="check" size={15} color={brand.white} strokeWidth={2.6} />}
-        <Text weight="bold" size={13.5} color={following ? brand.white : colors.deepPink}>
+        <Text weight="bold" size={13} color={following ? brand.white : colors.deepPink}>
           {t(following ? 'following' : 'follow')}
         </Text>
       </Pressable>
@@ -307,7 +306,7 @@ export function ShopPicker({
                 })}
               >
                 <Icon name="sparkle" size={18} color={colors.deepPink} strokeWidth={2.2} />
-                <Text weight="bold" size={15.5} color={colors.deepPink} style={{ flex: 1 }}>
+                <Text weight="bold" size={15} color={colors.deepPink} style={{ flex: 1 }}>
                   {tn('followTop', top.length)}
                 </Text>
                 <Icon name="plus" size={18} color={colors.deepPink} strokeWidth={2.4} />

@@ -103,6 +103,22 @@ export function endsLabel(promotion: Pick<Promotion, 'endsAt'>, now: Date): stri
   return t('endsIn', { time: `${two(parts.hours)}:${two(parts.minutes)}:${two(parts.seconds)}` });
 }
 
+/**
+ * Only the time that is left, for a chip with a clock on it: "5 days", and in
+ * the last day "06:12:42" where the chip ticks, "6 h" or "12 min" where it
+ * does not. The words stand alone here, which is another form than after
+ * "ends in" in German ("2 Tage", not "2 Tagen").
+ */
+export function countdownLabel(promotion: Pick<Promotion, 'endsAt'>, now: Date, ticking = true): string | null {
+  const left = msLeft(promotion, now);
+  if (left === null) return null;
+  const parts = countdown(left);
+  if (parts.days >= 1) return tn('daysLeft', parts.days);
+  if (ticking) return `${two(parts.hours)}:${two(parts.minutes)}:${two(parts.seconds)}`;
+  if (parts.hours >= 1) return t('hoursShort', { count: parts.hours });
+  return t('minutesShort', { count: Math.max(1, parts.minutes) });
+}
+
 /** For rows that are not redrawn every second: "Ends in 5 days", "Ends in 6h", "Ends in 12 min". */
 export function endsRowLabel(promotion: Pick<Promotion, 'endsAt'>, now: Date): string | null {
   const left = msLeft(promotion, now);

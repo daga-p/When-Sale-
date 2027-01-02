@@ -1,23 +1,22 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { biggestSeen, discountNumeral, needsCode, phaseAt, type Promotion, type Shop } from '@whensale/core';
-import { SectionHeader } from '@/components/Cards';
-import { IconButton, Logo, Pill, ShopAvatar, tap } from '@/components/Controls';
+import { daysSinceFound, discountWeight, phaseAt, type Promotion, type Shop } from '@whensale/core';
+import { IconButton, Logo, Pill, PrimaryButton, ShopAvatar, tap } from '@/components/Controls';
 import { Icon } from '@/components/Icon';
 import { SaleYear } from '@/components/SaleYear';
 import { Holo, Twinkle } from '@/components/Sparkle';
-import { PinkFill, Screen } from '@/components/Surface';
+import { BottomFade, PinkFill, Screen } from '@/components/Surface';
 import { Text } from '@/components/Text';
 import { useFeed } from '@/data/feed';
-import { currentLanguage, t } from '@/i18n';
+import { t, tn } from '@/i18n';
 import { endsLabel, endsShortLabel, headline, offerLine, qualifier, shortDate, startsLabel } from '@/lib/format';
 import { useNow } from '@/lib/now';
 import { useSettings } from '@/state/store';
 import { useReminder } from '@/state/useReminder';
-import { brand, useTheme } from '@/theme';
+import { brand, figure, radius, sizes, TAP, useTheme } from '@/theme';
 
-/** How far the three tiles reach up into the pink header. */
+/** How far the counters reach up into the pink header. */
 const OVERLAP = 36;
 
 function Stat({ value, label, pink }: { value: string; label: string; pink?: boolean }) {
@@ -25,39 +24,40 @@ function Stat({ value, label, pink }: { value: string; label: string; pink?: boo
   return (
     <View
       accessible
-      accessibilityLabel={`${label}: ${value}`}
+      accessibilityLabel={`${value} ${label}`}
       style={{
+        // The boxes share the width evenly: two of them are half the page each.
         flex: 1,
         minWidth: 0,
-        // One box alone does not stretch across the page.
-        maxWidth: 150,
         height: 84,
-        paddingTop: 14,
-        paddingHorizontal: 12,
-        borderRadius: 24,
+        paddingTop: 12,
+        paddingHorizontal: 16,
+        borderRadius: radius.card,
         backgroundColor: colors.card,
         boxShadow: `0 10px 24px ${colors.shadow}`,
       }}
     >
       <Text
         weight="extrabold"
-        size={value.length > 4 ? 21 : 26}
-        lineHeight={28}
-        tracking={value.length > 4 ? -0.6 : -1}
+        size={sizes.title}
+        lineHeight={32}
+        tracking={-1}
         color={pink ? colors.numeral : colors.ink}
         numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.6}
         maxFontSizeMultiplier={1}
       >
         {value}
       </Text>
       <Text
         weight="semibold"
-        size={12.5}
+        size={sizes.small}
         color={colors.secondary}
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.8}
-        style={{ marginTop: 5 }}
+        style={{ marginTop: 4 }}
       >
         {label}
       </Text>
@@ -65,14 +65,26 @@ function Stat({ value, label, pink }: { value: string; label: string; pink?: boo
   );
 }
 
+/** How long an offer is called new on the shop's page. */
+const NEW_DAYS = 14;
+
+function newLabel(promotion: Promotion, now: Date): string | null {
+  const days = daysSinceFound(promotion, now);
+  if (days === 0) return t('newToday');
+  if (days === 1) return t('newYesterday');
+  return days < NEW_DAYS ? tn('newDaysAgo', days) : null;
+}
+
 interface OfferProps {
   promotion: Promotion;
   shop: Shop;
   now: Date;
+  /** The first row of a list has no line over it. */
+  first: boolean;
 }
 
-/** One of the shop's promotions: what it is, when it ends or starts, and the number in pink. */
-function Offer({ promotion, shop, now }: OfferProps) {
+/** One of the shop's promotions as a row: what it is, when it ends or starts, and the number in pink. */
+function Offer({ promotion, shop, now, first }: OfferProps) {
   const { colors } = useTheme();
   const reminder = useReminder(promotion, shop);
   const upcoming = phaseAt(promotion, now) === 'upcoming';
@@ -86,77 +98,79 @@ function Offer({ promotion, shop, now }: OfferProps) {
   const code = upcoming ? null : promotion.code;
   // Beside a code there is only room for the short form: "ends Sun".
   const ends = code ? endsShortLabel(promotion, now) : endsLabel(promotion, now);
-  const when = upcoming ? (promotion.startsAt ? startsLabel(promotion.startsAt, now) : null) : ends;
+  const when = upcoming
+    ? promotion.startsAt
+      ? startsLabel(promotion.startsAt, now)
+      : null
+    : (ends ?? newLabel(promotion, now));
   const inStore = promotion.channels.includes('store') ? t('channel_store') : null;
   const detail = [own, when, inStore].filter(Boolean).join(' · ');
-  const long = (offer.numeral?.length ?? 0) > 4;
+  const long = (offer.numeral?.length ?? 0) > 5;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${offerLine(promotion)}${detail ? `, ${detail}` : ''}`}
       onPress={() => router.push({ pathname: '/promo/[id]', params: { id: promotion.id } })}
       style={({ pressed }) => ({
-        minHeight: 88,
-        paddingVertical: 14,
-        paddingHorizontal: 18,
-        borderRadius: 28,
+        minHeight: 64,
+        paddingVertical: 12,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
-        backgroundColor: colors.card,
-        boxShadow: `0 10px 24px ${colors.shadow}`,
-        transform: [{ scale: pressed ? 0.985 : 1 }],
+        borderTopWidth: first ? 0 : 1,
+        borderTopColor: colors.hairline,
+        opacity: pressed ? 0.7 : 1,
       })}
     >
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text weight="extrabold" size={17} lineHeight={21} tracking={-0.4} numberOfLines={2}>
+        <Text weight="bold" size={sizes.body} lineHeight={20} tracking={-0.2} numberOfLines={2}>
           {words}
         </Text>
         {(code || detail.length > 0) && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
             {code && (
               <Pill tone="holo" icon="copy" holo={<Holo />}>
                 {code}
               </Pill>
             )}
-            <Text size={13} lineHeight={17} color={colors.secondary} numberOfLines={code ? 1 : 2} style={{ flexShrink: 1 }}>
+            <Text size={sizes.small} lineHeight={17} color={colors.secondary} numberOfLines={code ? 1 : 2} style={{ flexShrink: 1 }}>
               {detail}
             </Text>
           </View>
         )}
       </View>
       {offer.numeral && (
-        <View style={{ alignItems: 'flex-end' }}>
-          {prefix && (
-            <Text weight="bold" size={12} lineHeight={14} color={colors.secondary}>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 4 }}>
+          {prefix && !long && (
+            <Text weight="bold" size={sizes.caption} color={colors.secondary}>
               {prefix}
             </Text>
           )}
           <Text
             weight="extrabold"
-            size={long ? 24 : 40}
-            tracking={long ? -1 : -2}
+            size={long ? sizes.lead : figure.row}
+            tracking={long ? -0.4 : -0.8}
             color={colors.numeral}
+            tabular
             maxFontSizeMultiplier={1}
           >
             {offer.numeral}
           </Text>
         </View>
       )}
-      {upcoming && (
+      {upcoming ? (
         <Pressable
           accessibilityRole="switch"
           accessibilityLabel={t('remindMe')}
           accessibilityState={{ checked: reminder.on }}
-          hitSlop={6}
           onPress={() => {
             tap();
             reminder.toggle();
           }}
           style={{
-            width: 42,
-            height: 42,
-            borderRadius: 21,
+            width: TAP,
+            height: TAP,
+            borderRadius: TAP / 2,
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: reminder.on ? brand.action : colors.blush,
@@ -169,8 +183,61 @@ function Offer({ promotion, shop, now }: OfferProps) {
             fill={reminder.on ? brand.white : 'none'}
           />
         </Pressable>
+      ) : (
+        <Icon name="chevronRight" size={16} color={colors.deepPink} strokeWidth={2.4} />
       )}
     </Pressable>
+  );
+}
+
+interface OffersProps {
+  title: string;
+  /** The order the list is in, said quietly beside the heading. */
+  note?: string;
+  promotions: readonly Promotion[];
+  shop: Shop;
+  now: Date;
+}
+
+/** The shop's offers as one list in one card. */
+function Offers({ title, note, promotions, shop, now }: OffersProps) {
+  const { colors } = useTheme();
+  return (
+    <>
+      <View
+        style={{
+          paddingHorizontal: 20,
+          marginTop: 28,
+          marginBottom: 12,
+          flexDirection: 'row',
+          alignItems: 'baseline',
+          justifyContent: 'space-between',
+          gap: 12,
+        }}
+      >
+        <Text accessibilityRole="header" weight="extrabold" size={sizes.heading} tracking={-0.6}>
+          {title}
+        </Text>
+        {note && (
+          <Text weight="semibold" size={sizes.small} color={colors.secondary}>
+            {note}
+          </Text>
+        )}
+      </View>
+      <View
+        style={{
+          marginHorizontal: 16,
+          paddingHorizontal: 16,
+          borderRadius: radius.card,
+          backgroundColor: colors.card,
+          boxShadow: `0 10px 24px ${colors.shadow}`,
+        }}
+      >
+        {promotions.map((promotion, index) => (
+          <Offer key={promotion.id} promotion={promotion} shop={shop} now={now} first={index === 0} />
+        ))}
+      </View>
+    </>
   );
 }
 
@@ -181,7 +248,7 @@ function Missing() {
     <Screen>
       <View style={{ paddingTop: insets.top + 20, paddingHorizontal: 20 }}>
         <IconButton icon="back" label={t('back')} onPress={() => router.back()} />
-        <Text size={16} lineHeight={24} color={colors.secondary} style={{ marginTop: 24 }}>
+        <Text size={sizes.body} lineHeight={22} color={colors.secondary} style={{ marginTop: 24 }}>
           {t('shopGone')}
         </Text>
       </View>
@@ -209,20 +276,23 @@ export default function ShopScreen() {
   const own = feed.promotions.filter(
     (promotion) => promotion.shopId === shop.id && (promotion.status === 'live' || promotion.status === 'upcoming'),
   );
-  const live = own.filter((promotion) => phaseAt(promotion, now) === 'live');
+  // The biggest comes first, so the list opens with the offer the shop's tile showed.
+  const live = own
+    .filter((promotion) => phaseAt(promotion, now) === 'live')
+    .sort((a, b) => discountWeight(b.discount) - discountWeight(a.discount));
   const upcoming = own
     .filter((promotion) => phaseAt(promotion, now) === 'upcoming')
     .sort((a, b) => Date.parse(a.startsAt ?? '') - Date.parse(b.startsAt ?? ''));
-  const codes = live.filter(needsCode).length;
   // The shop's partner link, when one of its live promotions came with one. Otherwise its front page.
   const partner = live.find((promotion) => promotion.sources.some((source) => source.kind === 'partner_feed'));
   const link = partner?.url ?? `https://${shop.website}`;
   const next = upcoming[0]?.startsAt;
-  const top = biggestSeen(shop.history);
+  const biggest = live.map((promotion) => headline(promotion.discount).numeral).find((numeral) => numeral !== null) ?? null;
+  const buttonSpace = 58 + 24 + 40 + insets.bottom;
 
   return (
     <Screen sparkle={0}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: buttonSpace }}>
         <View style={{ paddingTop: insets.top + 12, paddingBottom: OVERLAP + 24 }}>
           <View
             style={{
@@ -253,13 +323,13 @@ export default function ShopScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
               <ShopAvatar id={shop.id} name={shop.name} size={64} tone="white" />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text weight="extrabold" size={14} tracking={1} uppercase color={brand.white} numberOfLines={1}>
-                  {[...shop.categories.map((category) => t(`category_${category}`)), t(`country_${shop.country}`)].join(' · ')}
+                <Text weight="extrabold" size={sizes.small} tracking={1} uppercase color={brand.white} numberOfLines={1}>
+                  {shop.categories.map((category) => t(`category_${category}`)).join(' · ')}
                 </Text>
                 <Text
                   accessibilityRole="header"
                   weight="extrabold"
-                  size={shop.name.length > 12 ? 30 : 42}
+                  size={shop.name.length > 12 ? sizes.title : sizes.screen}
                   tracking={shop.name.length > 12 ? -1 : -1.6}
                   color={brand.white}
                   numberOfLines={2}
@@ -279,10 +349,10 @@ export default function ShopScreen() {
                   toggleFollow(shop.id);
                 }}
                 style={{
-                  height: 42,
-                  paddingLeft: following ? 12 : 18,
-                  paddingRight: following ? 16 : 18,
-                  borderRadius: 21,
+                  height: TAP,
+                  paddingLeft: following ? 12 : 20,
+                  paddingRight: following ? 16 : 20,
+                  borderRadius: TAP / 2,
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: 6,
@@ -290,7 +360,7 @@ export default function ShopScreen() {
                 }}
               >
                 <Icon name={following ? 'check' : 'plus'} size={16} color={following ? brand.deep : brand.white} strokeWidth={2.6} />
-                <Text weight="extrabold" size={14} color={following ? brand.deep : brand.white}>
+                <Text weight="extrabold" size={sizes.small} color={following ? brand.deep : brand.white}>
                   {t(following ? 'following' : 'follow')}
                 </Text>
               </Pressable>
@@ -306,10 +376,10 @@ export default function ShopScreen() {
                     else router.push('/settings');
                   }}
                   style={{
-                    height: 42,
+                    height: TAP,
                     paddingLeft: 12,
                     paddingRight: 16,
-                    borderRadius: 21,
+                    borderRadius: TAP / 2,
                     flexDirection: 'row',
                     alignItems: 'center',
                     gap: 6,
@@ -325,7 +395,7 @@ export default function ShopScreen() {
                     fill={alertsOn ? brand.deep : 'none'}
                     strokeWidth={2.2}
                   />
-                  <Text weight="extrabold" size={14} color={alertsOn ? brand.deep : brand.white}>
+                  <Text weight="extrabold" size={sizes.small} color={alertsOn ? brand.deep : brand.white}>
                     {t(alertsOn ? 'shopAlertsOn' : 'shopAlertsOff')}
                   </Text>
                 </Pressable>
@@ -334,46 +404,32 @@ export default function ShopScreen() {
           </View>
         </View>
 
-        <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 16, marginTop: -OVERLAP }}>
-          {/* Only the boxes that have something to say: "Next sale –" and "Promo codes 0" told nobody anything. */}
-          <Stat value={String(live.length)} label={t('liveNow')} />
-          {next && <Stat value={shortDate(next)} label={t('nextSale')} />}
-          {codes > 0 && <Stat value={String(codes)} label={t('promoCodes')} pink />}
-          {top > 0 && (
-            <Stat
-              value={discountNumeral({ kind: 'percent', value: top, upTo: false, extra: false }, currentLanguage()) ?? `${top}%`}
-              label={t('shopBiggest')}
-              pink={codes === 0}
-            />
+        <View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 16, marginTop: -OVERLAP }}>
+          <Stat value={String(live.length)} label={tn('shopOffersOn', live.length)} />
+          {biggest ? (
+            <Stat value={biggest} label={t('shopBiggestNow')} pink />
+          ) : (
+            // Nothing on with a figure: the second box says when the next sale starts, when that is known.
+            next && <Stat value={shortDate(next)} label={t('nextSale')} />
           )}
         </View>
 
         {live.length > 0 && (
-          <>
-            <SectionHeader title={t('liveNow')} />
-            <View style={{ paddingHorizontal: 16, gap: 8 }}>
-              {live.map((promotion) => (
-                <Offer key={promotion.id} promotion={promotion} shop={shop} now={now} />
-              ))}
-            </View>
-          </>
+          <Offers
+            title={t('onNow')}
+            note={live.length > 1 ? t('sort_biggest') : undefined}
+            promotions={live}
+            shop={shop}
+            now={now}
+          />
         )}
-        {upcoming.length > 0 && (
-          <>
-            <SectionHeader title={t('comingUp')} />
-            <View style={{ paddingHorizontal: 16, gap: 8 }}>
-              {upcoming.map((promotion) => (
-                <Offer key={promotion.id} promotion={promotion} shop={shop} now={now} />
-              ))}
-            </View>
-          </>
-        )}
+        {upcoming.length > 0 && <Offers title={t('comingUp')} promotions={upcoming} shop={shop} now={now} />}
         {own.length === 0 && (
-          <View style={{ paddingHorizontal: 24, marginTop: 28 }}>
-            <Text accessibilityRole="header" weight="extrabold" size={20} tracking={-0.6}>
+          <View style={{ paddingHorizontal: 20, marginTop: 28 }}>
+            <Text accessibilityRole="header" weight="extrabold" size={sizes.heading} tracking={-0.6}>
               {t('status_quiet')}
             </Text>
-            <Text size={15} lineHeight={22} color={colors.secondary} style={{ marginTop: 6 }}>
+            <Text size={sizes.body} lineHeight={22} color={colors.secondary} style={{ marginTop: 8 }}>
               {t(following ? 'shopQuietFollowing' : 'shopQuietBody', { shop: shop.name })}
             </Text>
           </View>
@@ -381,37 +437,21 @@ export default function ShopScreen() {
 
         <SaleYear shop={shop} events={feed.events} now={now} />
 
-        <Pressable
-          accessibilityRole="link"
-          accessibilityLabel={t('shopAt', { shop: shop.name })}
-          onPress={() => {
-            tap();
-            Linking.openURL(link).catch(() => undefined);
-          }}
-          style={{
-            marginTop: 16,
-            marginHorizontal: 16,
-            height: 54,
-            borderRadius: 27,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 8,
-            backgroundColor: colors.control,
-            boxShadow: `0 8px 20px ${colors.shadow}`,
-          }}
-        >
-          <Text weight="bold" size={16}>
-            {t('shopAt', { shop: shop.name })}
-          </Text>
-          <Icon name="arrow" size={18} color={brand.action} strokeWidth={2.4} />
-        </Pressable>
         {partner && (
-          <Text size={12.5} lineHeight={18} color={colors.secondary} style={{ marginHorizontal: 20, marginTop: 12 }}>
+          <Text size={sizes.caption} lineHeight={18} color={colors.secondary} style={{ marginHorizontal: 20, marginTop: 12 }}>
             {t('commission')}
           </Text>
         )}
       </ScrollView>
+
+      {/* The way to the shop stays in reach, as on an offer's page. */}
+      <BottomFade height={130 + insets.bottom} />
+      <View style={{ position: 'absolute', left: 20, right: 20, bottom: Math.max(insets.bottom, 24) }}>
+        <PrimaryButton
+          label={t('shopAt', { shop: shop.name })}
+          onPress={() => void Linking.openURL(link).catch(() => undefined)}
+        />
+      </View>
     </Screen>
   );
 }

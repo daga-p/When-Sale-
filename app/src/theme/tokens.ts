@@ -109,7 +109,7 @@ export const fonts = {
 
 export type FontWeight = keyof typeof fonts;
 
-/** The four tints a shop's initial can sit on, until logo permissions are in place. */
+/** The five tints a shop’s initial can sit on, when its logo cannot be shown. */
 export const avatarTints = [
   { background: '#1D0914', text: '#FFFFFF' },
   { background: '#E0057A', text: '#FFFFFF' },
@@ -117,3 +117,36 @@ export const avatarTints = [
   { background: '#EBDDFF', text: '#4B2A80' },
   { background: '#FFC1DA', text: '#1D0914' },
 ] as const;
+
+/**
+ * The one set of sizes, as DESIGN.md lists them. New and changed screens use
+ * these steps and nothing between them.
+ */
+export const sizes = {
+  /** Tab names, chip text, small notes. */
+  caption: 12,
+  /** Supporting lines, dates, counts. */
+  small: 13,
+  /** Running text, row titles. */
+  body: 15,
+  /** Card titles, shop names on large cards. */
+  lead: 17,
+  /** Section headings. */
+  heading: 20,
+  /** Screen messages, empty states. */
+  title: 28,
+  /** Today, Calendar, Shops, Saved. */
+  screen: 42,
+} as const;
+
+/** Discount figures have their own sizes: in a row, on a tile, on the large card. */
+export const figure = { row: 22, tile: 28, card: 54 } as const;
+
+/** Corners: inside a card, on controls, on cards. Pills and round buttons are fully round. */
+export const radius = { inner: 14, control: 22, card: 28 } as const;
+
+/** Anything tappable is drawn at least this high. */
+export const TAP = 44;
+
+/** A shop's tile on Today, and the large card over the tiles, are this high at the least. */
+export const TILE_HEIGHT = 150;

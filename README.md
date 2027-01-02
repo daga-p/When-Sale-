@@ -39,14 +39,16 @@ Shop logos are loaded from [Brandfetch](https://brandfetch.com/developers/logo-a
 What is built so far:
 
 - Onboarding: welcome, categories, shops to follow, and the alerts step that asks for notification permission.
-- Today: the biggest live sale from followed shops, the other live promotions, what starts soon, and suggestions from shops not followed yet. It has an empty state for quiet days.
+- Today: one tile for each followed shop with something on, in the order you pick (what ends first, the biggest, the newest), what starts soon, and suggestions from shops not followed yet. It shows pale placeholder tiles while it loads, a "Try again" button when the sales cannot be loaded, and an empty state for quiet days.
 - The promotion page: discount, countdown, promo code with one-tap copy, dates and conditions, "Did it work?", save, share, and a reminder that the phone itself schedules.
 - A Shops tab to follow and unfollow shops, and to change country, and a page for each shop.
-- Calendar: the sale seasons and what is coming up, month by month.
+- Calendar: the sale season that is on now and which day of it today is, the offers that end next, and what is coming up in the next eleven months, as a list or month by month.
 - Saved: saved promotions and reminders. A saved promotion that has ended stays for a week.
 - Search: shops, sales and codes as you type.
 - Settings: alerts, country, language, categories and appearance.
 - Light and dark mode, and English, Spanish, French, Italian and German.
+
+The look of the app, with its one set of text sizes, corners and spacing, is written down in [`DESIGN.md`](DESIGN.md).
 
 The alerts list is designed but not built yet, and nothing sends alerts until there is a service for them. The bell says so.
 

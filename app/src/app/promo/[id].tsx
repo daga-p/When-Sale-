@@ -43,10 +43,10 @@ function Tile({ value, unit }: { value: string; unit: string }) {
         borderColor: 'rgba(255,255,255,0.75)',
       }}
     >
-      <Text weight="extrabold" size={19} lineHeight={20} color={brand.ink} tabular maxFontSizeMultiplier={1}>
+      <Text weight="extrabold" size={20} lineHeight={20} color={brand.ink} tabular maxFontSizeMultiplier={1}>
         {value}
       </Text>
-      <Text weight="bold" size={11} color={brand.secondary} style={{ marginTop: 2 }} maxFontSizeMultiplier={1}>
+      <Text weight="bold" size={12} color={brand.secondary} style={{ marginTop: 2 }} maxFontSizeMultiplier={1}>
         {unit}
       </Text>
     </View>
@@ -56,13 +56,8 @@ function Tile({ value, unit }: { value: string; unit: string }) {
 /** Days, hours and minutes left. On the last day it counts hours, minutes and seconds. */
 function TimeLeft({ promotion, now }: { promotion: Promotion; now: Date }) {
   const left = msLeft(promotion, now);
-  if (left === null) {
-    return (
-      <Text weight="bold" size={15} color={brand.white} style={{ marginTop: 16 }}>
-        {t('endNotAnnounced')}
-      </Text>
-    );
-  }
+  // No end date: the row "Ends" below says so once, and the header stays quiet.
+  if (left === null) return null;
   const parts = countdown(left);
   const tiles =
     parts.days >= 1
@@ -103,10 +98,10 @@ function DetailRow({ label, value, last }: { label: string; value: string; last?
         borderBottomColor: colors.hairline,
       }}
     >
-      <Text size={14} color={colors.secondary}>
+      <Text size={13} color={colors.secondary}>
         {label}
       </Text>
-      <Text weight="bold" size={14.5} align="right" style={{ flex: 1 }}>
+      <Text weight="bold" size={15} align="right" style={{ flex: 1 }}>
         {value}
       </Text>
     </View>
@@ -147,10 +142,10 @@ function Gone() {
       <View style={{ flex: 1, justifyContent: 'center', paddingBottom: 60 }}>
         <Orb icon="moon" />
         <View style={{ paddingHorizontal: 36, marginTop: 20 }}>
-          <Text accessibilityRole="header" weight="extrabold" size={30} tracking={-1.1} align="center">
+          <Text accessibilityRole="header" weight="extrabold" size={28} tracking={-1.1} align="center">
             {t('promotionGone')}
           </Text>
-          <Text size={16} lineHeight={24} color={colors.secondary} align="center" style={{ marginTop: 12 }}>
+          <Text size={15} lineHeight={24} color={colors.secondary} align="center" style={{ marginTop: 12 }}>
             {t('promotionGoneBody')}
           </Text>
         </View>
@@ -303,13 +298,13 @@ function Found({ promotion, shop, others }: FoundProps) {
               style={{ flexDirection: 'row', alignItems: 'center', gap: 9, alignSelf: 'flex-start' }}
             >
               <ShopAvatar id={shop.id} name={shop.name} size={34} tone="white" />
-              <Text weight="extrabold" size={16} color={brand.white}>
+              <Text weight="extrabold" size={15} color={brand.white}>
                 {shop.name}
               </Text>
               <Icon name="chevronRight" size={15} color={brand.white} strokeWidth={2.6} />
             </Pressable>
             {prefix && (
-              <Text weight="bold" size={16} color={brand.white} style={{ marginTop: 12, marginBottom: -6 }}>
+              <Text weight="bold" size={15} color={brand.white} style={{ marginTop: 12, marginBottom: -6 }}>
                 {prefix}
               </Text>
             )}
@@ -333,7 +328,7 @@ function Found({ promotion, shop, others }: FoundProps) {
             >
               {numeral ?? words}
             </Text>
-            <Text weight="bold" size={19} tracking={-0.4} color={brand.white} style={{ marginTop: 6 }}>
+            <Text weight="bold" size={20} tracking={-0.4} color={brand.white} style={{ marginTop: 6 }}>
               {promotion.title}
             </Text>
             {upcoming ? (
@@ -375,12 +370,12 @@ function Found({ promotion, shop, others }: FoundProps) {
             }}
           >
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text weight="extrabold" size={11.5} tracking={1.2} uppercase color={colors.deepPink}>
+              <Text weight="extrabold" size={12} tracking={1.2} uppercase color={colors.deepPink}>
                 {t('promoCode')}
               </Text>
               <Text
                 weight="extrabold"
-                size={30}
+                size={28}
                 tracking={3}
                 lineHeight={34}
                 numberOfLines={1}
@@ -433,7 +428,7 @@ function Found({ promotion, shop, others }: FoundProps) {
             }}
           >
             <Icon name="tag" size={22} color={colors.deepPink} />
-            <Text weight="extrabold" size={18} tracking={-0.4}>
+            <Text weight="extrabold" size={17} tracking={-0.4}>
               {t('noCodeNeeded')}
             </Text>
           </Card>
@@ -459,18 +454,18 @@ function Found({ promotion, shop, others }: FoundProps) {
         >
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
             <Icon name="shield" size={17} color={colors.deepPink} strokeWidth={2} />
-            <Text weight="semibold" size={13.5} color={colors.secondary}>
+            <Text weight="semibold" size={13} color={colors.secondary}>
               {promotion.mayNotWork ? t('mayNotWork') : checkedLabel(promotion.lastCheckedAt, now)}
             </Text>
           </View>
           {!upcoming &&
             (vote ? (
-              <Text weight="bold" size={13.5} color={colors.deepPink}>
+              <Text weight="bold" size={13} color={colors.deepPink}>
                 {t('thanksForTelling')}
               </Text>
             ) : (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Text weight="bold" size={13.5} style={{ marginRight: 2 }}>
+                <Text weight="bold" size={13} style={{ marginRight: 2 }}>
                   {t(promotion.code ? 'didItWork' : 'stillOn')}
                 </Text>
                 {(['worked', 'failed'] as const).map((answer) => (
@@ -494,7 +489,7 @@ function Found({ promotion, shop, others }: FoundProps) {
                       backgroundColor: colors.control,
                     }}
                   >
-                    <Text weight="bold" size={13.5}>
+                    <Text weight="bold" size={13}>
                       {t(answer === 'worked' ? 'yes' : 'no')}
                     </Text>
                   </Pressable>
@@ -504,7 +499,7 @@ function Found({ promotion, shop, others }: FoundProps) {
         </View>
 
         {viaPartner && (
-          <Text size={12.5} lineHeight={18} color={colors.secondary} style={{ marginHorizontal: 20, marginTop: 8 }}>
+          <Text size={12} lineHeight={18} color={colors.secondary} style={{ marginHorizontal: 20, marginTop: 8 }}>
             {t('commission')}
           </Text>
         )}

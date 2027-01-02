@@ -16,6 +16,7 @@ import { EventCard, HeroCard, OfferRow, SectionHeader } from '@/components/Cards
 import { Orb } from '@/components/ComingSoon';
 import { IconButton, Logo, PrimaryButton, tap } from '@/components/Controls';
 import { Icon } from '@/components/Icon';
+import { FeedProblem } from '@/components/States';
 import { BottomFade, Screen } from '@/components/Surface';
 import { TAB_BAR_SPACE } from '@/components/TabBar';
 import { Text } from '@/components/Text';
@@ -67,6 +68,7 @@ function Tabs({ value, counts, onChange }: TabsProps) {
             accessibilityRole="tab"
             accessibilityLabel={`${option.label}, ${counts[option.value]}`}
             accessibilityState={{ selected }}
+            hitSlop={{ top: 4, bottom: 4 }}
             onPress={() => {
               tap();
               onChange(option.value);
@@ -82,24 +84,27 @@ function Tabs({ value, counts, onChange }: TabsProps) {
               backgroundColor: selected ? colors.chipSelected : 'transparent',
             }}
           >
-            <Text weight="bold" size={14} color={selected ? colors.chipSelectedText : colors.ink}>
+            <Text weight="bold" size={13} color={selected ? colors.chipSelectedText : colors.ink}>
               {option.label}
             </Text>
-            <View
-              style={{
-                minWidth: 20,
-                height: 20,
-                paddingHorizontal: 6,
-                borderRadius: 10,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: selected ? brand.action : colors.blush,
-              }}
-            >
-              <Text weight="extrabold" size={11.5} color={selected ? brand.white : colors.deepPink} maxFontSizeMultiplier={1}>
-                {counts[option.value]}
-              </Text>
-            </View>
+            {/* A count of nothing is no news, so the badge waits for the first one. */}
+            {counts[option.value] > 0 && (
+              <View
+                style={{
+                  minWidth: 20,
+                  height: 20,
+                  paddingHorizontal: 6,
+                  borderRadius: 10,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: selected ? brand.action : colors.blush,
+                }}
+              >
+                <Text weight="extrabold" size={12} color={selected ? brand.white : colors.deepPink} maxFontSizeMultiplier={1}>
+                  {counts[option.value]}
+                </Text>
+              </View>
+            )}
           </Pressable>
         );
       })}
@@ -240,10 +245,10 @@ function Empty({ icon, title, body }: EmptyProps) {
     <View style={{ marginTop: 40 }}>
       <Orb icon={icon} />
       <View style={{ paddingHorizontal: 36, marginTop: 20 }}>
-        <Text accessibilityRole="header" weight="extrabold" size={30} tracking={-1.1} align="center">
+        <Text accessibilityRole="header" weight="extrabold" size={28} tracking={-1.1} align="center">
           {title}
         </Text>
-        <Text size={16} lineHeight={24} color={colors.secondary} align="center" style={{ marginTop: 12 }}>
+        <Text size={15} lineHeight={24} color={colors.secondary} align="center" style={{ marginTop: 12 }}>
           {body}
         </Text>
       </View>
@@ -261,7 +266,7 @@ export default function SavedScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const now = useNow(30_000);
-  const { feed, source, failed } = useFeed();
+  const { feed, source, failed, refresh } = useFeed();
   const saved = useSettings((state) => state.saved);
   const savedInfo = useSettings((state) => state.savedInfo);
   const reminders = useSettings((state) => state.reminders);
@@ -361,11 +366,7 @@ export default function SavedScreen() {
           <Tabs value={tab} counts={counts} onChange={setTab} />
         </View>
 
-        {failed && (
-          <Text size={13} color={colors.secondary} style={{ paddingHorizontal: 20, marginTop: 12 }}>
-            {t('feedProblem')}
-          </Text>
-        )}
+        {failed && <FeedProblem onRetry={refresh} />}
 
         {tab === 'promotions' &&
           !waiting &&

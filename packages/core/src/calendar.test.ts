@@ -6,7 +6,8 @@ import {
   calendarDay,
   dayMarks,
   dayOf,
-  endingSoon,
+  endingNext,
+  periodDay,
   monthGrid,
   needsCode,
   nextStartDay,
@@ -146,7 +147,7 @@ describe('the sale calendar', () => {
   });
 });
 
-describe('ending soon', () => {
+describe('ending next', () => {
   const now = new Date('2026-12-26T12:00:00Z');
   const live = (id: string, shopId: string, endsAt: string | null, more: Partial<Promotion> = {}) =>
     promo({ id, shopId, status: 'live', startsAt: '2026-12-20T00:00:00Z', endsAt, ...more });
@@ -160,11 +161,32 @@ describe('ending soon', () => {
     promo({ id: 'upcoming', shopId: 'zara-es', startsAt: '2026-12-28T00:00:00Z', endsAt: '2026-12-30T00:00:00Z' }),
   ];
 
-  it('names what ends within a week, the soonest first, and nothing without an end date', () => {
-    expect(endingSoon({ promotions }, new Set(), now).map((p) => p.id)).toEqual(['tonight', 'other', 'later']);
+  it('names what ends next, the soonest first and however far off, and nothing without an end date', () => {
+    expect(endingNext({ promotions }, new Set(), now, 8).map((p) => p.id)).toEqual(['tonight', 'other', 'later']);
+    expect(endingNext({ promotions }, new Set(), now, 2).map((p) => p.id)).toEqual(['tonight', 'other']);
+  });
+
+  it('names each shop once, with the offer of its that ends first', () => {
+    expect(endingNext({ promotions }, new Set(['zara-es']), now, 8).map((p) => p.id)).toEqual(['later']);
   });
 
   it('keeps to the followed shops when any are followed', () => {
-    expect(endingSoon({ promotions }, new Set(['zara-es']), now).map((p) => p.id)).toEqual(['later']);
+    expect(endingNext({ promotions }, new Set(['zara-es', 'druni-es']), now, 8).map((p) => p.id)).toEqual(['other', 'later']);
+  });
+});
+
+describe('the day of a sale period', () => {
+  const january = { startsOn: '2027-01-01', endsOn: '2027-01-31' };
+
+  it('counts from the first day', () => {
+    expect(periodDay(january, '2027-01-01')).toEqual({ day: 1, total: 31 });
+    expect(periodDay(january, '2027-01-02')).toEqual({ day: 2, total: 31 });
+    expect(periodDay(january, '2027-01-31')).toEqual({ day: 31, total: 31 });
+  });
+
+  it('is nothing outside the period, or for a date that is one day', () => {
+    expect(periodDay(january, '2027-02-01')).toBeNull();
+    expect(periodDay(january, '2026-12-31')).toBeNull();
+    expect(periodDay({ startsOn: '2026-11-27', endsOn: null }, '2026-11-27')).toBeNull();
   });
 });

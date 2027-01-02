@@ -4,6 +4,7 @@ import {
   biggestOffers,
   buildToday,
   countdown,
+  daysSinceFound,
   countryForRegion,
   discountNumeral,
   formatMoney,
@@ -13,6 +14,7 @@ import {
   shopStatus,
   shopsForCountry,
   slugify,
+  tileNote,
   type Promotion,
 } from './index';
 
@@ -180,6 +182,31 @@ describe('today', () => {
       buildToday({ shops, promotions: dated }, followed, categories, { category: null, sort }, now).shops.map((group) => group.shopId);
     expect(tiles('biggest')).toEqual(['zara-es', 'sephora-es', 'mango-es']);
     expect(tiles('newest')).toEqual(['zara-es', 'mango-es', 'sephora-es']);
+  });
+
+  it('puts every offer with an end date first when asked for what ends first, however far off', () => {
+    const dated = [
+      promo({ id: 'zara', shopId: 'zara-es', endsAt: null, discount: { kind: 'percent', value: 60, upTo: true, extra: false } }),
+      promo({ id: 'mango', shopId: 'mango-es', endsAt: null, discount: { kind: 'percent', value: 40, upTo: false, extra: false } }),
+      promo({ id: 'sephora', shopId: 'sephora-es', discount: { kind: 'percent', value: 10, upTo: false, extra: false }, endsAt: '2027-02-20T22:00:00Z' }),
+      promo({ id: 'pandora', shopId: 'pandora-es', startsAt: null, discount: { kind: 'percent', value: 20, upTo: false, extra: false }, endsAt: '2027-01-15T22:00:00Z' }),
+    ];
+        const tiles = (sort?: 'ending') =>
+      buildToday({ shops, promotions: dated }, followed, categories, { category: null, sort }, now).shops.map((group) => group.shopId);
+    // The biggest sale keeps the large card. After it: the two with an end date, the nearer first, then the rest.
+    expect(tiles('ending')).toEqual(['zara-es', 'pandora-es', 'sephora-es', 'mango-es']);
+    // With no order asked for, as the widget does, only what ends within days is lifted.
+    expect(tiles()).toEqual(['zara-es', 'mango-es', 'pandora-es', 'sephora-es']);
+  });
+
+  it('gives a tile one thing to say: an end date, then a code, then that it is new', () => {
+    const base = { endsAt: null, code: null, firstSeenAt: '2026-12-01T08:00:00Z' };
+    expect(tileNote({ ...base, endsAt: '2027-01-15T22:00:00Z', code: 'GLOW' }, now)).toEqual({ kind: 'ends' });
+    expect(tileNote({ ...base, code: 'GLOW' }, now)).toEqual({ kind: 'code', code: 'GLOW' });
+    expect(tileNote({ ...base, firstSeenAt: now.toISOString() }, now)).toEqual({ kind: 'new', daysAgo: 0 });
+    expect(tileNote({ ...base, firstSeenAt: new Date(now.getTime() - 86_400_000).toISOString() }, now)).toEqual({ kind: 'new', daysAgo: 1 });
+    expect(tileNote(base, now)).toBeNull();
+    expect(daysSinceFound({ firstSeenAt: new Date(now.getTime() - 3 * 86_400_000).toISOString() }, now)).toBe(3);
   });
 
   it('suggests the biggest offers elsewhere, one per shop, checked by a person or not', () => {

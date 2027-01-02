@@ -17,7 +17,8 @@ import {
   type Month,
   type Promotion,
   type Shop,
-  endingSoon,
+  endingNext,
+  periodDay,
 } from '@whensale/core';
 import { EventCard } from '@/components/Cards';
 import { Orb } from '@/components/ComingSoon';
@@ -25,25 +26,30 @@ import { Logo, ShopAvatar, tap } from '@/components/Controls';
 import { Icon } from '@/components/Icon';
 import { MonthCard } from '@/components/MonthCard';
 import { CountrySheet } from '@/components/ShopPicker';
-import { BottomFade, Screen } from '@/components/Surface';
+import { Twinkle } from '@/components/Sparkle';
+import { Offline, RowsPlaceholder } from '@/components/States';
+import { BottomFade, PinkSurface, Screen } from '@/components/Surface';
 import { TAB_BAR_SPACE } from '@/components/TabBar';
 import { Text } from '@/components/Text';
 import { useFeed } from '@/data/feed';
-import { t, tn } from '@/i18n';
-import { daysUntil, endsRowLabel, fullDate, headline, qualifier } from '@/lib/format';
+import { t, tDynamic, tn } from '@/i18n';
+import { countdownLabel, dayAndMonth, daysUntil, fullDate, headline, qualifier } from '@/lib/format';
 import { useNow } from '@/lib/now';
 import { useSettings } from '@/state/store';
 import { useReminder } from '@/state/useReminder';
-import { brand, useTheme } from '@/theme';
+import { brand, figure, radius, sizes, TAP, useTheme } from '@/theme';
 
 type View_ = 'month' | 'list';
 
-/** How far ahead the calendar can be turned. Dates further out are rarely announced. */
-const MONTHS_AHEAD = 12;
+/**
+ * How far ahead the calendar looks. A date further off is the repeat of one
+ * that is on the calendar already, a year on, and is left out.
+ */
+const MONTHS_AHEAD = 11;
 /** The list view stops after this many days with something on them. */
 const LIST_DAYS = 40;
-/** How many promotions "Ending soon" names at most. */
-const ENDING_SHOWN = 8;
+/** How many offers "Ending next" names. */
+const ENDING_SHOWN = 4;
 
 function Segmented({ value, onChange }: { value: View_; onChange: (value: View_) => void }) {
   const { colors } = useTheme();
@@ -54,7 +60,7 @@ function Segmented({ value, onChange }: { value: View_; onChange: (value: View_)
   return (
     <View
       accessibilityRole="tablist"
-      style={{ flexDirection: 'row', padding: 4, height: 44, borderRadius: 22, backgroundColor: colors.control, marginBottom: 4 }}
+      style={{ flexDirection: 'row', padding: 4, height: TAP, borderRadius: TAP / 2, backgroundColor: colors.control, marginBottom: 4 }}
     >
       {options.map((option) => {
         const selected = option.value === value;
@@ -63,6 +69,8 @@ function Segmented({ value, onChange }: { value: View_; onChange: (value: View_)
             key={option.value}
             accessibilityRole="tab"
             accessibilityState={{ selected }}
+            // The switch is drawn 44 points high, and each half is tappable over all of that.
+            hitSlop={{ top: 4, bottom: 4 }}
             onPress={() => {
               tap();
               onChange(option.value);
@@ -75,7 +83,7 @@ function Segmented({ value, onChange }: { value: View_; onChange: (value: View_)
               backgroundColor: selected ? colors.chipSelected : 'transparent',
             }}
           >
-            <Text weight="bold" size={13.5} color={selected ? colors.chipSelectedText : colors.ink}>
+            <Text weight="bold" size={sizes.small} color={selected ? colors.chipSelectedText : colors.ink}>
               {option.label}
             </Text>
           </Pressable>
@@ -89,20 +97,16 @@ interface PromotionCardProps {
   promotion: Promotion;
   shop: Shop;
   now: Date;
-  /** Say when it ends, after what it is. */
-  ends?: boolean;
 }
 
 /** A promotion on the day it starts: the shop, what is on offer, and the number in pink. */
-function PromotionCard({ promotion, shop, now, ends }: PromotionCardProps) {
+function PromotionCard({ promotion, shop, now }: PromotionCardProps) {
   const { colors } = useTheme();
   const reminder = useReminder(promotion, shop);
   const upcoming = promotion.startsAt !== null && Date.parse(promotion.startsAt) > now.getTime();
   const offer = headline(promotion.discount);
   const prefix = qualifier(promotion.discount);
-  const what = promotion.title || (prefix ? `${prefix} ${offer.words}` : offer.words);
-  const until = ends ? endsRowLabel(promotion, now) : null;
-  const words = until ? `${what} · ${until}` : what;
+  const words = promotion.title || (prefix ? `${prefix} ${offer.words}` : offer.words);
   return (
     <Pressable
       accessibilityRole="button"
@@ -112,7 +116,7 @@ function PromotionCard({ promotion, shop, now, ends }: PromotionCardProps) {
         minHeight: 80,
         paddingVertical: 12,
         paddingHorizontal: 16,
-        borderRadius: 28,
+        borderRadius: radius.card,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 12,
@@ -123,18 +127,18 @@ function PromotionCard({ promotion, shop, now, ends }: PromotionCardProps) {
     >
       <ShopAvatar id={shop.id} name={shop.name} size={44} tone="blush" />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text weight="extrabold" size={16} tracking={-0.3} numberOfLines={1}>
+        <Text weight="extrabold" size={sizes.body} tracking={-0.3} numberOfLines={1}>
           {shop.name}
         </Text>
-        <Text size={13} lineHeight={17} color={colors.secondary} numberOfLines={2} style={{ marginTop: 2 }}>
+        <Text size={sizes.small} lineHeight={17} color={colors.secondary} numberOfLines={2} style={{ marginTop: 2 }}>
           {words}
         </Text>
       </View>
       {offer.numeral && (
         <Text
           weight="extrabold"
-          size={offer.numeral.length > 5 ? 20 : 32}
-          tracking={offer.numeral.length > 5 ? -0.6 : -1.6}
+          size={offer.numeral.length > 5 ? sizes.heading : figure.tile}
+          tracking={offer.numeral.length > 5 ? -0.6 : -1.2}
           color={colors.numeral}
           maxFontSizeMultiplier={1}
         >
@@ -152,9 +156,9 @@ function PromotionCard({ promotion, shop, now, ends }: PromotionCardProps) {
             reminder.toggle();
           }}
           style={{
-            width: 42,
-            height: 42,
-            borderRadius: 21,
+            width: TAP,
+            height: TAP,
+            borderRadius: TAP / 2,
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: reminder.on ? brand.action : colors.blush,
@@ -179,19 +183,195 @@ interface DayItemsProps {
   promotions: readonly Promotion[];
   shops: ReadonlyMap<string, Shop>;
   now: Date;
-  /** Each promotion says when it ends. */
-  ends?: boolean;
 }
 
-function DayItems({ events, promotions, shops, now, ends }: DayItemsProps) {
+function DayItems({ events, promotions, shops, now }: DayItemsProps) {
   return (
-    <View style={{ paddingHorizontal: 16, gap: 10 }}>
+    <View style={{ paddingHorizontal: 16, gap: 12 }}>
       {events.map((event) => (
         <EventCard key={event.id} event={event} now={now} />
       ))}
       {promotions.map((promotion) => {
         const shop = shops.get(promotion.shopId);
-        return shop ? <PromotionCard key={promotion.id} promotion={promotion} shop={shop} now={now} ends={ends} /> : null;
+        return shop ? <PromotionCard key={promotion.id} promotion={promotion} shop={shop} now={now} /> : null;
+      })}
+    </View>
+  );
+}
+
+interface OnNowProps {
+  event: CalendarEvent;
+  today: Day;
+  /** The line that opens Today: how many of the shops have offers on. Left out on the cards after the first. */
+  link?: string;
+}
+
+/**
+ * A sale season that is running, on the glitter card: its name, its dates,
+ * which day of it today is, and a way to what matters, the offers that are on.
+ */
+function OnNowCard({ event, today, link }: OnNowProps) {
+  const title = tDynamic(`event_${event.key}`, 'event_generic');
+  const period = periodDay(event, today);
+  const kind = t(`kind_${event.kind}`);
+  const detail =
+    event.endsOn && event.endsOn > event.startsOn
+      ? `${t('eventFromTo', { from: dayAndMonth(event.startsOn), to: dayAndMonth(event.endsOn) })} · ${kind}`
+      : kind;
+  return (
+    <PinkSurface radius={radius.card} sweep style={{ padding: 16 }}>
+      <Twinkle right={36} top={70} size={16} phase={0.4} />
+      <Twinkle right={84} top={54} size={10} phase={1.5} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+        <View style={{ height: 28, paddingHorizontal: 12, borderRadius: 14, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.22)' }}>
+          <Text weight="bold" size={sizes.caption} color={brand.white} maxFontSizeMultiplier={1.15}>
+            {t('onNow')}
+          </Text>
+        </View>
+        {period && (
+          // Dark words on white, since this corner is the card's lightest.
+          <View style={{ height: 28, paddingHorizontal: 12, borderRadius: 14, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.92)' }}>
+            <Text weight="bold" size={sizes.caption} color={brand.ink} tabular maxFontSizeMultiplier={1.15}>
+              {t('dayOfTotal', { day: period.day, total: period.total })}
+            </Text>
+          </View>
+        )}
+      </View>
+      <Text accessibilityRole="header" weight="extrabold" size={sizes.title} tracking={-0.9} lineHeight={32} color={brand.white} numberOfLines={2} style={{ marginTop: 12 }}>
+        {title}
+      </Text>
+      <Text weight="bold" size={sizes.body} lineHeight={20} color={brand.white} numberOfLines={2} style={{ marginTop: 2 }}>
+        {detail}
+      </Text>
+      {period && (
+        <View
+          accessibilityRole="progressbar"
+          accessibilityValue={{ min: 1, max: period.total, now: period.day }}
+          style={{ height: 6, borderRadius: 3, marginTop: 12, backgroundColor: 'rgba(255,255,255,0.28)' }}
+        >
+          <View
+            style={{
+              height: 6,
+              borderRadius: 3,
+              minWidth: 12,
+              width: `${Math.round((period.day / period.total) * 100)}%`,
+              backgroundColor: brand.white,
+            }}
+          />
+        </View>
+      )}
+      {link && (
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel={link}
+          onPress={() => {
+            tap();
+            router.navigate('/');
+          }}
+          style={({ pressed }) => ({
+            minHeight: 52,
+            marginTop: 16,
+            paddingLeft: 16,
+            paddingRight: 8,
+            paddingVertical: 8,
+            borderRadius: radius.control,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
+            backgroundColor: brand.white,
+            transform: [{ scale: pressed ? 0.985 : 1 }],
+          })}
+        >
+          <Text weight="bold" size={sizes.body} color={brand.ink} numberOfLines={2} style={{ flex: 1 }}>
+            {link}
+          </Text>
+          <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: brand.blush }}>
+            <Icon name="arrow" size={18} color={brand.action} strokeWidth={2.4} />
+          </View>
+        </Pressable>
+      )}
+    </PinkSurface>
+  );
+}
+
+interface EndingProps {
+  promotions: readonly Promotion[];
+  shops: ReadonlyMap<string, Shop>;
+  now: Date;
+}
+
+/** The offers that end next, as one list: the shop, what is on, the figure, and how long is left. */
+function EndingNext({ promotions, shops, now }: EndingProps) {
+  const { colors } = useTheme();
+  const rows = promotions.flatMap((promotion) => {
+    const shop = shops.get(promotion.shopId);
+    return shop ? [{ promotion, shop }] : [];
+  });
+  return (
+    <View
+      style={{
+        marginHorizontal: 16,
+        paddingHorizontal: 16,
+        borderRadius: radius.card,
+        backgroundColor: colors.card,
+        boxShadow: `0 10px 24px ${colors.shadow}`,
+      }}
+    >
+      {rows.map(({ promotion, shop }, index) => {
+        const offer = headline(promotion.discount);
+        const left = countdownLabel(promotion, now, false);
+        return (
+          <Pressable
+            key={promotion.id}
+            accessibilityRole="button"
+            accessibilityLabel={`${shop.name}, ${promotion.title}${offer.numeral ? `, ${offer.numeral}` : ''}${left ? `, ${t('endsIn', { time: left })}` : ''}`}
+            onPress={() => router.push({ pathname: '/promo/[id]', params: { id: promotion.id } })}
+            style={({ pressed }) => ({
+              minHeight: 68,
+              paddingVertical: 12,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 12,
+              borderTopWidth: index === 0 ? 0 : 1,
+              borderTopColor: colors.hairline,
+              opacity: pressed ? 0.7 : 1,
+            })}
+          >
+            <ShopAvatar id={shop.id} name={shop.name} size={40} tone="blush" />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text weight="extrabold" size={sizes.body} tracking={-0.2} numberOfLines={1}>
+                {shop.name}
+              </Text>
+              <Text size={sizes.small} lineHeight={17} color={colors.secondary} numberOfLines={2}>
+                {promotion.title || offer.words}
+              </Text>
+            </View>
+            {offer.numeral && offer.numeral.length <= 6 && (
+              <Text weight="extrabold" size={figure.row} tracking={-0.8} color={colors.numeral} tabular maxFontSizeMultiplier={1}>
+                {offer.numeral}
+              </Text>
+            )}
+            {left && (
+              <View
+                style={{
+                  height: 28,
+                  paddingLeft: 8,
+                  paddingRight: 12,
+                  borderRadius: 14,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 4,
+                  backgroundColor: colors.blush,
+                }}
+              >
+                <Icon name="clock" size={13} color={colors.deepPink} strokeWidth={2.1} />
+                <Text weight="bold" size={sizes.caption} color={colors.deepPink} tabular numberOfLines={1} maxFontSizeMultiplier={1.15}>
+                  {left}
+                </Text>
+              </View>
+            )}
+          </Pressable>
+        );
       })}
     </View>
   );
@@ -212,11 +392,11 @@ function DayHeading({ title, note }: { title: string; note?: string }) {
       }}
     >
       {/* A long date ("Saturday 26 December") takes a second line before it is ever cut. */}
-      <Text accessibilityRole="header" weight="extrabold" size={20} lineHeight={24} tracking={-0.6} numberOfLines={2} style={{ flex: 1 }}>
+      <Text accessibilityRole="header" weight="extrabold" size={sizes.heading} lineHeight={24} tracking={-0.6} numberOfLines={2} style={{ flex: 1 }}>
         {title}
       </Text>
       {note && (
-        <Text weight="semibold" size={13} color={colors.secondary} numberOfLines={1} style={{ flexShrink: 0 }}>
+        <Text weight="semibold" size={sizes.small} color={colors.secondary} numberOfLines={1} style={{ flexShrink: 0 }}>
           {note}
         </Text>
       )}
@@ -235,7 +415,7 @@ export default function CalendarScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const now = useNow(60_000);
-  const { feed } = useFeed();
+  const { feed, source, failed, refresh } = useFeed();
   const followed = useSettings((state) => state.followed);
   const country = useSettings((state) => state.country) ?? feed.country;
   const setCountry = useSettings((state) => state.setCountry);
@@ -275,9 +455,26 @@ export default function CalendarScreen() {
   const nothing = dayEvents.length === 0 && day.promotions.length === 0;
   const next = nothing ? nextStartDay(calendar, selected > today ? selected : today) : null;
 
-  const upcomingDays = calendar.startDays.filter((entry) => entry >= today).slice(0, LIST_DAYS);
-  const runningToday = calendarDay(calendar, today).running;
-  const closing = useMemo(() => endingSoon(feed, new Set(followed), now).slice(0, ENDING_SHOWN), [feed, followed, now]);
+  // What is on today stands in "On now", so the list of dates below begins with what today still starts.
+  const todayItems = calendarDay(calendar, today);
+  const onNow = [...todayItems.running, ...todayItems.events];
+  const lastDay = `${lastMonth.year}-${String(lastMonth.month).padStart(2, '0')}-31`;
+  const upcomingDays = calendar.startDays
+    .filter((entry) => entry <= lastDay && (entry > today || (entry === today && todayItems.promotions.length > 0)))
+    .slice(0, LIST_DAYS);
+  const closing = useMemo(() => endingNext(feed, new Set(followed), now, ENDING_SHOWN), [feed, followed, now]);
+  // How many of the followed shops have something on, for the line that opens Today.
+  const shopsOn = useMemo(() => {
+    const mine = new Set(followed);
+    const on = new Set<string>();
+    for (const promotion of feed.promotions) {
+      if (promotion.status !== 'live' || !mine.has(promotion.shopId)) continue;
+      if (promotion.startsAt !== null && Date.parse(promotion.startsAt) > now.getTime()) continue;
+      on.add(promotion.shopId);
+    }
+    return on.size;
+  }, [feed.promotions, followed, now]);
+  const todayLink = shopsOn > 0 ? tn('shopsWithOffers', shopsOn) : t('popular');
 
   return (
     <Screen>
@@ -290,20 +487,19 @@ export default function CalendarScreen() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${t('chooseCountry')} ${t(`country_${country}`)}`}
-            hitSlop={8}
             onPress={() => setChoosingCountry(true)}
             style={{
-              height: 28,
-              paddingLeft: 11,
-              paddingRight: 8,
-              borderRadius: 14,
+              height: TAP,
+              paddingLeft: 16,
+              paddingRight: 12,
+              borderRadius: TAP / 2,
               flexDirection: 'row',
               alignItems: 'center',
-              gap: 3,
+              gap: 4,
               backgroundColor: colors.glass,
             }}
           >
-            <Text weight="bold" size={12.5} numberOfLines={1} maxFontSizeMultiplier={1.1}>
+            <Text weight="bold" size={sizes.small} numberOfLines={1} maxFontSizeMultiplier={1.1}>
               {t(`country_${country}`)}
             </Text>
             <Icon name="chevronDown" size={13} color={colors.ink} strokeWidth={2.4} />
@@ -313,22 +509,26 @@ export default function CalendarScreen() {
         <View
           style={{
             paddingHorizontal: 20,
-            marginTop: 3,
+            marginTop: 4,
+            // Where the title and the switch do not fit side by side, as in French on a small iPhone, the switch takes its own line.
             flexDirection: 'row',
+            flexWrap: 'wrap',
             alignItems: 'flex-end',
             justifyContent: 'space-between',
-            gap: 8,
+            columnGap: 8,
+            rowGap: 8,
           }}
         >
           <Text
             accessibilityRole="header"
             weight="extrabold"
-            size={42}
+            size={sizes.screen}
             tracking={-1.5}
             lineHeight={46}
             numberOfLines={1}
             adjustsFontSizeToFit
-            style={{ flexShrink: 1 }}
+            minimumFontScale={0.8}
+            style={{ maxWidth: '100%' }}
           >
             {t('tabCalendar')}
           </Text>
@@ -352,7 +552,7 @@ export default function CalendarScreen() {
             <DayHeading title={fullDate(selected)} note={day.events[0] ? t(`kind_${day.events[0].kind}`) : undefined} />
             {nothing ? (
               <View style={{ paddingHorizontal: 20, gap: 14, alignItems: 'flex-start' }}>
-                <Text size={15} lineHeight={22} color={colors.secondary}>
+                <Text size={sizes.body} lineHeight={22} color={colors.secondary}>
                   {calendar.startDays.length === 0 ? t('calendarEmpty') : t('nothingStarts')}
                 </Text>
                 {next && (
@@ -374,7 +574,7 @@ export default function CalendarScreen() {
                       boxShadow: `0 8px 20px ${colors.shadow}`,
                     }}
                   >
-                    <Text weight="bold" size={14}>
+                    <Text weight="bold" size={sizes.small}>
                       {t('nextDate', { date: fullDate(next) })}
                     </Text>
                     <Icon name="chevronRight" size={15} color={colors.deepPink} strokeWidth={2.4} />
@@ -385,25 +585,33 @@ export default function CalendarScreen() {
               <DayItems events={dayEvents} promotions={day.promotions} shops={shops} now={now} />
             )}
           </>
-        ) : upcomingDays.length === 0 && runningToday.length === 0 && closing.length === 0 ? (
+        ) : source === 'none' ? (
+          // Nothing is known yet. That is not the same as no dates: wait, or say that loading failed.
+          failed ? (
+            <Offline onRetry={refresh} />
+          ) : (
+            <RowsPlaceholder rows={4} />
+          )
+        ) : upcomingDays.length === 0 && onNow.length === 0 && closing.length === 0 ? (
           <View style={{ marginTop: 40 }}>
             <Orb icon="calendar" />
-            <Text size={16} lineHeight={24} color={colors.secondary} align="center" style={{ marginTop: 20, paddingHorizontal: 36 }}>
+            <Text size={sizes.body} lineHeight={22} color={colors.secondary} align="center" style={{ marginTop: 20, paddingHorizontal: 36 }}>
               {t('calendarEmpty')}
             </Text>
           </View>
         ) : (
           <>
+            {onNow.length > 0 && (
+              <View style={{ paddingHorizontal: 16, marginTop: 16, gap: 12 }}>
+                {onNow.map((event, index) => (
+                  <OnNowCard key={event.id} event={event} today={today} link={index === 0 ? todayLink : undefined} />
+                ))}
+              </View>
+            )}
             {closing.length > 0 && (
               <>
-                <DayHeading title={t('calendarEndingSoon')} />
-                <DayItems events={[]} promotions={closing} shops={shops} now={now} ends />
-              </>
-            )}
-            {runningToday.length > 0 && (
-              <>
-                <DayHeading title={t('onNow')} />
-                <DayItems events={runningToday} promotions={[]} shops={shops} now={now} />
+                <DayHeading title={t(followed.length > 0 ? 'endingNextYours' : 'endingNext')} />
+                <EndingNext promotions={closing} shops={shops} now={now} />
               </>
             )}
             {upcomingDays.map((entry) => {
@@ -411,7 +619,12 @@ export default function CalendarScreen() {
               return (
                 <View key={entry}>
                   <DayHeading title={fullDate(entry)} note={relativeDay(entry, now)} />
-                  <DayItems events={items.events} promotions={items.promotions} shops={shops} now={now} />
+                  <DayItems
+                    events={entry === today ? [] : items.events}
+                    promotions={items.promotions}
+                    shops={shops}
+                    now={now}
+                  />
                 </View>
               );
             })}

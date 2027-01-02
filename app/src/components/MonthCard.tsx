@@ -147,7 +147,7 @@ function LegendItem({ label, children }: { label: string; children: React.ReactN
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       {children}
-      <Text weight="semibold" size={12.5} color={colors.secondary}>
+      <Text weight="semibold" size={12} color={colors.secondary}>
         {label}
       </Text>
     </View>

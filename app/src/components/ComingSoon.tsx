@@ -82,10 +82,10 @@ export function ComingSoon({ title, body, icon }: ComingSoonProps) {
       <View style={{ flex: 1, justifyContent: 'center', paddingBottom: 140 }}>
         <Orb icon={icon} />
         <View style={{ paddingHorizontal: 36, marginTop: 20 }}>
-          <Text weight="extrabold" size={30} tracking={-1.1} align="center">
+          <Text weight="extrabold" size={28} tracking={-1.1} align="center">
             {t('comingTitle')}
           </Text>
-          <Text size={16} lineHeight={24} color={colors.secondary} align="center" style={{ marginTop: 12 }}>
+          <Text size={15} lineHeight={24} color={colors.secondary} align="center" style={{ marginTop: 12 }}>
             {body}
           </Text>
         </View>

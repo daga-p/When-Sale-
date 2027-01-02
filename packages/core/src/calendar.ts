@@ -1,3 +1,4 @@
+import { discountWeight } from './promotion';
 import type { CalendarEvent, CountryCode, CountryFeed, Promotion } from './types';
 
 /** A calendar day as "YYYY-MM-DD", in the phone's own time zone. */
@@ -163,30 +164,40 @@ export function buildCalendar(
   return { days, startDays: [...starts].sort() };
 }
 
-/** How far ahead the calendar's "Ending soon" looks. */
-export const ENDING_SOON_DAYS = 7;
-
 /**
- * Live promotions that end within a week, the soonest first: the dated part
- * of what is on now. From the followed shops when any are followed, as the
- * rest of the calendar.
+ * What ends next, the soonest first, however far off the end is: the dated
+ * part of what is on now. One offer per shop, the one of its offers that ends
+ * first, and the bigger of two that end together. From the followed shops
+ * when any are followed, as the rest of the calendar.
  */
-export function endingSoon(
+export function endingNext(
   feed: Pick<CountryFeed, 'promotions'>,
   followed: ReadonlySet<string>,
   now: Date,
+  limit: number,
 ): Promotion[] {
   const from = now.getTime();
-  const until = from + ENDING_SOON_DAYS * 86_400_000;
+  const shops = new Set<string>();
   return feed.promotions
     .filter((promotion) => {
       if (promotion.status !== 'live' || promotion.endsAt === null) return false;
       if (followed.size > 0 && !followed.has(promotion.shopId)) return false;
       if (promotion.startsAt !== null && Date.parse(promotion.startsAt) > from) return false;
-      const end = Date.parse(promotion.endsAt);
-      return end > from && end <= until;
+      return Date.parse(promotion.endsAt) > from;
     })
-    .sort((a, b) => Date.parse(a.endsAt!) - Date.parse(b.endsAt!));
+    .sort(
+      (a, b) => Date.parse(a.endsAt!) - Date.parse(b.endsAt!) || discountWeight(b.discount) - discountWeight(a.discount),
+    )
+    .filter((promotion) => !shops.has(promotion.shopId) && shops.add(promotion.shopId))
+    .slice(0, limit);
+}
+
+/** Which day of a sale period a day is: "day 2 of 31". null for a date without a period, or outside it. */
+export function periodDay(event: Pick<CalendarEvent, 'startsOn' | 'endsOn'>, day: Day): { day: number; total: number } | null {
+  if (event.endsOn === null || event.endsOn <= event.startsOn) return null;
+  if (day < event.startsOn || day > event.endsOn) return null;
+  const between = (from: Day, to: Day) => Math.round((dateOfDay(to).getTime() - dateOfDay(from).getTime()) / 86_400_000);
+  return { day: between(event.startsOn, day) + 1, total: between(event.startsOn, event.endsOn) + 1 };
 }
 
 /** The first day on or after the given one on which something begins. */

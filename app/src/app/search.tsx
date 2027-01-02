@@ -4,6 +4,7 @@ import { Linking, Platform, Pressable, ScrollView, TextInput, View, type TextSty
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { biggestOffers, searchFeed, type Promotion, type SearchFilter, type Shop } from '@whensale/core';
 import { OfferRow, SectionHeader } from '@/components/Cards';
+import { Orb } from '@/components/ComingSoon';
 import { Chips, IconButton, tap, type ChipOption } from '@/components/Controls';
 import { Icon } from '@/components/Icon';
 import { ShopRow } from '@/components/ShopPicker';
@@ -28,6 +29,12 @@ const IDEAS = 5;
 
 /** Where shop suggestions go. */
 const CONTACT = 'hello@whensale.net';
+
+/** Opens an email to us with the subject filled in, for a shop that is missing. */
+function suggest() {
+  const subject = encodeURIComponent(t('suggestShopSubject'));
+  Linking.openURL(`mailto:${CONTACT}?subject=${subject}`).catch(() => undefined);
+}
 
 /** The offer in the phone's language, so "free delivery" or "up to" can be searched for. */
 function describe(promotion: Promotion): string {
@@ -314,9 +321,37 @@ export default function SearchScreen() {
             </>
           )
         ) : nothing ? (
-          <Text size={15} lineHeight={22} color={colors.secondary} style={{ paddingHorizontal: 20, marginTop: 22 }}>
-            {t('noResults', { query: typed })}
-          </Text>
+          // A search that finds nothing is most often a shop we do not have: the unicorn says so and takes the suggestion.
+          <View style={{ marginTop: 28 }}>
+            <Orb icon="search" />
+            <Text weight="bold" size={17} lineHeight={24} align="center" style={{ paddingHorizontal: 36, marginTop: 20 }}>
+              {t('noResults', { query: typed })}
+            </Text>
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => {
+                tap();
+                suggest();
+              }}
+              style={{
+                alignSelf: 'center',
+                marginTop: 20,
+                height: 54,
+                paddingHorizontal: 24,
+                borderRadius: 27,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 8,
+                backgroundColor: colors.control,
+                boxShadow: `0 8px 20px ${colors.shadow}`,
+              }}
+            >
+              <Icon name="plus" size={18} color={brand.action} strokeWidth={2.4} />
+              <Text weight="bold" size={15}>
+                {t('suggestShop')}
+              </Text>
+            </Pressable>
+          </View>
         ) : (
           <>
             {results.shops.length > 0 && (
@@ -392,10 +427,10 @@ export default function SearchScreen() {
                     setQuery(entry);
                   }}
                   style={{
-                    height: 38,
+                    height: 44,
                     paddingLeft: 12,
-                    paddingRight: 14,
-                    borderRadius: 19,
+                    paddingRight: 16,
+                    borderRadius: 22,
                     flexDirection: 'row',
                     alignItems: 'center',
                     gap: 6,
@@ -403,7 +438,7 @@ export default function SearchScreen() {
                   }}
                 >
                   <Icon name="clock" size={14} color={colors.secondary} strokeWidth={2.1} />
-                  <Text weight="bold" size={14} numberOfLines={1}>
+                  <Text weight="bold" size={13} numberOfLines={1}>
                     {entry}
                   </Text>
                 </Pressable>
@@ -412,26 +447,25 @@ export default function SearchScreen() {
           </View>
         )}
 
-        <Pressable
-          accessibilityRole="link"
-          onPress={() => {
-            const subject = encodeURIComponent(t('suggestShopSubject'));
-            Linking.openURL(`mailto:${CONTACT}?subject=${subject}`).catch(() => undefined);
-          }}
-          style={{
-            marginTop: 26,
-            height: 44,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 7,
-          }}
-        >
-          <Icon name="plus" size={16} color={colors.deepPink} strokeWidth={2.4} />
-          <Text weight="bold" size={14}>
-            {t('suggestShop')}
-          </Text>
-        </Pressable>
+        {!(typed.length > 0 && nothing) && (
+          <Pressable
+            accessibilityRole="link"
+            onPress={suggest}
+            style={{
+              marginTop: 28,
+              height: 44,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+            }}
+          >
+            <Icon name="plus" size={16} color={colors.deepPink} strokeWidth={2.4} />
+            <Text weight="bold" size={13}>
+              {t('suggestShop')}
+            </Text>
+          </Pressable>
+        )}
       </ScrollView>
     </Screen>
   );

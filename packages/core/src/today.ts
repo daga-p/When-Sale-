@@ -1,7 +1,12 @@
+import { dateOfDay, dayOf } from './calendar';
 import { discountWeight, isEndingSoon, isNewCode, phaseAt } from './promotion';
 import type { Category, CountryFeed, Promotion } from './types';
 
-/** How the shops' tiles are ordered: what ends first, the biggest discount, or what was found last. */
+/**
+ * How the shops' tiles are ordered: what ends first, the biggest discount, or
+ * what was found last. "Ending first" puts every offer with a known end date
+ * before the others, however far off that date is.
+ */
 export type TodaySort = 'ending' | 'biggest' | 'newest';
 
 export interface TodayFilter {
@@ -89,10 +94,39 @@ function byWeight(a: Promotion, b: Promotion): number {
   return discountWeight(b.discount) - discountWeight(a.discount);
 }
 
+/** Offers with an end date first, the nearest end leading. The others follow, the biggest first. */
+function byEnd(a: Promotion, b: Promotion): number {
+  if (a.endsAt && b.endsAt) return Date.parse(a.endsAt) - Date.parse(b.endsAt) || byWeight(a, b);
+  if (a.endsAt || b.endsAt) return a.endsAt ? -1 : 1;
+  return byWeight(a, b);
+}
+
 function order(sort: TodaySort | undefined, now: Date): (a: Promotion, b: Promotion) => number {
+  if (sort === 'ending') return byEnd;
   if (sort === 'biggest') return byWeight;
   if (sort === 'newest') return (a, b) => Date.parse(b.firstSeenAt) - Date.parse(a.firstSeenAt) || byWeight(a, b);
   return byEndThenWeight(now);
+}
+
+/** Whole calendar days since a promotion was first found: 0 is today, 1 is yesterday. */
+export function daysSinceFound(promotion: Pick<Promotion, 'firstSeenAt'>, now: Date): number {
+  const found = dateOfDay(dayOf(new Date(promotion.firstSeenAt))).getTime();
+  return Math.max(0, Math.round((dateOfDay(dayOf(now)).getTime() - found) / 86_400_000));
+}
+
+/**
+ * The one thing a shop's tile says about its offer, so that tiles differ at a
+ * glance. The first that applies: it has an end date, it needs a promo code,
+ * or it was found today or yesterday. null when none does.
+ */
+export type TileNote = { kind: 'ends' } | { kind: 'code'; code: string } | { kind: 'new'; daysAgo: 0 | 1 } | null;
+
+export function tileNote(promotion: Pick<Promotion, 'endsAt' | 'code' | 'firstSeenAt'>, now: Date): TileNote {
+  if (promotion.endsAt && Date.parse(promotion.endsAt) > now.getTime()) return { kind: 'ends' };
+  if (promotion.code) return { kind: 'code', code: promotion.code };
+  const days = daysSinceFound(promotion, now);
+  if (days <= 1) return { kind: 'new', daysAgo: days === 0 ? 0 : 1 };
+  return null;
 }
 
 /** Gathers live promotions by shop, in the order the shops first appear. */

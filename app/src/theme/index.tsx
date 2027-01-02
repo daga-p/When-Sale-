@@ -22,4 +22,4 @@ export function useTheme(): Theme {
   return use(ThemeContext);
 }
 
-export { brand, fonts, avatarTints } from './tokens';
+export { brand, fonts, avatarTints, figure, radius, sizes, TAP, TILE_HEIGHT } from './tokens';
