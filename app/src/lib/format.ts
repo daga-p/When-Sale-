@@ -225,6 +225,19 @@ export function offerLine(promotion: Pick<Promotion, 'discount' | 'title'>): str
   return promotion.title ? `${offer} · ${promotion.title}` : offer;
 }
 
+/**
+ * What a row calls an offer beside its figure: the shop's own words. Without a
+ * figure the row leads with what the offer is, or "On orders over 50" would
+ * stand alone: "Free delivery · On orders over 50".
+ */
+export function rowTitle(promotion: Pick<Promotion, 'discount' | 'title'>): string {
+  const { numeral, words } = headline(promotion.discount);
+  const kind = promotion.discount?.kind;
+  if (numeral || (kind !== 'free_delivery' && kind !== 'gift')) return promotion.title || words;
+  const own = promotion.title && promotion.title.toLowerCase() !== words.toLowerCase() ? promotion.title : null;
+  return own ? `${words} · ${own}` : words;
+}
+
 /** An amount the way the app's language writes it: "£25", "40 €". */
 export function formatMoney(value: number, currency: Currency): string {
   return moneyIn(value, currency, currentLanguage());

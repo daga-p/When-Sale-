@@ -92,14 +92,16 @@ function eventsForYear(country: CountryCode, year: number): CalendarEvent[] {
     }
     case 'IT': {
       const { winter, summer } = italianSales(year);
-      events.push(event('IT', 'winter_sales', 'expected', winter));
-      events.push(event('IT', 'summer_sales', 'expected', summer));
+      // Most regions let a season run for sixty days. A few close after six weeks.
+      events.push(event('IT', 'winter_sales', 'expected', winter, addDays(winter, 59)));
+      events.push(event('IT', 'summer_sales', 'expected', summer, addDays(summer, 59)));
       break;
     }
     case 'ES':
       // Spanish sales have been unregulated since 2012. Shops keep to tradition: the day after Reyes, and 1 July.
-      events.push(event('ES', 'winter_sales', 'expected', utcDate(year, 1, 7)));
-      events.push(event('ES', 'summer_sales', 'expected', utcDate(year, 7, 1)));
+      // Each shop ends when it likes. By habit the winter season is over with February and the summer one with August.
+      events.push(event('ES', 'winter_sales', 'expected', utcDate(year, 1, 7), utcDate(year, 3, 0)));
+      events.push(event('ES', 'summer_sales', 'expected', utcDate(year, 7, 1), utcDate(year, 8, 31)));
       events.push(event('ES', 'singles_day', 'fixed', utcDate(year, 11, 11)));
       break;
     case 'GB':
@@ -109,13 +111,16 @@ function eventsForYear(country: CountryCode, year: number): CalendarEvent[] {
       events.push(event('GB', 'summer_sales', 'expected', nthWeekday(year, 6, 6, 3)));
       events.push(event('GB', 'boxing_day_sales', 'fixed', utcDate(year, 12, 26)));
       break;
-    case 'DE':
+    case 'DE': {
       // Germany dropped its regulated sale seasons in 2004. Shops still keep the old opening days by habit:
       // the last Monday of January and the last Monday of July, each for about two weeks.
-      events.push(event('DE', 'winter_sales', 'expected', nthWeekday(year, 1, 1, -1)));
-      events.push(event('DE', 'summer_sales', 'expected', nthWeekday(year, 7, 1, -1)));
+      const winter = nthWeekday(year, 1, 1, -1);
+      const summer = nthWeekday(year, 7, 1, -1);
+      events.push(event('DE', 'winter_sales', 'expected', winter, addDays(winter, 13)));
+      events.push(event('DE', 'summer_sales', 'expected', summer, addDays(summer, 13)));
       events.push(event('DE', 'singles_day', 'fixed', utcDate(year, 11, 11)));
       break;
+    }
     case 'AU': {
       // Australia has no regulated sale seasons. The year turns on the end of the financial year on 30 June,
       // with reductions through the whole of June, and on Boxing Day. Click Frenzy picks its own days each

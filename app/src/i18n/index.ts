@@ -75,3 +75,15 @@ export function tn(base: PluralBase, count: number, values?: Values): string {
 export function tDynamic(key: string, fallback: StringKey): string {
   return key in en ? t(key as StringKey) : t(fallback);
 }
+
+/**
+ * What a sale season is called. Its name in the feed says that it begins,
+ * which is true on its first day only: a season that is running has a name of
+ * its own where there is one.
+ */
+export function eventTitle(key: string, running = false): string {
+  const begins = `event_${key}`;
+  const runs = `${begins}_on`;
+  if (running && runs in en) return t(runs as StringKey);
+  return tDynamic(begins, 'event_generic');
+}

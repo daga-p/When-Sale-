@@ -6,6 +6,7 @@ import {
   daysBetween,
   discountLabel,
   escapeHtml,
+  eventName,
   renderCountryPage,
   renderHub,
   safeLink,
@@ -155,4 +156,15 @@ test('the overview links to every country page', () => {
   );
   for (const country of COUNTRIES) assert.ok(hub.includes(`href="../${country.path}/"`));
   assert.match(hub, /Winter sales begin, <time datetime="2027-01-07">7 January 2027<\/time>/);
+});
+
+test('a season that is running is no longer said to begin', () => {
+  const winter = { key: 'winter_sales', startsOn: '2027-01-07', endsOn: '2027-02-28' };
+  assert.equal(eventName(winter, '2027-01-06', 'es'), 'Empiezan las rebajas de invierno');
+  assert.equal(eventName(winter, '2027-01-07', 'es'), 'Empiezan las rebajas de invierno');
+  assert.equal(eventName(winter, '2027-01-08', 'es'), 'Rebajas de invierno');
+  assert.equal(eventName(winter, '2027-01-20', 'fr'), 'Soldes d’hiver');
+  // A date with one name all year keeps it.
+  assert.equal(eventName({ key: 'black_friday', startsOn: '2027-11-26', endsOn: '2027-11-29' }, '2027-11-27', 'de'), 'Black Friday');
+  assert.equal(eventName({ key: 'something_new', startsOn: '2027-03-01', endsOn: null }, '2027-03-02', 'en'), 'Sale season');
 });

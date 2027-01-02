@@ -136,8 +136,8 @@ describe('calendar', () => {
   it('keeps Germany’s old closing-sale Mondays and Australia’s retail year', () => {
     const start = new Date('2027-01-02T12:00:00Z');
     const german = calendarEvents('DE', start);
-    expect(german.find((event) => event.key === 'winter_sales')).toMatchObject({ startsOn: '2027-01-25', kind: 'expected' });
-    expect(german.find((event) => event.key === 'summer_sales')).toMatchObject({ startsOn: '2027-07-26' });
+    expect(german.find((event) => event.key === 'winter_sales')).toMatchObject({ startsOn: '2027-01-25', endsOn: '2027-02-07', kind: 'expected' });
+    expect(german.find((event) => event.key === 'summer_sales')).toMatchObject({ startsOn: '2027-07-26', endsOn: '2027-08-08' });
     const australian = calendarEvents('AU', start);
     expect(australian.find((event) => event.key === 'eofy_sales')).toMatchObject({
       startsOn: '2027-06-01',
@@ -159,7 +159,7 @@ describe('calendar', () => {
 
   it('lists what is coming, soonest first, and labels what is only expected', () => {
     const events = calendarEvents('ES', now);
-    expect(events.find((e) => e.startsOn >= '2026-12-22')).toMatchObject({ key: 'winter_sales', startsOn: '2027-01-07', kind: 'expected' });
+    expect(events.find((e) => e.startsOn >= '2026-12-22')).toMatchObject({ key: 'winter_sales', startsOn: '2027-01-07', endsOn: '2027-02-28', kind: 'expected' });
     expect(events.map((e) => e.startsOn)).toEqual(events.map((e) => e.startsOn).sort());
     expect(calendarEvents('FR', now).find((e) => e.key === 'winter_sales')).toMatchObject({ kind: 'official', startsOn: '2027-01-06', endsOn: '2027-02-02' });
     // Britain has no fixed seasons: January and summer are shown as expected, so the year is not empty after Boxing Day.

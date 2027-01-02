@@ -6,6 +6,7 @@ import { ALL_ALERTS, alertEvents, groupAlerts, type AlertEvent, type AlertGroup,
 import { Orb } from '@/components/ComingSoon';
 import { IconButton, PrimaryButton, ShopAvatar } from '@/components/Controls';
 import { Icon, type IconName } from '@/components/Icon';
+import { FeedProblem, Offline, RowsPlaceholder } from '@/components/States';
 import { Screen } from '@/components/Surface';
 import { Text } from '@/components/Text';
 import { useFeed } from '@/data/feed';
@@ -147,7 +148,7 @@ export default function AlertsScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const now = useNow();
-  const { feed } = useFeed();
+  const { feed, source, failed, refresh } = useFeed();
   const followed = useSettings((state) => state.followed);
   const muted = useSettings((state) => state.mutedShops);
   const markAlertsSeen = useSettings((state) => state.markAlertsSeen);
@@ -206,7 +207,14 @@ export default function AlertsScreen() {
         <IconButton icon="sliders" label={t('settings')} onPress={() => router.push('/settings')} />
       </View>
 
-      {empty ? (
+      {source === 'none' && followed.length > 0 ? (
+        // Nothing is known yet. That is not the same as nothing new: wait, or say that loading failed.
+        failed ? (
+          <Offline onRetry={refresh} />
+        ) : (
+          <RowsPlaceholder rows={3} />
+        )
+      ) : empty ? (
         <View style={{ flex: 1, justifyContent: 'center', paddingBottom: 80 }}>
           <Orb icon="bell" />
           <View style={{ paddingHorizontal: 36, marginTop: 20 }}>
@@ -228,6 +236,11 @@ export default function AlertsScreen() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: insets.bottom + 32 }}
         >
+          {failed && (
+            <View style={{ marginHorizontal: -16 }}>
+              <FeedProblem onRetry={refresh} />
+            </View>
+          )}
           {fresh.length > 0 && (
             <>
               <Heading>{t('alertsNew')}</Heading>
