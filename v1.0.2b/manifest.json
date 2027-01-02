@@ -1,0 +1,306 @@
+{
+ "en-US": [
+  {
+   "name": "1-today.jpg",
+   "path": "v1.0.2b/en-US/1-today.jpg",
+   "size": 394245,
+   "md5": "6f2dbf49cbb6a67d9980eae1fc479f3a"
+  },
+  {
+   "name": "2-promo-code.jpg",
+   "path": "v1.0.2b/en-US/2-promo-code.jpg",
+   "size": 378401,
+   "md5": "1ada3d835f0e9d2ffb992ab963d6f996"
+  },
+  {
+   "name": "3-calendar.jpg",
+   "path": "v1.0.2b/en-US/3-calendar.jpg",
+   "size": 406907,
+   "md5": "ba7bb32c7ac5b9dad47b124245ac3f10"
+  },
+  {
+   "name": "4-shop-page.jpg",
+   "path": "v1.0.2b/en-US/4-shop-page.jpg",
+   "size": 373204,
+   "md5": "320032530511808b058eb73cda69d9e3"
+  },
+  {
+   "name": "5-shops.jpg",
+   "path": "v1.0.2b/en-US/5-shops.jpg",
+   "size": 331609,
+   "md5": "33295efed97d885dd7d870d4ab47f00d"
+  },
+  {
+   "name": "6-alerts.jpg",
+   "path": "v1.0.2b/en-US/6-alerts.jpg",
+   "size": 380734,
+   "md5": "dba77a78116965d9e4cee1548eccb0c3"
+  }
+ ],
+ "es-MX": [
+  {
+   "name": "1-today.jpg",
+   "path": "v1.0.2b/es-MX/1-today.jpg",
+   "size": 402512,
+   "md5": "2588afe200f5b5e3904145879b4e3dc8"
+  },
+  {
+   "name": "2-promo-code.jpg",
+   "path": "v1.0.2b/es-MX/2-promo-code.jpg",
+   "size": 378208,
+   "md5": "d8d4921b2b2ee4d137f5c41954506bc9"
+  },
+  {
+   "name": "3-calendar.jpg",
+   "path": "v1.0.2b/es-MX/3-calendar.jpg",
+   "size": 424323,
+   "md5": "1a25f3d5e6ddff99f19ccb4d6aa2fd8a"
+  },
+  {
+   "name": "4-shop-page.jpg",
+   "path": "v1.0.2b/es-MX/4-shop-page.jpg",
+   "size": 386526,
+   "md5": "36268d83dec3c636e9c7f2b519ac4686"
+  },
+  {
+   "name": "5-shops.jpg",
+   "path": "v1.0.2b/es-MX/5-shops.jpg",
+   "size": 337752,
+   "md5": "4628f4021e19979a1efe50811d767bf1"
+  },
+  {
+   "name": "6-alerts.jpg",
+   "path": "v1.0.2b/es-MX/6-alerts.jpg",
+   "size": 399885,
+   "md5": "3ab08ce7d0ed2fbd2f7cf891823dd7e2"
+  }
+ ],
+ "en-GB": [
+  {
+   "name": "1-today.jpg",
+   "path": "v1.0.2b/en-GB/1-today.jpg",
+   "size": 400621,
+   "md5": "51a89b30d977f26a6e1ce166e7c73227"
+  },
+  {
+   "name": "2-promo-code.jpg",
+   "path": "v1.0.2b/en-GB/2-promo-code.jpg",
+   "size": 360581,
+   "md5": "dac3413cab79a04da88b18c4e5727e8d"
+  },
+  {
+   "name": "3-calendar.jpg",
+   "path": "v1.0.2b/en-GB/3-calendar.jpg",
+   "size": 409750,
+   "md5": "47e2825899f9d2adff384720c2cba788"
+  },
+  {
+   "name": "4-shop-page.jpg",
+   "path": "v1.0.2b/en-GB/4-shop-page.jpg",
+   "size": 362984,
+   "md5": "e737d544cb887705f649afb8d9e09fef"
+  },
+  {
+   "name": "5-shops.jpg",
+   "path": "v1.0.2b/en-GB/5-shops.jpg",
+   "size": 328784,
+   "md5": "a72d792197bac02dec51f0422b286030"
+  },
+  {
+   "name": "6-alerts.jpg",
+   "path": "v1.0.2b/en-GB/6-alerts.jpg",
+   "size": 304642,
+   "md5": "eab669f89be234f6f678ed7d029a7795"
+  }
+ ],
+ "en-AU": [
+  {
+   "name": "1-today.jpg",
+   "path": "v1.0.2b/en-AU/1-today.jpg",
+   "size": 405611,
+   "md5": "b041b849527af71facd37b7db4020667"
+  },
+  {
+   "name": "2-promo-code.jpg",
+   "path": "v1.0.2b/en-AU/2-promo-code.jpg",
+   "size": 301770,
+   "md5": "0dbf8e2b2405230f65390e5a64c9ccb2"
+  },
+  {
+   "name": "3-calendar.jpg",
+   "path": "v1.0.2b/en-AU/3-calendar.jpg",
+   "size": 427483,
+   "md5": "d381d81b9ae04fcda448ea9cce50a3fb"
+  },
+  {
+   "name": "4-shop-page.jpg",
+   "path": "v1.0.2b/en-AU/4-shop-page.jpg",
+   "size": 369113,
+   "md5": "a4af389afde50b3163c46fa576972d8e"
+  },
+  {
+   "name": "5-shops.jpg",
+   "path": "v1.0.2b/en-AU/5-shops.jpg",
+   "size": 341628,
+   "md5": "2751b6dc19263f4c3b30cb7e6388be04"
+  },
+  {
+   "name": "6-alerts.jpg",
+   "path": "v1.0.2b/en-AU/6-alerts.jpg",
+   "size": 365680,
+   "md5": "6d36eec148b7c319c743c3fb1fef47c1"
+  }
+ ],
+ "es-ES": [
+  {
+   "name": "1-today.jpg",
+   "path": "v1.0.2b/es-ES/1-today.jpg",
+   "size": 401408,
+   "md5": "f2223cd70521f689bbbcc4fd5564b4fc"
+  },
+  {
+   "name": "2-promo-code.jpg",
+   "path": "v1.0.2b/es-ES/2-promo-code.jpg",
+   "size": 366140,
+   "md5": "306c1aebbe40b1d1df696b9cf6789a20"
+  },
+  {
+   "name": "3-calendar.jpg",
+   "path": "v1.0.2b/es-ES/3-calendar.jpg",
+   "size": 434301,
+   "md5": "5bb4cdc671194e49bf77ce95257920e6"
+  },
+  {
+   "name": "4-shop-page.jpg",
+   "path": "v1.0.2b/es-ES/4-shop-page.jpg",
+   "size": 378291,
+   "md5": "bc6acf7029a1d32c38301d27d647d482"
+  },
+  {
+   "name": "5-shops.jpg",
+   "path": "v1.0.2b/es-ES/5-shops.jpg",
+   "size": 325088,
+   "md5": "13c3a9e5d16dd1029f77a3116f986a09"
+  },
+  {
+   "name": "6-alerts.jpg",
+   "path": "v1.0.2b/es-ES/6-alerts.jpg",
+   "size": 396221,
+   "md5": "0e115dd0ddb70ca280bde9f8eb5526b4"
+  }
+ ],
+ "fr-FR": [
+  {
+   "name": "1-today.jpg",
+   "path": "v1.0.2b/fr-FR/1-today.jpg",
+   "size": 410087,
+   "md5": "6f089fd209c0a246504ac971e43dc82d"
+  },
+  {
+   "name": "2-promo-code.jpg",
+   "path": "v1.0.2b/fr-FR/2-promo-code.jpg",
+   "size": 372975,
+   "md5": "12ba4a24de228112161c4c1e74784e64"
+  },
+  {
+   "name": "3-calendar.jpg",
+   "path": "v1.0.2b/fr-FR/3-calendar.jpg",
+   "size": 426812,
+   "md5": "3b3894120ae289eb502db26c49b50f74"
+  },
+  {
+   "name": "4-shop-page.jpg",
+   "path": "v1.0.2b/fr-FR/4-shop-page.jpg",
+   "size": 388600,
+   "md5": "10aaddfd805cce324434f7b3a2f19ec2"
+  },
+  {
+   "name": "5-shops.jpg",
+   "path": "v1.0.2b/fr-FR/5-shops.jpg",
+   "size": 339606,
+   "md5": "7ff1a236407c4857832b4a2b90d7a166"
+  },
+  {
+   "name": "6-alerts.jpg",
+   "path": "v1.0.2b/fr-FR/6-alerts.jpg",
+   "size": 400648,
+   "md5": "84a5f3a1fb585535715859c141731ad1"
+  }
+ ],
+ "it": [
+  {
+   "name": "1-today.jpg",
+   "path": "v1.0.2b/it/1-today.jpg",
+   "size": 400632,
+   "md5": "c63f5d8bb06d7b4c966af79faf5ec246"
+  },
+  {
+   "name": "2-promo-code.jpg",
+   "path": "v1.0.2b/it/2-promo-code.jpg",
+   "size": 345603,
+   "md5": "a75cfa971fe0f33cb5572f0b64e36b78"
+  },
+  {
+   "name": "3-calendar.jpg",
+   "path": "v1.0.2b/it/3-calendar.jpg",
+   "size": 417386,
+   "md5": "175ed034d4abbcd8c2b3457a64aceae1"
+  },
+  {
+   "name": "4-shop-page.jpg",
+   "path": "v1.0.2b/it/4-shop-page.jpg",
+   "size": 365814,
+   "md5": "4b628ae6b523c8068e7f3aa53c829d75"
+  },
+  {
+   "name": "5-shops.jpg",
+   "path": "v1.0.2b/it/5-shops.jpg",
+   "size": 320666,
+   "md5": "9d6adb7f2e7feed6d19af8cdddf536be"
+  },
+  {
+   "name": "6-alerts.jpg",
+   "path": "v1.0.2b/it/6-alerts.jpg",
+   "size": 384101,
+   "md5": "e42dc1eee8142f8d3fe8fad9a4beb6e8"
+  }
+ ],
+ "de-DE": [
+  {
+   "name": "1-today.jpg",
+   "path": "v1.0.2b/de-DE/1-today.jpg",
+   "size": 410917,
+   "md5": "cc457df6393f8bd759b2272b4c16306b"
+  },
+  {
+   "name": "2-promo-code.jpg",
+   "path": "v1.0.2b/de-DE/2-promo-code.jpg",
+   "size": 374898,
+   "md5": "277406bbe8cd688a3fad15984ca87027"
+  },
+  {
+   "name": "3-calendar.jpg",
+   "path": "v1.0.2b/de-DE/3-calendar.jpg",
+   "size": 406115,
+   "md5": "aeb1b9b62a86e50d96336f051752d784"
+  },
+  {
+   "name": "4-shop-page.jpg",
+   "path": "v1.0.2b/de-DE/4-shop-page.jpg",
+   "size": 377020,
+   "md5": "84adec76ff939a0feebc30bf5de1de07"
+  },
+  {
+   "name": "5-shops.jpg",
+   "path": "v1.0.2b/de-DE/5-shops.jpg",
+   "size": 337734,
+   "md5": "8d16a062c59dc81b43c5a6fce3f00db0"
+  },
+  {
+   "name": "6-alerts.jpg",
+   "path": "v1.0.2b/de-DE/6-alerts.jpg",
+   "size": 381337,
+   "md5": "78e5207f4bde37f1232233a11778696f"
+  }
+ ]
+}
